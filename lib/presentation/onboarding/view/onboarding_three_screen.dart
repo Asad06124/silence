@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-
+import 'package:flutter_svg/svg.dart';
+import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 
@@ -12,47 +12,91 @@ class OnboardingScreen3 extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primary,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          return Column(
-            children: [
-              Expanded(
-                flex: 2,
-                child: SvgPicture.asset('assets/onboarding_3_illustration.svg', width: double.infinity, height: 300.h, fit: BoxFit.contain),
+      body: SafeArea(
+        child: Column(
+          children: [
+            /// Image
+            SizedBox(height: 100.h),
+            Center(
+              child: Image.asset(
+                'assets/images/onboarding_three.png', // onboarding 3 image
+                width: 250.w,
+                height: 240.h,
+                fit: BoxFit.contain,
               ),
-              Expanded(
-                flex: 3,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      HeadingText('Empower Your Voice', color: AppColors.textPrimary),
-                      SizedBox(height: 20.h),
-                      BodyText(
-                        'Ready to start your journey? Set up your profile and begin connecting with the world around you.',
-                        align: TextAlign.center,
-                        color: AppColors.textPrimary,
+            ),
+
+            /// Space between image and text
+            SizedBox(height: 60.h),
+
+            /// Text Section
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24.w),
+              child: Column(
+                children: [
+                  HeadingText(
+                    'Empower Your Voice',
+                    color: AppColors.textPrimary,
+                  ),
+                  SizedBox(height: 20.h),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: BodyText(
+                      ' Ready to start your journey? Set up your profile and begin connecting with the world around you.',
+                      align: TextAlign.center,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const Spacer(),
+
+            /// Bottom Row with dots + button
+            Padding(
+              padding: EdgeInsets.all(20.w),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  /// Dot indicators (third dot active)
+                  Row(
+                    children: List.generate(
+                      3,
+                      (index) => Container(
+                        margin: EdgeInsets.symmetric(horizontal: 4.w),
+                        width: 8.w,
+                        height: 8.w,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: index == 2
+                              ? AppColors
+                                    .textPrimary // highlight third dot
+                              : AppColors.textSecondary.withOpacity(0.5),
+                        ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(20.w),
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.textPrimary,
-                    padding: EdgeInsets.symmetric(vertical: 15.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+
+                  /// Circular PNG Button (Get Started)
+                  IconButton(
+                    onPressed: () {
+                      // TODO: Navigate to home/auth flow
+                      Get.offAllNamed('/home');
+                    },
+                    padding: EdgeInsets.zero,
+                    icon: SvgPicture.asset(
+                      'assets/icons/getstarted_button.svg',
+                      width: 60.w,
+                      height: 60.h,
+                      fit: BoxFit.contain,
+                    ),
                   ),
-                  child: BodyText('Get Started', color: AppColors.primary),
-                ),
+                ],
               ),
-            ],
-          );
-        },
+            ),
+          ],
+        ),
       ),
     );
   }

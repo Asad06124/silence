@@ -3,47 +3,58 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/splash/widgets/circular_indicator_widget.dart';
+
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primary, // Purple background
+      backgroundColor: AppColors.primary,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // SVG Logo
-                SvgPicture.asset(
-                  'assets/icons/silence_logo.svg', // Replace with your SVG path
-                  width: 150.w,
-                  height: 150.h,
-                  colorFilter: const ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn), // Optional: tint if needed
+          return Stack(
+            children: [
+              // Logo positioned slightly down
+              Padding(
+                padding: EdgeInsets.only(top: 50.h), // Adjust to move logo down
+                child: Center(
+                  child: Image.asset(
+                    'assets/images/splash.png',
+                    width: 170.w,
+                    height: 170.h,
+                    fit: BoxFit.contain,
+                  ),
                 ),
-                SizedBox(height: 20.h),
-                // App Name
-                HeadingText(
-                  'Silence',
-                  align: TextAlign.center,
-                  color: AppColors.textPrimary,
+              ),
+              // Circular Progress Indicator with dotted effect
+              Center(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    top: 600.h,
+                  ), // Position as per your design
+                  child: DottedCircularIndicator(
+                    color: AppColors.textPrimary,
+                    size: 60.w, // Adjust size as needed
+                    dotRadius: 3.0, // Adjust dot size
+                    dotCount: 12, // Number of dots
+                  ),
                 ),
-                SizedBox(height: 40.h),
-                // Loading Indicator
-                CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.textPrimary),
+              ),
+              // Version text at the bottom
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 40.h),
+                  child: BodyText(
+                    'Version 1.0.1',
+                    align: TextAlign.center,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
-                SizedBox(height: 20.h),
-                // Version
-                BodyText(
-                  'Version 1.0.1',
-                  align: TextAlign.center,
-                  color: AppColors.textPrimary,
-                ),
-              ],
-            ),
+              ),
+            ],
           );
         },
       ),

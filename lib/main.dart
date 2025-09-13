@@ -14,26 +14,60 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ScreenUtilInit(
-      designSize: const Size(375, 812), // Match your Figma artboard (e.g., iPhone 13)
-      minTextAdapt: true, // Auto-adapt text sizes
-      splitScreenMode: true, // Handle foldables/split screens
-      builder: (context, child) {
-        return GetMaterialApp(
-          title: "Silence", // Your app name
-          debugShowCheckedModeBanner: false,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenWidth = constraints.maxWidth;
+        final screenHeight = constraints.maxHeight;
 
-          // ✅ Theme setup
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: ThemeMode.light, // Can switch dynamically later
+        return OrientationBuilder(
+          builder: (context, orientation) {
+            final isLandscape = orientation == Orientation.landscape;
+            final bool isMobile = screenWidth < 600;
+            final bool isTablet = screenWidth >= 600 && screenWidth < 1100;
+            final bool isDesktop = screenWidth >= 1100;
 
-          // ✅ Routing setup
-          initialRoute: AppRoutes.splash, // Start from splash screen
-          getPages: AppPages.routes,
+            // ✅ Pick design size dynamically based on device
+            late Size designSize;
+            if (isDesktop) {
+              designSize = isLandscape
+                  ? const Size(1440, 1024) // Desktop landscape
+                  : const Size(1024, 1440); // Desktop portrait
+            } else if (isTablet) {
+              designSize = isLandscape
+                  ? const Size(1024, 768) // Tablet landscape
+                  : const Size(768, 1024); // Tablet portrait
+            } else {
+              designSize = isLandscape
+                  ? const Size(812, 375) // Mobile landscape
+                  : const Size(375, 812); // Mobile portrait (Figma size)
+            }
 
-          // ✅ Bindings setup (optional for now, add as needed)
-          // initialBinding: InitialBinding(),
+            return ScreenUtilInit(
+              designSize: designSize,
+              minTextAdapt: true,
+              splitScreenMode: true,
+              useInheritedMediaQuery: true, // ✅ important for responsiveness
+              builder: (context, child) {
+                return GetMaterialApp(
+                  title: "Silence", // Your app name
+                  debugShowCheckedModeBanner: false,
+
+                  // ✅ Theme setup
+                  theme: AppTheme.lightTheme,
+                  darkTheme: AppTheme.darkTheme,
+                  themeMode: ThemeMode.light, // Can switch dynamically later
+
+
+                  // ✅ Routing setup
+                  initialRoute: AppRoutes.onboarding1, // Start from splash screen
+                  getPages: AppPages.routes,
+
+                  // ✅ Bindings setup (optional for now)
+                  // initialBinding: InitialBinding(),
+                );
+              },
+            );
+          },
         );
       },
     );

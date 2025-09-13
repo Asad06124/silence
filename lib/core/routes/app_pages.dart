@@ -1,6 +1,13 @@
 // lib/core/routes/app_pages.dart
 import 'package:get/get.dart';
+import 'package:silence/presentation/auth/create%20account/view/create_account_screen.dart';
+import 'package:silence/presentation/auth/login/view/login_screen.dart';
+import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
+import 'package:silence/presentation/onboarding/view/onboarding_one_screen.dart';
+import 'package:silence/presentation/onboarding/view/onboarding_three_screen.dart';
+import 'package:silence/presentation/onboarding/view/onboarding_two_screen.dart';
 import 'package:silence/presentation/splash/view/splash_screen.dart';
+import 'package:silence/presentation/language/view/language_screen.dart';
 
 import 'app_routes.dart';
 
@@ -11,18 +18,43 @@ class AppPages {
     GetPage(
       name: AppRoutes.splash,
       page: () => const SplashScreen(),
-      //binding: SplashBinding(),
+      // binding: SplashBinding(), // Commented out for now
     ),
-    // GetPage(
-    //   name: AppRoutes.login,
-    //   page: () => const LoginScreen(),
-    //   binding: AuthBinding(),
-    // ),
-    // GetPage(
-    //   name: AppRoutes.home,
-    //   page: () => const HomeScreen(),
-    //   // HomeBinding if needed
-    // ),
-    // Add Chat, Profile, Contacts, etc here
+    GetPage(
+      name: AppRoutes.language,
+      page: () => const LanguageScreen(),
+      // binding: LanguageBinding(), // Commented out for now
+    ),
+    GetPage(
+      name: AppRoutes.onboarding1,
+      page: () => const OnboardingScreen1(),
+      // binding: OnboardingBinding(), // Commented out for now
+    ),
+    GetPage(
+      name: AppRoutes.onboarding2,
+      page: () => const OnboardingScreen2(),
+      // binding: OnboardingBinding(), // Commented out for now
+    ),
+    GetPage(
+      name: AppRoutes.onboarding3,
+      page: () => const OnboardingScreen3(),
+      // binding: OnboardingBinding(), // Commented out for now
+    ),
+    
+    GetPage(
+      name: AppRoutes.login,
+      page: () => const LoginScreen(),
+      // binding: AuthBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.otp,
+      page: () => const OtpVerificationScreen(),
+      // binding: AuthBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.createAccount,
+      page: () => const CreateAccountScreen(),
+      // binding: AuthBinding(),
+    ),
   ];
 }
