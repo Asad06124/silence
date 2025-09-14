@@ -10,4 +10,10 @@ abstract class AppRoutes {
   static const home = '/home';
   static const otp = '/otp';
   static const createAccount = '/createAccount';
+  static const sidedrawer = '/sidedrawer';//
+   static const inboxscreen = '/inboxscreen';
+
+
+
+  //otpScreen
 }

@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:silence/presentation/auth/create%20account/view/create_account_screen.dart';
 import 'package:silence/presentation/auth/login/view/login_screen.dart';
 import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
+import 'package:silence/presentation/chat/inbox_screen.dart';
+import 'package:silence/presentation/drawer/side_drawer_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_one_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_three_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_two_screen.dart';
@@ -55,6 +57,15 @@ class AppPages {
       name: AppRoutes.createAccount,
       page: () => const CreateAccountScreen(),
       // binding: AuthBinding(),
+    ),//
+    GetPage(
+      name: AppRoutes.inboxscreen,
+      page: () => const InboxScreen(),
+      
     ),
+
+
+
+
   ];
 }

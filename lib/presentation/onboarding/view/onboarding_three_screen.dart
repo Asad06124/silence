@@ -37,6 +37,8 @@ class OnboardingScreen3 extends StatelessWidget {
                   HeadingText(
                     'Empower Your Voice',
                     color: AppColors.textPrimary,
+                     isBold: true,
+                     //fontSize: 18,
                   ),
                   SizedBox(height: 20.h),
                   Padding(
@@ -82,7 +84,7 @@ class OnboardingScreen3 extends StatelessWidget {
                   IconButton(
                     onPressed: () {
                       // TODO: Navigate to home/auth flow
-                      Get.offAllNamed('/home');
+                      Get.offAllNamed('/login');
                     },
                     padding: EdgeInsets.zero,
                     icon: SvgPicture.asset(

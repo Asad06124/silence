@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_text_styles.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/widgets/custom_button.dart';
 
 class OtpVerificationScreen extends StatelessWidget {
   const OtpVerificationScreen({super.key});
@@ -16,96 +17,129 @@ class OtpVerificationScreen extends StatelessWidget {
       backgroundColor: AppColors.primary,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return Column(
-            children: [
-              SizedBox(height: 50.h),
-              // Back Icon
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20.w),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    IconButton(
-                      icon: SvgPicture.asset('assets/back_icon.svg', width: 24.w, height: 24.h),
-                      onPressed: () => Get.back(),
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 50.h),
+
+                /// Back Icon
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  child: IconButton(
+                    icon: SvgPicture.asset(
+                      'assets/icons/arrow.svg',
+                      width: 28.w,
+                      height: 28.h,
+                      color: Colors.white, // force the icon to white
                     ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 40.w),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Title
-                      HeadingText(
-                        'Phone Verification',
-                        color: AppColors.textPrimary,
-                      ),
-                      SizedBox(height: 10.h),
-                      // Subtitle
-                      BodyText(
-                        'Enter verification code sent on your phone',
-                        align: TextAlign.center,
-                        color: AppColors.textPrimary,
-                      ),
-                      SizedBox(height: 40.h),
-                      // OTP Input Fields (4 digits)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _buildOtpField(),
-                          _buildOtpField(),
-                          _buildOtpField(),
-                          _buildOtpField(),
-                        ],
-                      ),
-                      SizedBox(height: 30.h),
-                      // Verify Button
-                      ElevatedButton(
-                        onPressed: () => Get.toNamed('/create-account'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.textPrimary,
-                          padding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 50.w),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-                          minimumSize: Size(double.infinity, 50.h),
-                        ),
-                        child: BodyText('Verify', color: AppColors.primary),
-                      ),
-                      SizedBox(height: 20.h),
-                      // Didn't receive? Link
-                      GestureDetector(
-                        onTap: () {},
-                        child: BodyText(
-                          "Didn't receive?",
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
+                    onPressed: () => Get.back(),
                   ),
                 ),
-              ),
-            ],
+
+                /// Title (100px below back icon)
+                SizedBox(height: 40.h),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 40.w),
+                  child: HeadingText(
+                    'Phone Verification',
+                    align: TextAlign.left,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+
+                SizedBox(height: 10.h),
+
+                /// Subtitle
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 40.w),
+                  child: BodyText(
+                    'Enter the verification code we just sent on your Phone Number +1230******722.',
+                    align: TextAlign.left,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+
+                SizedBox(height: 40.h),
+
+                /// OTP Input Fields (6 digits)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: List.generate(6, (index) => _buildOtpField()),
+                  ),
+                ),
+
+                SizedBox(height: 60.h),
+
+                /// Verify Button (CustomButton)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 40.w),
+                  child: CustomButton(
+                    text: "Verify",
+                    onPressed: () => Get.toNamed('/createAccount'),
+                    // backgroundColor: AppColors.textPrimary,
+                    textColor: AppColors.textDark,
+                  ),
+                ),
+
+                SizedBox(height: 50.h),
+
+                /// Didn't receive? Resend
+                Center(
+                  child: RichText(
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: "Didn’t receive code? ",
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14.sp,
+                            color: AppColors.secondary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: "Resend",
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFFF4AE13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: 40.h),
+              ],
+            ),
           );
         },
       ),
     );
   }
 
+  /// OTP Field Builder
   Widget _buildOtpField() {
     return SizedBox(
-      width: 50.w,
-      height: 60.h,
+      width: 45.w,
+      height: 55.h,
       child: TextField(
         keyboardType: TextInputType.number,
         textAlign: TextAlign.center,
-        style: AppTextStyles.heading.copyWith(fontSize: 20.sp),
+        style: AppTextStyles.heading.copyWith(
+          fontSize: 20.sp,
+          color: AppColors.textPrimary,
+        ),
         decoration: InputDecoration(
+          counterText: "", // hide maxLength counter
           filled: true,
-          fillColor: AppColors.secondary.withOpacity(0.2),
+          fillColor: AppColors.secondary, // ✅ Secondary color
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10.r),
+            borderRadius: BorderRadius.circular(8.r), // slightly rounded
             borderSide: BorderSide.none,
           ),
         ),

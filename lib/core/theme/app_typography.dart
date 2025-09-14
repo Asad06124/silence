@@ -9,13 +9,13 @@ double responsiveFontSize(double mobile, {double? tablet, double? web}) {
   if (screenWidth >= 600) return (tablet ?? mobile).sp;
   return mobile.sp;
 }
-
 class HeadingText extends StatelessWidget {
   final String text;
   final TextAlign? align;
   final Color? color;
-  final double? fontSize; // Optional font size
+  final double? fontSize; // Optional font size override
   final bool isBold; // Optional bold toggle
+  final TextStyle? style; // Made optional with default
 
   const HeadingText(
     this.text, {
@@ -23,7 +23,8 @@ class HeadingText extends StatelessWidget {
     this.align,
     this.color,
     this.fontSize,
-    this.isBold = true, // default bold
+    this.isBold = true,
+    this.style,
   });
 
   @override
@@ -31,38 +32,57 @@ class HeadingText extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
-      style: AppTextStyles.heading.copyWith(
+      style: style ?? TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
+        fontStyle: FontStyle.normal,
+        fontSize: fontSize?.sp ?? responsiveFontSize(30, tablet: 28, web: 32),
+        height: 36 / 30, // line-height = 36px / font-size = 30px
+        letterSpacing: 0,
         color: color ?? AppTextStyles.heading.color,
-        fontSize: fontSize != null
-            ? fontSize!.sp // if custom size given, use it
-            : responsiveFontSize(23, tablet: 22, web: 24), // default size
-        fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
       ),
     );
   }
+
+  // Placeholder for responsiveFontSize (implement if not defined)
+  double responsiveFontSize(double base, {double tablet = 0, double web = 0}) {
+    return base.sp; // Adjust logic based on your implementation
+  }
 }
-
-
 class BodyText extends StatelessWidget {
   final String text;
   final TextAlign? align;
   final Color? color;
-  final TextStyle? style; // Added style parameter
+  final double? fontSize;
+  final bool isBold;
+  final TextStyle? style; // ✅ restore style support
 
-  const BodyText(this.text, {super.key, this.align, this.color, this.style});
+  const BodyText(
+    this.text, {
+    super.key,
+    this.align,
+    this.color,
+    this.fontSize,
+    this.isBold = false,
+    this.style,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final defaultStyle = TextStyle(
+      fontFamily: 'Inter',
+      fontWeight: isBold ? FontWeight.w600 : FontWeight.w400,
+      fontStyle: FontStyle.normal,
+      fontSize: fontSize?.sp ?? responsiveFontSize(16, tablet: 15, web: 16),
+      height: 26 / 16,
+      letterSpacing: 0,
+      color: color ?? AppTextStyles.body.color,
+    );
+
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
-      style: style?.copyWith(
-        color: color ?? AppTextStyles.body.color,
-        fontSize: style?.fontSize ?? responsiveFontSize(14, tablet: 15, web: 16),
-      ) ?? AppTextStyles.body.copyWith(
-        color: color ?? AppTextStyles.body.color,
-        fontSize: responsiveFontSize(14, tablet: 15, web: 16),
-      ),
+      style: style?.merge(defaultStyle) ?? defaultStyle, // ✅ merge with default
     );
   }
 }
@@ -89,12 +109,43 @@ class SubHeadingText extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
-      style: AppTextStyles.body.copyWith( // Base style from body, customizable
+      style: AppTextStyles.body.copyWith(
         color: color ?? AppTextStyles.body.color,
         fontSize: fontSize != null
-            ? fontSize!.sp // Use custom size if provided
-            : responsiveFontSize(18, tablet: 19, web: 20), // Default size
-        fontWeight: isBold ? FontWeight.bold : FontWeight.normal, // Bold by default
+            ? fontSize!.sp
+            : responsiveFontSize(18, tablet: 19, web: 20),
+        fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+      ),
+    );
+  }
+}
+
+/// ✅ New ButtonText Widget (Urbanist Bold 18px / 24px)
+class ButtonText extends StatelessWidget {
+  final String text;
+  final TextAlign? align;
+  final Color? color;
+
+  const ButtonText(
+    this.text, {
+    super.key,
+    this.align,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      textAlign: align ?? TextAlign.center,
+      style: TextStyle(
+        fontFamily: 'Urbanist',
+        fontWeight: FontWeight.w500, // Bold
+        fontStyle: FontStyle.normal,
+        fontSize: responsiveFontSize(18, tablet: 17, web: 18),
+        height: 24 / 18, // line-height = 24px / font-size = 18px
+        letterSpacing: 0,
+        color: color ?? AppTextStyles.body.color,
       ),
     );
   }

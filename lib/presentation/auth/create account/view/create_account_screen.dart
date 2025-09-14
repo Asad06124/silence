@@ -2,11 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_text_styles.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/auth/signup/widgets/custom_text_field.dart';
+import 'package:silence/presentation/widgets/custom_button.dart';
 
 class CreateAccountScreen extends StatelessWidget {
   const CreateAccountScreen({super.key});
@@ -14,52 +14,75 @@ class CreateAccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextEditingController nameController = TextEditingController();
+
     return Scaffold(
       backgroundColor: AppColors.primary,
+
       body: LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(
             child: Column(
               children: [
                 SizedBox(height: 40.h),
+
+                /// Top Heading Row
                 Row(
                   mainAxisAlignment: MainAxisAlignment.start,
+
                   children: [
                     Padding(
                       padding: EdgeInsets.only(
                         top: 20.h,
+
                         right: 20.w,
+
                         left: 20.w,
                       ),
+
                       child: HeadingText(
                         'Last Simple Step',
+
                         color: AppColors.textPrimary,
+
                         align: TextAlign.start,
+
+                        fontSize: 25.sp, // ✅ responsive
                       ),
                     ),
                   ],
                 ),
+
                 SizedBox(height: 30.h),
+
+                /// Center Heading
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40.w),
+
                   child: Column(
                     children: [
                       HeadingText(
                         'Create Your Profile',
+
                         color: AppColors.textPrimary,
+
                         align: TextAlign.center,
+
+                        fontSize: 23.sp, // ✅ responsive
                       ),
                     ],
                   ),
                 ),
+
                 SizedBox(height: 10.h),
-                // Profile Picture Placeholder
+
+                /// Profile Picture Placeholder
                 Stack(
                   alignment: Alignment.center,
+
                   children: [
                     Container(
-                      width: 140.w,
-                      height: 140.h,
+                      width: 130.w,
+                      height: 130.h, // keep h instead of w
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -74,6 +97,7 @@ class CreateAccountScreen extends StatelessWidget {
                         fit: BoxFit.cover,
                       ),
                     ),
+
                     Positioned(
                       bottom: 5.h,
                       right: 5.w,
@@ -82,72 +106,82 @@ class CreateAccountScreen extends StatelessWidget {
                         width: 18.w,
                         height: 18.h,
                         colorFilter: ColorFilter.mode(
-                          AppColors.textSecondary, // Grey color (adjust shade if needed)
+                          AppColors.textSecondary,
                           BlendMode.srcIn,
                         ),
                       ),
                     ),
                   ],
                 ),
+
                 SizedBox(height: 10.h),
-                // Add Photo (optional) Text
+
+                /// Add Photo (optional) Text
                 BodyText(
                   'Add Photo (optional)',
+
                   color: AppColors.textPrimary,
+
                   align: TextAlign.center,
                 ),
+
                 SizedBox(height: 40.h),
-                // Add Details Text
+
+                /// Add Details Heading
                 Row(
                   children: [
                     Padding(
                       padding: EdgeInsets.only(left: 30.w),
+
                       child: SubHeadingText(
                         'Add Details',
+
                         color: AppColors.textPrimary,
+
                         align: TextAlign.left,
-                        fontSize: 20.sp,
+
+                        fontSize: 20.sp, // ✅ responsive
                       ),
                     ),
                   ],
                 ),
+
                 SizedBox(height: 20.h),
-                // User Name Input
+
+                /// User Name Input
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 30.w),
+
                   child: CustomTextField(
-                    hintText: 'User Name',
+                    hintText: 'Enter User Name',
+
                     controller: nameController,
+
                     keyboardType: TextInputType.name,
-                    width: 350.w,
+
+                    width: double.infinity, // ✅ fills available width
                   ),
                 ),
-                SizedBox(height: 50.h),
-                // Complete Button
+
+                SizedBox(height: 60.h),
+
+                /// Complete Button
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 30.w),
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.textPrimary,
-                      padding: EdgeInsets.symmetric(
-                        vertical: 12.h,
-                        horizontal: 50.w,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      minimumSize: Size(double.infinity, 48.h),
-                    ),
-                    child: BodyText(
-                      'Complete',
-                      color: AppColors.textDark,
-                      style: AppTextStyles.button.copyWith(
-                        fontSize: 16.sp,
-                      ),
-                    ),
+
+                  child: CustomButton(
+                    text: 'Complete',
+
+                    onPressed: () {
+                      // your action here
+                    },
+
+                    backgroundColor: AppColors.textPrimary,
+
+                    textColor: AppColors.textDark,
                   ),
                 ),
+
                 SizedBox(height: 50.h),
               ],
             ),
