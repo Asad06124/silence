@@ -29,23 +29,22 @@ class ContactsScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
-          // Top area with AppBar and curved container
+          // Top area with AppBar and search bar
           ClipRRect(
             borderRadius: BorderRadius.vertical(
               bottom: Radius.circular(30.r),
-              top: Radius.circular(30.r),
             ),
             child: Container(
               color: AppColors.primary,
               child: SafeArea(
                 child: Column(
                   children: [
-                    // AppBar to handle status bar
+                    // Header with title
                     Container(
                       color: AppColors.primary,
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           IconButton(
                             icon: Icon(
@@ -55,54 +54,76 @@ class ContactsScreen extends StatelessWidget {
                             ),
                             onPressed: () => Navigator.pop(context),
                           ),
-                          HeadingText(
-                            "Contacts",
-                            color: Colors.white,
-                            fontSize: 22.sp,
+                          Expanded(
+                            child: HeadingText(
+                              "Contacts",
+                              color: Colors.white,
+                              fontSize: 22.sp,
+                            ),
                           ),
                           SizedBox(width: 48.w),
                         ],
                       ),
                     ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.vertical(
-                        bottom: Radius.circular(30.r),
-                      ),
+                    // Search bar
+                    Container(
+                      color: AppColors.primary,
+                      padding: EdgeInsets.symmetric(horizontal: 16.w),
                       child: Container(
-                        color: AppColors.primary,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16.w,
-                          vertical: 16.h,
+                        height: 50.h,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary, // Base color
+                          borderRadius: BorderRadius.circular(12.r),
                         ),
-                        child: Container(
-                          height: 45.h,
-                          decoration: BoxDecoration(
-                            color: Color(0xFFE5E7EB), // #E5E7EB on top
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          padding: EdgeInsets.symmetric(horizontal: 12.w),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.search,
-                                color: AppColors.textSecondary,
-                                size: 20.sp,
+                        child: Stack(
+                          children: [
+                            // Base layer with primary color
+                            Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(12.r),
                               ),
-                              SizedBox(width: 8.w),
-                              Expanded(
-                                child: TextField(
-                                  decoration: InputDecoration(
-                                    hintText: "Search Contacts...",
-                                    hintStyle: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 14.sp,
-                                    ),
-                                    border: InputBorder.none,
+                            ),
+                            // Overlay with second color
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Color(0xFFE5E7EB).withOpacity(0.5),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12.w),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.search,
+                                    color: Colors.white,
+                                    size: 20.sp,
                                   ),
-                                ),
+                                  SizedBox(width: 8.w),
+                                  Expanded(
+                                    child: TextField(
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: "Search Contacts...",
+                                        hintStyle: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14.sp,
+                                        ),
+                                        border: InputBorder.none,
+                                        filled: true,
+                                        fillColor: Color(0xFFE5E7EB).withOpacity(0.5), // Overlay color
+                                        contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -234,7 +255,6 @@ class ContactsScreen extends StatelessWidget {
 }
 
 // Contact Tile
-
 class ContactTile extends StatelessWidget {
   final String? imageUrl;
   final String? initials;
@@ -304,9 +324,9 @@ class ContactTile extends StatelessWidget {
                       ? name
                       : "No Name", // Fallback if name is empty
                   style: TextStyle(
-                    fontFamily: 'Inter', // Specified font family
-                    fontWeight: FontWeight.w600, // Matches semi-bold
-                    fontSize: 17.53.sp, // Converted from 17.53px to sp
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 17.53.sp,
                     color: Color(0xFF1F2937),
                   ),
                   overflow: TextOverflow.ellipsis,
