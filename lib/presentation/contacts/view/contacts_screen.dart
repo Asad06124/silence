@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 
@@ -214,7 +215,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                           SizedBox(width: 12.w),
                           Expanded(
                             child: ElevatedButton.icon(
-                              onPressed: () {},
+                             onPressed: () => Get.toNamed('/scanqr'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 shape: RoundedRectangleBorder(
@@ -252,7 +253,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                             isBold: true,
                           ),
                           BodyText(
-                            "12 contacts",
+                            "4 contacts",
                             color: AppColors.textSecondary,
                             fontSize: 16.sp,
                           ),
@@ -292,21 +293,22 @@ class _ContactsScreenState extends State<ContactsScreen> {
         },
       ),
       floatingActionButton: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [Color(0xFFA855F7), Color(0xFFEC4899)],
-          ),
-          shape: BoxShape.circle,
-        ),
-        child: FloatingActionButton(
-          onPressed: () {},
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Icon(Icons.add, color: Colors.white, size: 26.sp),
-        ),
-      ),
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: [Color(0xFFA855F7), Color(0xFFEC4899)],
+    ),
+    shape: BoxShape.circle,
+  ),
+  child: FloatingActionButton(
+    onPressed: () => Get.toNamed('/invitecontactscreen'),
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    highlightElevation: 0, // Remove blackish border on press
+    child: Icon(Icons.add, color: Colors.white, size: 26.sp),
+  ),
+)
     );
   }
 }

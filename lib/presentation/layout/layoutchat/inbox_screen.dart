@@ -99,7 +99,7 @@ class _InboxScreenState extends State<InboxScreen> {
                         colorFilter: ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
                       ),
                     ),
-                    SizedBox(width: 20.w),
+                    //SizedBox(width: 20.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

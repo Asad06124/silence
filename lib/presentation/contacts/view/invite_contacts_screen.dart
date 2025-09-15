@@ -4,147 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 
-// Reusable Header Widget
-class HeaderWidget extends StatelessWidget {
-  final String? title;
-  final VoidCallback? onBackPressed;
-
-  const HeaderWidget({super.key, this.title, this.onBackPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.primary,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
-            onPressed: onBackPressed ?? () => Navigator.pop(context),
-          ),
-          if (title != null && title!.isNotEmpty)
-            Expanded(
-              child: HeadingText(
-                isBold: true,
-                align: TextAlign.start,
-                title!,
-                color: Colors.white,
-                fontSize: 28.sp,
-              ),
-            ),
-          SizedBox(width: 48.w),
-        ],
-      ),
-    );
-  }
-}
-
-// Contact Tile
-class ContactTile extends StatelessWidget {
-  final String? imageUrl;
-  final String? initials;
-  final Color? bgColor;
-  final String name;
-  final String phone;
-
-  const ContactTile({
-    super.key,
-    this.imageUrl,
-    this.initials,
-    this.bgColor,
-    required this.name,
-    required this.phone,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          /// Avatar
-          imageUrl != null
-              ? CircleAvatar(
-                  radius: 25.r,
-                  backgroundImage: NetworkImage(imageUrl!),
-                )
-              : CircleAvatar(
-                  radius: 25.r,
-                  backgroundColor: bgColor ?? AppColors.primary,
-                  child: Text(
-                    initials ?? "",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16.sp,
-                    ),
-                  ),
-                ),
-          SizedBox(width: 14.w),
-
-          /// Contact Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  name.isNotEmpty ? name : "No Name",
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 17.53.sp,
-                    color: Color(0xFF1F2937),
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  phone.isNotEmpty ? phone : "No Phone",
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14.sp,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-              ],
-            ),
-          ),
-
-          /// Action Icon (Replaced with Rectangular Invite Button)
-          /// Action Icon (Invite button with SVG only, no background)
-          GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(context, '/invitecontactscreen');
-            },
-            child: SvgPicture.asset(
-              'assets/icons/invite_icon.svg',
-              height: 31.h,
-              width: 31.w,
-              fit: BoxFit.contain,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class SearchContactScreen extends StatefulWidget {
   const SearchContactScreen({super.key});
@@ -343,6 +202,149 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                       .toList(),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// Reusable Header Widget
+class HeaderWidget extends StatelessWidget {
+  final String? title;
+  final VoidCallback? onBackPressed;
+
+  const HeaderWidget({super.key, this.title, this.onBackPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.primary,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
+            onPressed: onBackPressed ?? () => Navigator.pop(context),
+          ),
+          if (title != null && title!.isNotEmpty)
+            Expanded(
+              child: HeadingText(
+                isBold: true,
+                align: TextAlign.start,
+                title!,
+                color: Colors.white,
+                fontSize: 28.sp,
+              ),
+            ),
+          SizedBox(width: 48.w),
+        ],
+      ),
+    );
+  }
+}
+
+// Contact Tile
+class ContactTile extends StatelessWidget {
+  final String? imageUrl;
+  final String? initials;
+  final Color? bgColor;
+  final String name;
+  final String phone;
+
+  const ContactTile({
+    super.key,
+    this.imageUrl,
+    this.initials,
+    this.bgColor,
+    required this.name,
+    required this.phone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 12.h),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          /// Avatar
+          imageUrl != null
+              ? CircleAvatar(
+                  radius: 25.r,
+                  backgroundImage: NetworkImage(imageUrl!),
+                )
+              : CircleAvatar(
+                  radius: 25.r,
+                  backgroundColor: bgColor ?? AppColors.primary,
+                  child: Text(
+                    initials ?? "",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16.sp,
+                    ),
+                  ),
+                ),
+          SizedBox(width: 14.w),
+
+          /// Contact Info
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  name.isNotEmpty ? name : "No Name",
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 17.53.sp,
+                    color: Color(0xFF1F2937),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  phone.isNotEmpty ? phone : "No Phone",
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14.sp,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ],
+            ),
+          ),
+
+          /// Action Icon (Replaced with Rectangular Invite Button)
+          /// Action Icon (Invite button with SVG only, no background)
+          GestureDetector(
+            onTap: () {
+              Navigator.pushNamed(context, '/invitecontactscreen');
+            },
+            child: SvgPicture.asset(
+              'assets/icons/invite_icon.svg',
+              height: 31.h,
+              width: 31.w,
+              fit: BoxFit.contain,
             ),
           ),
         ],

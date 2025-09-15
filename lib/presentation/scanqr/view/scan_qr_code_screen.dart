@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:silence/core/theme/app_colors.dart';
+import 'package:silence/core/theme/app_typography.dart';
 
 class ScanQrScreen extends StatelessWidget {
   const ScanQrScreen({super.key});
@@ -11,39 +14,54 @@ class ScanQrScreen extends StatelessWidget {
         children: [
           // Header with curve bottom
           ClipRRect(
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(30),
-              bottomRight: Radius.circular(30),
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(30.r),
+              bottomRight: Radius.circular(30.r),
             ),
             child: Container(
               width: double.infinity,
-              color: Theme.of(context).primaryColor,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+              color: AppColors.primary,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 20.h),
               child: SafeArea(
                 bottom: false,
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     // Back icon
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back,
-                          color: Colors.white, size: 26),
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 26.sp,
+                      ),
                     ),
                     // Title
-                    const Text(
-                      "Scan QR Code",
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                    Padding(
+                      padding: EdgeInsets.only(left: 3.w),
+                      child: HeadingText(
+                        align: TextAlign.start,
+                        "Scan QR Code",
                         color: Colors.white,
+                        fontSize: 28.sp,
+                        isBold: true,
                       ),
                     ),
                     // Image icon button
+                    Spacer(), // Pushes the icon to the end
                     IconButton(
                       onPressed: () {},
-                      icon: const Icon(Icons.image,
-                          color: Colors.white, size: 26),
+                      icon: SvgPicture.asset(
+                        'assets/icons/gallery_icon.svg',
+                        colorFilter: ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                        height: 23.sp,
+                        width: 23.sp,
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ],
                 ),
@@ -51,53 +69,49 @@ class ScanQrScreen extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 30),
+          SizedBox(height: 25.h),
 
           // SVG icon under header
           SvgPicture.asset(
             "assets/icons/qr_scan.svg",
-            height: 60,
-            width: 60,
+            height: 90.h,
+            width: 90.w,
           ),
 
-          const SizedBox(height: 20),
+          SizedBox(height: 2.h),
 
           // Texts
-          const Text(
+          HeadingText(
             "Position QR code in frame",
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
-            ),
+            color: AppColors.textDark,
+            fontSize: 18.sp,
+            isBold: true,
           ),
-          const SizedBox(height: 6),
-          const Text(
+          SizedBox(height: 6.h),
+          BodyText(
             "Hold your device steady and align the QR code",
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey,
-            ),
+            color: AppColors.textSecondary,
+            fontSize: 15.sp,
           ),
 
-          const SizedBox(height: 20),
+          SizedBox(height: 20.h),
 
           // QR Code container
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.purple, width: 2),
-              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primary, width: 2.w),
+              borderRadius: BorderRadius.circular(12.r),
             ),
             child: Image.asset(
               "assets/images/sample_qr.png",
-              height: 200,
-              width: 200,
+              height: 280.h,
+              width: 280.w,
               fit: BoxFit.contain,
             ),
           ),
 
-          const SizedBox(height: 30),
+          SizedBox(height: 30.h),
 
           // Bottom row with camera & scan icons
           Row(
@@ -105,23 +119,42 @@ class ScanQrScreen extends StatelessWidget {
             children: [
               // Camera icon button
               CircleAvatar(
-                radius: 28,
-                backgroundColor: Theme.of(context).primaryColor,
+                radius: 28.r,
+                backgroundColor: AppColors.primary,
                 child: SvgPicture.asset(
                   "assets/icons/rotate_camera.svg",
                   color: Colors.white,
-                  height: 26,
+                  height: 28.h,
+                  width: 28.w,
                 ),
               ),
-              const SizedBox(width: 20),
+              SizedBox(width: 20.w),
               // Scan icon button
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: Theme.of(context).primaryColor.withOpacity(0.2),
-                child: SvgPicture.asset(
-                  "assets/icons/scan_button.svg",
-                  color: Theme.of(context).primaryColor,
-                  height: 26,
+              Container(
+                padding: EdgeInsets.all(2.3.w),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  border: Border.all(
+                    color: AppColors.primary.withOpacity(
+                      0.16,
+                    ), // Light purple from your theme
+                    width: 2.3.w,
+                  ),
+                ),
+                child: CircleAvatar(
+                  radius: 25.r,
+                  backgroundColor: Colors.white,
+                  child: SvgPicture.asset(
+                    'assets/icons/scan_button.svg',
+                    colorFilter: ColorFilter.mode(
+                      AppColors.primary,
+                      BlendMode.srcIn,
+                    ),
+                    height: 20.h,
+                    width: 20.w,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ],
