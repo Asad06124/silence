@@ -127,14 +127,16 @@ class ContactTile extends StatelessWidget {
             ),
           ),
 
-          /// Action Icon (Replaced with SVG)
-          CircleAvatar(
-            radius: 29.r,
-            //backgroundColor: AppColors.primary.withOpacity(0.1),
+          /// Action Icon (Replaced with Rectangular Invite Button)
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pushNamed(context, '/invitecontactscreen');
+            },
+      
             child: SvgPicture.asset(
               'assets/icons/invite_icon.svg',
-              height: 50.h,
-              width: 50.w,
+              height: 24.h,
+              width: 24.w,
               fit: BoxFit.contain,
             ),
           ),
