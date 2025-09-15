@@ -1,6 +1,6 @@
-// core/theme/app_typography.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'app_text_styles.dart';
 
 double responsiveFontSize(double mobile, {double? tablet, double? web}) {
@@ -9,13 +9,14 @@ double responsiveFontSize(double mobile, {double? tablet, double? web}) {
   if (screenWidth >= 600) return (tablet ?? mobile).sp;
   return mobile.sp;
 }
+
 class HeadingText extends StatelessWidget {
   final String text;
   final TextAlign? align;
   final Color? color;
-  final double? fontSize; // Optional font size override
-  final bool isBold; // Optional bold toggle
-  final TextStyle? style; // Made optional with default
+  final double? fontSize;
+  final bool isBold;
+  final TextStyle? style;
 
   const HeadingText(
     this.text, {
@@ -37,17 +38,28 @@ class HeadingText extends StatelessWidget {
         fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
         fontStyle: FontStyle.normal,
         fontSize: fontSize?.sp ?? responsiveFontSize(30, tablet: 28, web: 32),
-        height: 36 / 30, // line-height = 36px / font-size = 30px
+        height: 36 / 30,
         letterSpacing: 0,
         color: color ?? AppTextStyles.heading.color,
       ),
     );
   }
+}
 
-  // Placeholder for responsiveFontSize (implement if not defined)
-  double responsiveFontSize(double base, {double tablet = 0, double web = 0}) {
-    return base.sp; // Adjust logic based on your implementation
-  }
+class AppTypography {
+  static final TextStyle chatNameTextStyle = GoogleFonts.poppins(
+    fontWeight: FontWeight.w600,
+    fontSize: 18.33.sp,
+    height: 1.0,
+    letterSpacing: 0.0,
+  );
+
+  static final TextStyle unreadMessageTextStyle = GoogleFonts.poppins(
+    fontWeight: FontWeight.w700,
+    fontSize: 16.04.sp,
+    height: 1.0,
+    letterSpacing: 0.0,
+  );
 }
 class BodyText extends StatelessWidget {
   final String text;
@@ -55,7 +67,9 @@ class BodyText extends StatelessWidget {
   final Color? color;
   final double? fontSize;
   final bool isBold;
-  final TextStyle? style; // ✅ restore style support
+  final TextStyle? style;
+  final int? maxLines; // Added
+  final TextOverflow? overflow; // Added
 
   const BodyText(
     this.text, {
@@ -65,6 +79,8 @@ class BodyText extends StatelessWidget {
     this.fontSize,
     this.isBold = false,
     this.style,
+    this.maxLines, // Added
+    this.overflow, // Added
   });
 
   @override
@@ -82,18 +98,19 @@ class BodyText extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
-      style: style?.merge(defaultStyle) ?? defaultStyle, // ✅ merge with default
+      maxLines: maxLines, // Passed to Text widget
+      overflow: overflow, // Passed to Text widget
+      style: style?.merge(defaultStyle) ?? defaultStyle,
     );
   }
 }
 
-// New SubHeadingText Widget
 class SubHeadingText extends StatelessWidget {
   final String text;
   final TextAlign? align;
   final Color? color;
-  final double? fontSize; // Optional font size
-  final bool isBold; // Optional bold toggle, defaults to true
+  final double? fontSize;
+  final bool isBold;
 
   const SubHeadingText(
     this.text, {
@@ -120,7 +137,6 @@ class SubHeadingText extends StatelessWidget {
   }
 }
 
-/// ✅ New ButtonText Widget (Urbanist Bold 18px / 24px)
 class ButtonText extends StatelessWidget {
   final String text;
   final TextAlign? align;
@@ -140,10 +156,10 @@ class ButtonText extends StatelessWidget {
       textAlign: align ?? TextAlign.center,
       style: TextStyle(
         fontFamily: 'Urbanist',
-        fontWeight: FontWeight.w500, // Bold
+        fontWeight: FontWeight.w500,
         fontStyle: FontStyle.normal,
         fontSize: responsiveFontSize(18, tablet: 17, web: 18),
-        height: 24 / 18, // line-height = 24px / font-size = 18px
+        height: 24 / 18,
         letterSpacing: 0,
         color: color ?? AppTextStyles.body.color,
       ),

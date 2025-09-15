@@ -1,0 +1,362 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
+import 'package:silence/core/theme/app_colors.dart';
+import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/drawer/side_drawer_screen.dart';
+import 'package:silence/presentation/layout/bottomnavigationbar/view/side_drawer_screen.dart';
+
+class InboxScreen extends StatefulWidget {
+  const InboxScreen({super.key});
+
+  @override
+  State<InboxScreen> createState() => _InboxScreenState();
+}
+
+class _InboxScreenState extends State<InboxScreen> {
+  int _selectedIndex = -1;
+
+  final List<Map<String, dynamic>> _chatData = [
+    {
+      'name': 'Babe',
+      'message': 'Ok, I love you, too...',
+      'time': '12:30 AM',
+      'isOnline': true,
+      'unreadCount': 2,
+    },
+    {
+      'name': 'Darlene Robertson',
+      'message': 'You: what’s wrong with him?',
+      'time': '10:00 AM',
+      'isOnline': false,
+      'unreadCount': 1,
+    },
+    {
+      'name': 'Kristin Watson',
+      'message': 'Typing...',
+      'time': '09:45 AM',
+      'isOnline': false,
+      'unreadCount': 0,
+    },
+    {
+      'name': 'Marvin McKinney',
+      'message': 'You sent a photo',
+      'time': 'Yesterday',
+      'isOnline': true,
+      'unreadCount': 0,
+    },
+    {
+      'name': 'Brooklyn Simmons',
+      'message': 'Sounds good!',
+      'time': 'Yesterday',
+      'isOnline': true,
+      'unreadCount': 0,
+    },
+    {
+      'name': 'Jerome Bell',
+      'message': 'You liked a message',
+      'time': 'Yesterday',
+      'isOnline': false,
+      'unreadCount': 0,
+    },
+    {
+      'name': 'Devon Lane',
+      'message': 'Hey, what’s up?',
+      'time': '3 days ago',
+      'isOnline': true,
+      'unreadCount': 0,
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.secondary,
+      drawer: const SideDrawerScreen(),
+      body: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.only(top: 40.h, left: 20.w, right: 20.w, bottom: 20.h),
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(30.r),
+                bottomRight: Radius.circular(30.r),
+              ),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GestureDetector(
+                      onTap: () => Scaffold.of(context).openDrawer(),
+                      child: SvgPicture.asset(
+                        'assets/icons/menu.svg',
+                        width: 24.w,
+                        height: 24.h,
+                        colorFilter: ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
+                      ),
+                    ),
+                    SizedBox(width: 20.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          BodyText(
+                            'Good Morning!',
+                            color: AppColors.textPrimary,
+                            style: TextStyle(fontSize: 14.sp),
+                          ),
+                          BodyText(
+                            'Marvin McKinney',
+                            color: AppColors.textPrimary,
+                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: 20.w),
+                    Column(
+                      children: [
+                        SvgPicture.asset(
+                          'assets/icons/add_contact.svg',
+                          width: 24.w,
+                          height: 24.h,
+                          colorFilter: ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
+                        ),
+                        SizedBox(height: 10.h),
+                        SvgPicture.asset(
+                          'assets/icons/search.svg',
+                          width: 24.w,
+                          height: 24.h,
+                          colorFilter: ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 15.h),
+          SizedBox(
+            height: 100.h,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 10.w),
+              itemCount: 8,
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w),
+                  child: Column(
+                    children: [
+                      OnlineAvatar(
+                        avatarPath: 'assets/images/user_profile.png',
+                        isOnline: index % 2 == 0,
+                        radius: 30,
+                      ),
+                      SizedBox(height: 5.h),
+                      BodyText(
+                        'Name $index',
+                        style: TextStyle(fontSize: 12.sp),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.only(top: 10.h),
+              children: _chatData.asMap().entries.map((entry) {
+                int index = entry.key;
+                Map<String, dynamic> chat = entry.value;
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = index;
+                    });
+                  },
+                  child: ChatItem(
+                    isOnline: chat['isOnline'],
+                    avatarPath: 'assets/images/user_profile.png',
+                    name: chat['name'],
+                    message: chat['message'],
+                    time: chat['time'],
+                    unreadCount: chat['unreadCount'],
+                    isSelected: _selectedIndex == index,
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class OnlineAvatar extends StatelessWidget {
+  final String avatarPath;
+  final double radius;
+  final bool isOnline;
+
+  const OnlineAvatar({
+    super.key,
+    required this.avatarPath,
+    this.radius = 25,
+    this.isOnline = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.bottomRight,
+      children: [
+        CircleAvatar(
+          radius: radius.r,
+          backgroundImage: const AssetImage('assets/images/user_profile.png'),
+          child: const Icon(Icons.person),
+        ),
+        if (isOnline)
+          Container(
+            width: 12.w,
+            height: 12.h,
+            decoration: BoxDecoration(
+              color: Colors.green,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.secondary, width: 2.w),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class UnreadBadge extends StatelessWidget {
+  final int count;
+
+  const UnreadBadge({super.key, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      constraints: BoxConstraints(minWidth: 24.w, minHeight: 24.h),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Center(
+        child: Text(
+          count.toString(),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 12.sp,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ChatItem extends StatelessWidget {
+  final bool isOnline;
+  final String avatarPath;
+  final String name;
+  final String message;
+  final String time;
+  final int unreadCount;
+  final bool isSelected;
+
+  const ChatItem({
+    super.key,
+    required this.isOnline,
+    required this.avatarPath,
+    required this.name,
+    required this.message,
+    required this.time,
+    this.unreadCount = 0,
+    this.isSelected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 5.h),
+          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 15.h),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFF0F0FF) : Colors.white,
+            borderRadius: BorderRadius.circular(15.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              OnlineAvatar(
+                avatarPath: avatarPath,
+                isOnline: isOnline,
+                radius: 28,
+              ),
+              SizedBox(width: 15.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BodyText(
+                      name,
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    BodyText(
+                      message,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      color: message == 'Typing...' ? Colors.green : AppColors.textSecondary.withOpacity(0.6),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  BodyText(
+                    time,
+                    color: AppColors.textSecondary.withOpacity(0.6),
+                    style: TextStyle(fontSize: 12.sp),
+                  ),
+                  if (unreadCount > 0)
+                    Padding(
+                      padding: EdgeInsets.only(top: 8.h),
+                      child: UnreadBadge(count: unreadCount),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
