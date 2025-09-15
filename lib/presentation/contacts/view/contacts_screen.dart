@@ -4,13 +4,293 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 
-class ContactsScreen extends StatelessWidget {
+// Reusable Header Widget
+class HeaderWidget extends StatelessWidget {
+  final String? title;
+  final VoidCallback? onBackPressed;
+
+  const HeaderWidget({
+    super.key,
+    this.title,
+    this.onBackPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.primary,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            icon: Icon(
+              Icons.arrow_back,
+              color: Colors.white,
+              size: 28.sp,
+            ),
+            onPressed: onBackPressed ?? () => Navigator.pop(context),
+          ),
+          if (title != null && title!.isNotEmpty)
+            Expanded(
+              child: HeadingText(
+                isBold: true,
+                align: TextAlign.start,
+                title!,
+                color: Colors.white,
+                fontSize: 28.sp,
+              ),
+            ),
+          SizedBox(width: 48.w),
+        ],
+      ),
+    );
+  }
+}
+
+class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
+
+  @override
+  State<ContactsScreen> createState() => _ContactsScreenState();
+}
+
+class _ContactsScreenState extends State<ContactsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: AppColors.secondary,
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+          final availableHeight = constraints.maxHeight;
+
+          return Column(
+            children: [
+              // Header and search bar section
+              ClipRRect(
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
+                child: Container(
+                  color: AppColors.primary,
+                  child: SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HeaderWidget(
+                          title: "Contacts",
+                          onBackPressed: () => Navigator.pop(context),
+                        ),
+                        Container(
+                          color: AppColors.primary,
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          child: Container(
+                            height: 50.h,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Stack(
+                              children: [
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Color(0xFFE5E7EB).withOpacity(0.5),
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 12.w),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.search,
+                                        color: Colors.white,
+                                        size: 20.sp,
+                                      ),
+                                      SizedBox(width: 8.w),
+                                      Expanded(
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary,
+                                          ),
+                                          child: TextField(
+                                            controller: _searchController, // Use state-managed controller
+                                            style: TextStyle(color: Colors.white),
+                                            decoration: InputDecoration(
+                                              hintText: "Search Contacts...",
+                                              hintStyle: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 14.sp,
+                                              ),
+                                              border: InputBorder.none,
+                                              filled: true,
+                                              fillColor: Color(0xFFE5E7EB).withOpacity(0.5),
+                                              contentPadding: EdgeInsets.symmetric(
+                                                vertical: 12.h,
+                                              ),
+                                            ),
+                                            onSubmitted: (query) {
+                                              if (query.isNotEmpty) {
+                                                Navigator.pushNamed(context, '/invitecontactscreen', arguments: query);
+                                              }
+                                            }, // Navigate on Enter
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Scrollable content section
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    left: 16.w,
+                    right: 16.w,
+                    top: 12.h,
+                    bottom: 12.h,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 20.h),
+                      /// Import + Scan QR
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () {},
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10.r),
+                                ),
+                                padding: EdgeInsets.symmetric(vertical: 14.h),
+                                minimumSize: Size(140.w, 0),
+                              ),
+                              icon: Icon(
+                                Icons.download,
+                                color: Colors.white,
+                                size: 18.sp,
+                              ),
+                              label: Text(
+                                "Import",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () {},
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10.r),
+                                ),
+                                padding: EdgeInsets.symmetric(vertical: 14.h),
+                                minimumSize: Size(140.w, 0),
+                              ),
+                              icon: Icon(
+                                Icons.qr_code,
+                                color: Colors.white,
+                                size: 18.sp,
+                              ),
+                              label: Text(
+                                "Scan QR",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 24.h),
+                      /// Recent Contacts Header
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          HeadingText(
+                            "Recent Contacts",
+                            color: AppColors.textDark,
+                            fontSize: 18.sp,
+                            isBold: true,
+                          ),
+                          BodyText(
+                            "12 contacts",
+                            color: AppColors.textSecondary,
+                            fontSize: 16.sp,
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 16.h),
+                      /// Contact List (reusable widget)
+                      ContactTile(
+                        initials: "AJ",
+                        bgColor: Colors.purple,
+                        name: "Alex Johnson",
+                        phone: "+1 (555) 123-4567",
+                      ),
+                      ContactTile(
+                        imageUrl:
+                            "https://randomuser.me/api/portraits/women/44.jpg",
+                        name: "Sarah Chen",
+                        phone: "+1 (555) 987-6543",
+                      ),
+                      ContactTile(
+                        imageUrl: "https://randomuser.me/api/portraits/men/32.jpg",
+                        name: "Mike Rodriguez",
+                        phone: "+1 (555) 456-7890",
+                      ),
+                      ContactTile(
+                        initials: "JD",
+                        bgColor: Colors.blue,
+                        name: "Jane Doe",
+                        phone: "+1 (555) 321-9876",
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
       floatingActionButton: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -26,229 +306,6 @@ class ContactsScreen extends StatelessWidget {
           elevation: 0,
           child: Icon(Icons.add, color: Colors.white, size: 26.sp),
         ),
-      ),
-      body: Column(
-        children: [
-          // Top area with AppBar and search bar
-          ClipRRect(
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(30.r),
-            ),
-            child: Container(
-              color: AppColors.primary,
-              child: SafeArea(
-                child: Column(
-                  children: [
-                    // Header with title
-                    Container(
-                      color: AppColors.primary,
-                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            icon: Icon(
-                              Icons.arrow_back,
-                              color: Colors.white,
-                              size: 22.sp,
-                            ),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                          Expanded(
-                            child: HeadingText(
-                              "Contacts",
-                              color: Colors.white,
-                              fontSize: 22.sp,
-                            ),
-                          ),
-                          SizedBox(width: 48.w),
-                        ],
-                      ),
-                    ),
-                    // Search bar
-                    Container(
-                      color: AppColors.primary,
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      child: Container(
-                        height: 50.h,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary, // Base color
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Stack(
-                          children: [
-                            // Base layer with primary color
-                            Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
-                            // Overlay with second color
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Color(0xFFE5E7EB).withOpacity(0.5),
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search,
-                                    color: Colors.white,
-                                    size: 20.sp,
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Expanded(
-                                    child: TextField(
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: "Search Contacts...",
-                                        hintStyle: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14.sp,
-                                        ),
-                                        border: InputBorder.none,
-                                        filled: true,
-                                        fillColor: Color(0xFFE5E7EB).withOpacity(0.5), // Overlay color
-                                        contentPadding: EdgeInsets.symmetric(vertical: 12.h),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(width: 12.w),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: 20.h),
-
-                  /// Import + Scan QR
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                            padding: EdgeInsets.symmetric(vertical: 14.h),
-                            minimumSize: Size(140.w, 0),
-                          ),
-                          icon: Icon(
-                            Icons.download,
-                            color: Colors.white,
-                            size: 18.sp,
-                          ),
-                          label: Text(
-                            "Import",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                            padding: EdgeInsets.symmetric(vertical: 14.h),
-                            minimumSize: Size(140.w, 0),
-                          ),
-                          icon: Icon(
-                            Icons.qr_code,
-                            color: Colors.white,
-                            size: 18.sp,
-                          ),
-                          label: Text(
-                            "Scan QR",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 24.h),
-
-                  /// Recent Contacts Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      HeadingText(
-                        "Recent Contacts",
-                        color: AppColors.textDark,
-                        fontSize: 18.sp,
-                        isBold: true,
-                      ),
-                      BodyText(
-                        "12 contacts",
-                        color: AppColors.textSecondary,
-                        fontSize: 16.sp,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16.h),
-
-                  /// Contact List (reusable widget)
-                  ContactTile(
-                    initials: "AJ",
-                    bgColor: Colors.purple,
-                    name: "Alex Johnson",
-                    phone: "+1 (555) 123-4567",
-                  ),
-                  ContactTile(
-                    imageUrl:
-                        "https://randomuser.me/api/portraits/women/44.jpg",
-                    name: "Sarah Chen",
-                    phone: "+1 (555) 987-6543",
-                  ),
-                  ContactTile(
-                    imageUrl: "https://randomuser.me/api/portraits/men/32.jpg",
-                    name: "Mike Rodriguez",
-                    phone: "+1 (555) 456-7890",
-                  ),
-                  ContactTile(
-                    initials: "JD",
-                    bgColor: Colors.blue,
-                    name: "Jane Doe",
-                    phone: "+1 (555) 321-9876",
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -273,9 +330,6 @@ class ContactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Debug print to check if name is being passed
-    // print("ContactTile name: $name");
-
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
@@ -320,9 +374,7 @@ class ContactTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  name.isNotEmpty
-                      ? name
-                      : "No Name", // Fallback if name is empty
+                  name.isNotEmpty ? name : "No Name",
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontWeight: FontWeight.w600,

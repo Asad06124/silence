@@ -5,6 +5,7 @@ import 'package:silence/presentation/auth/login/view/login_screen.dart';
 import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
 import 'package:silence/presentation/chat/inbox_screen.dart';
 import 'package:silence/presentation/contacts/view/contacts_screen.dart';
+import 'package:silence/presentation/contacts/view/invite_contacts_screen.dart';
 import 'package:silence/presentation/drawer/side_drawer_screen.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/bottom_navigation_bar_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
@@ -73,8 +74,14 @@ class AppPages {
       
     ),
      GetPage(
-      name: AppRoutes.contactscreen,
+      name: AppRoutes.contactscreen,//
       page: () =>  ContactsScreen(),
+      
+    ),
+
+    GetPage(
+      name: AppRoutes.invitecontactscreen,//
+      page: () =>  SearchContactScreen(),
       
     ),
 
