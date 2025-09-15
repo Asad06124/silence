@@ -1,0 +1,33 @@
+<svg width="110" height="110" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_dd_2019_2197)">
+<path d="M15 45C15 22.9086 32.9086 5 55 5C77.0914 5 95 22.9086 95 45C95 67.0914 77.0914 85 55 85C32.9086 85 15 67.0914 15 45Z" fill="url(#paint0_linear_2019_2197)"/>
+<path d="M49.75 29.25H41C40.0335 29.25 39.25 30.0335 39.25 31V39.75C39.25 40.7165 40.0335 41.5 41 41.5H49.75C50.7165 41.5 51.5 40.7165 51.5 39.75V31C51.5 30.0335 50.7165 29.25 49.75 29.25Z" stroke="white" stroke-width="3.5"/>
+<path d="M49.75 48.5H41C40.0335 48.5 39.25 49.2835 39.25 50.25V59C39.25 59.9665 40.0335 60.75 41 60.75H49.75C50.7165 60.75 51.5 59.9665 51.5 59V50.25C51.5 49.2835 50.7165 48.5 49.75 48.5Z" stroke="white" stroke-width="3.5"/>
+<path d="M69 29.25H60.25C59.2835 29.25 58.5 30.0335 58.5 31V39.75C58.5 40.7165 59.2835 41.5 60.25 41.5H69C69.9665 41.5 70.75 40.7165 70.75 39.75V31C70.75 30.0335 69.9665 29.25 69 29.25Z" stroke="white" stroke-width="3.5"/>
+<path d="M61.125 46.75H57.625C57.1418 46.75 56.75 47.1418 56.75 47.625V51.125C56.75 51.6082 57.1418 52 57.625 52H61.125C61.6082 52 62 51.6082 62 51.125V47.625C62 47.1418 61.6082 46.75 61.125 46.75Z" fill="white"/>
+<path d="M66.375 52H62.875C62.3918 52 62 52.3918 62 52.875V56.375C62 56.8582 62.3918 57.25 62.875 57.25H66.375C66.8582 57.25 67.25 56.8582 67.25 56.375V52.875C67.25 52.3918 66.8582 52 66.375 52Z" fill="white"/>
+<path d="M71.625 46.75H68.125C67.6418 46.75 67.25 47.1418 67.25 47.625V51.125C67.25 51.6082 67.6418 52 68.125 52H71.625C72.1082 52 72.5 51.6082 72.5 51.125V47.625C72.5 47.1418 72.1082 46.75 71.625 46.75Z" fill="white"/>
+<path d="M71.625 57.25H68.125C67.6418 57.25 67.25 57.6418 67.25 58.125V61.625C67.25 62.1082 67.6418 62.5 68.125 62.5H71.625C72.1082 62.5 72.5 62.1082 72.5 61.625V58.125C72.5 57.6418 72.1082 57.25 71.625 57.25Z" fill="white"/>
+<path d="M61.125 57.25H57.625C57.1418 57.25 56.75 57.6418 56.75 58.125V61.625C56.75 62.1082 57.1418 62.5 57.625 62.5H61.125C61.6082 62.5 62 62.1082 62 61.625V58.125C62 57.6418 61.6082 57.25 61.125 57.25Z" fill="white"/>
+</g>
+<defs>
+<filter id="filter0_dd_2019_2197" x="0" y="0" width="110" height="110" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="10"/>
+<feGaussianBlur stdDeviation="7.5"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_2019_2197"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="4"/>
+<feGaussianBlur stdDeviation="3"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.1 0"/>
+<feBlend mode="normal" in2="effect1_dropShadow_2019_2197" result="effect2_dropShadow_2019_2197"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect2_dropShadow_2019_2197" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_2019_2197" x1="15" y1="45" x2="95" y2="45" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A37CED" stop-opacity="0.47"/>
+<stop offset="1" stop-color="#7A52C5"/>
+</linearGradient>
+</defs>
+</svg>

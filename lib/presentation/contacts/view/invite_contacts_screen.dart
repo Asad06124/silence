@@ -128,15 +128,15 @@ class ContactTile extends StatelessWidget {
           ),
 
           /// Action Icon (Replaced with Rectangular Invite Button)
-          ElevatedButton(
-            onPressed: () {
+          /// Action Icon (Invite button with SVG only, no background)
+          GestureDetector(
+            onTap: () {
               Navigator.pushNamed(context, '/invitecontactscreen');
             },
-      
             child: SvgPicture.asset(
               'assets/icons/invite_icon.svg',
-              height: 24.h,
-              width: 24.w,
+              height: 31.h,
+              width: 31.w,
               fit: BoxFit.contain,
             ),
           ),

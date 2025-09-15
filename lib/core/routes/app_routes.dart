@@ -11,11 +11,12 @@ abstract class AppRoutes {
   static const otp = '/otp';
   static const createAccount = '/createAccount';
   static const sidedrawer = '/sidedrawer';//
-   static const inboxscreen = '/inboxscreen';
-     static const navigationbar = '/navigationbar';
-          static const contactscreen = '/contactscreen';
+  static const inboxscreen = '/inboxscreen';
+  static const navigationbar = '/navigationbar';
+  static const contactscreen = '/contactscreen';
 
-              static const invitecontactscreen = '/invitecontactscreen';
+  static const invitecontactscreen = '/invitecontactscreen';
+  static const scanqr = '/scanqr';
 
 
 

@@ -12,6 +12,7 @@ import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_one_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_three_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_two_screen.dart';
+import 'package:silence/presentation/scanqr/view/scan_qr_code_screen.dart';
 import 'package:silence/presentation/splash/view/splash_screen.dart';
 import 'package:silence/presentation/language/view/language_screen.dart';
 
@@ -80,10 +81,24 @@ class AppPages {
     ),
 
     GetPage(
-      name: AppRoutes.invitecontactscreen,//
+      name: AppRoutes.invitecontactscreen,//ScanQrScreen
       page: () =>  SearchContactScreen(),
       
     ),
+
+     GetPage(
+      name: AppRoutes.scanqr,//
+      page: () =>  ScanQrScreen(),
+      
+    ),
+
+    // GetPage(
+    //   name: AppRoutes.invitecontactscreen,//ScanQrScreen
+    //   page: () =>  SearchContactScreen(),
+      
+    // ),
+
+
 
 
 
