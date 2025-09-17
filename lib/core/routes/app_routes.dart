@@ -17,8 +17,9 @@ abstract class AppRoutes {
 
   static const invitecontactscreen = '/searchcontactscreen';
   static const scanqr = '/scanqr';
+    static const chatscreen = '/chatscreen';
 
 
 
-  //otpScreen
+  //chatscreen
 }
