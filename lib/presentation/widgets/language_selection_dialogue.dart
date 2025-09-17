@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:silence/core/theme/app_colors.dart';
-import 'package:silence/core/theme/app_typography.dart';
 
 class LanguageSelectionDialog extends StatelessWidget {
   const LanguageSelectionDialog({super.key});
@@ -10,190 +9,201 @@ class LanguageSelectionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        side: BorderSide(width: 1.w, color: AppColors.textSecondary.withOpacity(0.5)),
-      ),
-      elevation: 0,
-      backgroundColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       child: Container(
-        width: 256.w,
+        width: 180.w,
         height: 525.h,
+        padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: AppColors.secondary,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(width: 1.w, color: AppColors.textSecondary.withOpacity(0.5)),
+          border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
         ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Title and Subtitle
-            Padding(
-              padding: EdgeInsets.all(20.w),
-              child: Column(
-                children: [
-                  HeadingText(
-                    'Sign Language',
-                    color: AppColors.textPrimary,
-                    fontSize: 24.sp,
-                    isBold: true,
-                  ),
-                  SizedBox(height: 8.h),
-                  BodyText(
-                    'Choose your preferred language',
-                    color: AppColors.textSecondary,
-                    fontSize: 16.sp,
-                  ),
-                ],
+            /// Header
+        /// Header with Close Icon
+Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    Row(
+      children: [
+        SvgPicture.asset(
+          "assets/icons/language.svg",
+          width: 16.w,
+          height: 16.h,
+          color: AppColors.primary,
+        ),
+        SizedBox(width: 8.w),
+        Text(
+          "Sign Language",
+          style: TextStyle(
+            fontFamily: "Poppins",
+            fontWeight: FontWeight.w600,
+            fontSize: 18.sp,
+            color: Colors.black,
+          ),
+        ),
+      ],
+    ),
+
+    /// Close (X) Icon
+    GestureDetector(
+      onTap: () => Navigator.of(context).pop(),
+      child: Icon(
+        Icons.close,
+        size: 20.sp,
+        color: Colors.black,
+      ),
+    ),
+  ],
+),
+
+            SizedBox(height: 8.h),
+            Text(
+              "Choose your preferred language",
+              style: TextStyle(
+                fontFamily: "Poppins",
+                fontWeight: FontWeight.w400,
+                fontSize: 14.sp,
+                color: const Color(0xFF6B7280),
               ),
             ),
-            // Text Languages Section
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BodyText(
-                    'Text Languages',
-                    color: AppColors.textPrimary,
-                    fontSize: 16.sp,
-                    isBold: true,
-                  ),
-                  SizedBox(height: 16.h),
-                  RadioListTile<String>(
-                    value: 'arabic',
-                    groupValue: null,
-                    onChanged: (value) {},
-                    title: Text(
-                      'Arabic',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 16.sp,
-                      ),
-                      textDirection: TextDirection.rtl,
-                    ),
-                    activeColor: AppColors.primary,
-                  ),
-                  RadioListTile<String>(
-                    value: 'hebrew',
-                    groupValue: null,
-                    onChanged: (value) {},
-                    title: Text(
-                      'Hebrew',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 16.sp,
-                      ),
-                      textDirection: TextDirection.rtl,
-                    ),
-                    activeColor: AppColors.primary,
-                  ),
-                ],
+            SizedBox(height: 16.h),
+
+            /// Section - Text Languages
+            Text(
+              "Text Languages",
+              style: TextStyle(
+                fontFamily: "Poppins",
+                fontWeight: FontWeight.w500,
+                fontSize: 14.sp,
+                color: const Color(0xFF6B7280),
               ),
             ),
-            SizedBox(height: 24.h),
-            // Language Settings Section
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Row(
-                children: [
-                  SvgPicture.asset(
-                    'assets/icons/star.svg', // Replace with star icon path
-                    width: 20.w,
-                    height: 20.h,
-                    colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
-                  ),
-                  SizedBox(width: 8.w),
-                  BodyText(
-                    'Language Settings',
+            SizedBox(height: 10.h),
+
+            _buildLanguageTile("Arabic", "العربية"),
+            _buildLanguageTile("Hebrew", "עברית"),
+
+            Divider(height: 32.h, color: const Color(0xFFE5E7EB)),
+
+            /// Section - Language Settings
+            Row(
+              children: [
+                Icon(Icons.settings, color: AppColors.primary, size: 18.sp),
+                SizedBox(width: 12.w), // <-- Added more padding
+                Text(
+                  "Language Settings",
+                  style: TextStyle(
+                    fontFamily: "Poppins",
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15.sp,
                     color: AppColors.primary,
-                    fontSize: 16.sp,
-                    isBold: true,
                   ),
-                ],
-              ),
-            ),
-            SizedBox(height: 24.h),
-            // Sign Languages Section
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BodyText(
-                    'Sign Languages',
-                    color: AppColors.textPrimary,
-                    fontSize: 16.sp,
-                    isBold: true,
-                  ),
-                  SizedBox(height: 16.h),
-                  RadioListTile<String>(
-                    value: 'asl',
-                    groupValue: null,
-                    onChanged: (value) {},
-                    title: Row(
-                      children: [
-                        BodyText(
-                          'American Sign Language',
-                          color: AppColors.textPrimary,
-                          fontSize: 16.sp,
-                        ),
-                        SizedBox(width: 8.w),
-                        BodyText(
-                          'ASL - English',
-                          color: AppColors.textSecondary,
-                          fontSize: 14.sp,
-                        ),
-                      ],
-                    ),
-                    activeColor: AppColors.primary,
-                  ),
-                  RadioListTile<String>(
-                    value: 'arabic_sign',
-                    groupValue: null,
-                    onChanged: (value) {},
-                    title: BodyText(
-                      'Arabic Sign Language',
-                      color: AppColors.textPrimary,
-                      fontSize: 16.sp,
-                    ),
-                    activeColor: AppColors.primary,
-                  ),
-                  RadioListTile<String>(
-                    value: 'israeli_sign',
-                    groupValue: null,
-                    onChanged: (value) {},
-                    title: BodyText(
-                      'Israeli Sign Language',
-                      color: AppColors.textPrimary,
-                      fontSize: 16.sp,
-                    ),
-                    activeColor: AppColors.primary,
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 24.h),
-            // Save Button
-            Padding(
-              padding: EdgeInsets.all(20.w),
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                  minimumSize: Size(double.infinity, 50.h),
                 ),
-                child: BodyText(
-                  'Save',
-                  color: Colors.white,
-                  fontSize: 16.sp,
-                  isBold: true,
+              ],
+            ),
+
+            SizedBox(height: 25.h),
+
+            /// Section - Sign Languages
+            Row(
+              children: [
+                SvgPicture.asset(
+                  "assets/icons/hand_icon.svg",
+                  width: 18.w,
+                  height: 18.h,
+                  color: AppColors.primary,
                 ),
-              ),
+                SizedBox(width: 6.w),
+                Text(
+                  "Sign Languages",
+                  style: TextStyle(
+                    fontFamily: "Poppins",
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13.sp,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 12.h),
+
+            _buildLanguageTile(
+              "American Sign Language",
+              "ASL - English",
+              icon: "assets/icons/hand_icon.svg",
+            ),
+            _buildLanguageTile(
+              "لغة الإشارة العربية",
+              "Arabic Sign Language",
+              icon: "assets/icons/hand_icon.svg",
+            ),
+            _buildLanguageTile(
+              "שפת הסימנים העברית",
+              "Israeli Sign Language",
+              icon: "assets/icons/hand_icon.svg",
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLanguageTile(String title, String subtitle, {String? icon}) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 8.h),
+      child: Row(
+        children: [
+          if (icon != null)
+            Container(
+              width: 28.w,
+              height: 28.h,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5E7EB), // circular grey bg
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: SvgPicture.asset(
+                  icon,
+                  width: 16.w,
+                  height: 16.h,
+                    color: AppColors.primary,
+                ),
+              ),
+            )
+          else
+            Icon(Icons.language, color: const Color(0xFF6B7280), size: 20.sp),
+
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: "Poppins",
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15.sp,
+                    color: Colors.black,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontFamily: "Poppins",
+                    fontWeight: FontWeight.w400,
+                    fontSize: 12.sp,
+                    color: const Color(0xFF6B7280),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

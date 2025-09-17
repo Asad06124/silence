@@ -94,10 +94,15 @@ class AppPages {
     ),
 
     GetPage(
-      name: AppRoutes.chatscreen,//ScanQrScreen
+      name: AppRoutes.chatscreen,//
       page: () =>  ChatScreen(),
       
     ),
+  //  GetPage(
+  //     name: AppRoutes.chatscreen,//
+  //     page: () =>  InboxScreen(),
+      
+  //   ),
 
 
 

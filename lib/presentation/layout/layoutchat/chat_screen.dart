@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:silence/core/theme/app_colors.dart';
-
+import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
 
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
@@ -16,28 +17,58 @@ class ChatScreen extends StatelessWidget {
           /// HEADER
           Container(
             width: double.infinity,
-            height: 100.h,
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(20.r),
-                bottomRight: Radius.circular(20.r),
-              ),
+            height: 110.h,
+            padding: EdgeInsets.only(
+              left: 16.w,
+              right: 16.w,
+              top: 39.h,
+              bottom: 12.h,
             ),
+            decoration: BoxDecoration(color: AppColors.primary),
             child: Row(
               children: [
                 /// Back Button
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: Icon(Icons.arrow_back, color: Colors.white, size: 24.sp),
+                  child: Icon(
+                    Icons.arrow_back,
+                    color: Colors.white,
+                    size: 24.sp,
+                  ),
                 ),
                 SizedBox(width: 12.w),
 
-                /// Avatar
-                CircleAvatar(
-                  radius: 22.r,
-                  backgroundImage: AssetImage("assets/images/user_profile.png"),
+                /// Avatar with online dot
+                Stack(
+                  children: [
+                    CircleAvatar(
+                      radius: 22.r,
+                      backgroundImage: AssetImage(
+                        "assets/images/user_profile.png",
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: EdgeInsets.all(2.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: CircleAvatar(
+                          radius: 8.r,
+                          backgroundColor: Color(0xFF4ADE80),
+                          child: SvgPicture.asset(
+                            "assets/icons/hand_icon.svg",
+                            color: Colors.white,
+                            width: 10.w,
+                            height: 10.h,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 SizedBox(width: 12.w),
 
@@ -48,25 +79,35 @@ class ChatScreen extends StatelessWidget {
                   children: [
                     Text(
                       "Sergey A.",
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.poppins(
+                        fontSize: 17.82.sp, // keeping your exact size
+                        fontWeight: FontWeight.w700, // Bold
+                        fontStyle: FontStyle.normal,
+                        height: 1.0, // line-height: 100%
+                        letterSpacing: 0, // letter-spacing: 0%
                         color: Colors.white,
                       ),
                     ),
+                    SizedBox(height: 7.w),
                     Row(
                       children: [
                         SvgPicture.asset(
                           "assets/icons/hand_icon.svg",
                           width: 12.w,
                           height: 12.h,
+                          color: Color(0xFF86EFAC),
                         ),
                         SizedBox(width: 4.w),
+
                         Text(
                           "Online",
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: Colors.white,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.36.sp, // exact font size
+                            fontWeight: FontWeight.w500, // Medium
+                            fontStyle: FontStyle.normal,
+                            height: 1.0, // line-height: 100%
+                            letterSpacing: 0, // no spacing
+                            color: const Color(0xFF86EFAC), // green
                           ),
                         ),
                       ],
@@ -80,11 +121,20 @@ class ChatScreen extends StatelessWidget {
           /// DATE CENTER
           Padding(
             padding: EdgeInsets.symmetric(vertical: 12.h),
-            child: Text(
-              "Today, August 19",
-              style: TextStyle(
-                fontSize: 12.sp,
-                color: Colors.grey,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: Color(0xFFE5E7EB),
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Text(
+                "Today, August 19",
+                style: TextStyle(
+                  fontFamily: "Poppins",
+                  fontWeight: FontWeight.w400,
+                  fontSize: 13.84.sp,
+                  color: Color(0xFF6B7280),
+                ),
               ),
             ),
           ),
@@ -101,19 +151,17 @@ class ChatScreen extends StatelessWidget {
                     message: "Hi Sergey! How about this project?",
                     time: "12:24 PM",
                   ),
-                  SizedBox(height: 12.h),
                   SenderTile(
                     name: "Ella",
-                    message: "Hi there! 👋\nI will report to you as soon as possible.",
+                    message:
+                        "Hi there! 👋\nI will report to you as soon as possible.",
                     time: "12:25 PM",
                   ),
-                  SizedBox(height: 12.h),
                   ReceiverTile(
                     name: "Sergey",
                     message: "Sound good! 🔥",
                     time: "12:28 PM",
                   ),
-                  SizedBox(height: 12.h),
                   SenderTile(
                     name: "Ella",
                     message: "Okay! thanks Rahman!",
@@ -125,52 +173,77 @@ class ChatScreen extends StatelessWidget {
           ),
 
           /// BOTTOM BAR
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Colors.grey.shade300)),
-            ),
-            child: Row(
-              children: [
-                /// + Button
-                GestureDetector(
-                  onTap: () {},
-                  child: Icon(Icons.add, color: AppColors.primary, size: 26.sp),
-                ),
-                SizedBox(width: 10.w),
+         /// BOTTOM BAR
+Container(
+  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 22.h),
+  decoration: BoxDecoration(
+    color: Colors.white,
+    border: Border(top: BorderSide(color: Color(0xFFF3E8FF))),
+  ),
+  child: Row(
+    children: [
+      /// + Button
+      GestureDetector(
+        onTap: () {},
+        child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
+      ),
+      SizedBox(width: 10.w),
 
-                /// Text Field
-                Expanded(
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.w),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(30.r),
-                    ),
-                    child: TextField(
-                      decoration: InputDecoration(
-                        hintText: "Type your message...",
-                        border: InputBorder.none,
-                      ),
-                    ),
+      /// Typing Box
+      Expanded(
+        child: Container(
+          height: 52.h,
+          padding: EdgeInsets.symmetric(horizontal: 18.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(1000.r),
+            border: Border.all(color: Color(0xFFF3E8FF), width: 1.15),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  decoration: InputDecoration(
+                    hintText: "Type your message...",
+                    border: InputBorder.none,
                   ),
                 ),
-                SizedBox(width: 10.w),
+              ),
 
-                /// Hand icon
-                SvgPicture.asset("assets/icons/hand.svg", width: 26.w, height: 26.h),
-                SizedBox(width: 10.w),
-
-                /// Send button
-                CircleAvatar(
-                  radius: 20.r,
-                  backgroundColor: AppColors.primary,
-                  child: Icon(Icons.send, color: Colors.white, size: 20.sp),
+              /// Hand icon → opens language selection dialog
+              GestureDetector(
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (_) => const LanguageSelectionDialog(),
+                  );
+                },
+                child: SvgPicture.asset(
+                  "assets/icons/hand_icon.svg",
+                  width: 20.w,
+                  height: 20.h,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
+        ),
+      ),
+      SizedBox(width: 10.w),
+
+      /// Send button placeholder (use your svg here)
+      CircleAvatar(
+        radius: 20.r,
+        backgroundColor: AppColors.primary,
+        child: SvgPicture.asset(
+          "assets/icons/send_icon.svg",
+          width: 20.w,
+          height: 20.h,
+        ),
+      ),
+    ],
+  ),
+),
+
         ],
       ),
     );
@@ -192,40 +265,73 @@ class ReceiverTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 222.w,
-      padding: EdgeInsets.all(12.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(18.r),
-          topRight: Radius.circular(18.r),
-          bottomRight: Radius.circular(18.r),
-          bottomLeft: Radius.circular(9.r),
-        ),
-        border: Border(
-          left: BorderSide(
-            color: AppColors.primary,
-            width: 4.w,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 222.w,
+          padding: EdgeInsets.all(12.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(18.r),
+              topRight: Radius.circular(18.r),
+              bottomRight: Radius.circular(18.r),
+              bottomLeft: Radius.circular(9.r),
+            ),
+            border: Border(
+              left: BorderSide(color: AppColors.primary, width: 4.w),
+            ),
           ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SvgPicture.asset("assets/icons/hand_icon.svg", width: 16.w, height: 16.h),
-              SizedBox(width: 6.w),
-              Text(name, style: TextStyle(color: AppColors.primary, fontSize: 12.sp)),
+              Row(
+                children: [
+                  SvgPicture.asset(
+                    "assets/icons/hand_icon.svg",
+                    width: 16.w,
+                    height: 16.h,
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontFamily: "Poppins",
+                      fontWeight: FontWeight.w500, // Medium
+                      fontSize: 13.84.sp,
+                      color: AppColors.primary,
+                      height: 1.0,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 9.h),
+              Text(
+                message,
+                style: TextStyle(
+                  fontFamily: "Poppins",
+                  fontWeight: FontWeight.w400, // Regular
+                  fontSize: 16.15.sp,
+                  color: Colors.black,
+                  height: 1.0,
+                  letterSpacing: 0,
+                ),
+              ),
             ],
           ),
-          SizedBox(height: 6.h),
-          Text(message, style: TextStyle(fontSize: 14.sp, color: Colors.black)),
-          SizedBox(height: 6.h),
-          Text(time, style: TextStyle(fontSize: 10.sp, color: Colors.grey)),
-        ],
-      ),
+        ),
+        SizedBox(height: 4.h),
+        Padding(
+          padding: EdgeInsets.only(left: 8.w),
+          child: Text(
+            time,
+            style: TextStyle(fontSize: 10.sp, color: Colors.grey),
+          ),
+        ),
+        SizedBox(height: 12.h),
+      ],
     );
   }
 }
@@ -245,41 +351,74 @@ class SenderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Container(
-        width: 304.w,
-        padding: EdgeInsets.all(12.w),
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(18.r),
-            topRight: Radius.circular(18.r),
-            bottomRight: Radius.circular(9.r),
-            bottomLeft: Radius.circular(18.r),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            width: 304.w,
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(18.r),
+                topRight: Radius.circular(18.r),
+                bottomRight: Radius.circular(9.r),
+                bottomLeft: Radius.circular(18.r),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SvgPicture.asset("assets/icons/hand_icon.svg",
-                    width: 16.w, height: 16.h, color: Colors.white),
-                SizedBox(width: 6.w),
-                Text(name,
-                    style: TextStyle(color: Colors.white, fontSize: 12.sp)),
+                Row(
+                  children: [
+                    SvgPicture.asset(
+                      "assets/icons/hand_icon.svg",
+                      width: 16.w,
+                      height: 16.h,
+                      color: Colors.white,
+                    ),
+                    SizedBox(width: 6.w),
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontFamily: "Poppins",
+                        fontWeight: FontWeight.w500, // Medium
+                        fontSize: 13.84.sp,
+                        color: Colors.white,
+                        height: 1.0,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontFamily: "Poppins",
+                    fontWeight: FontWeight.w400, // Regular
+                    fontSize: 16.15.sp,
+                    color: Colors.white,
+                    height: 1.0,
+                    letterSpacing: 0,
+                  ),
+                ),
               ],
             ),
-            SizedBox(height: 6.h),
-            Text(message,
-                style: TextStyle(fontSize: 14.sp, color: Colors.white)),
-            SizedBox(height: 6.h),
-            Text(time,
-                style: TextStyle(fontSize: 10.sp, color: Colors.white70)),
-          ],
+          ),
         ),
-      ),
+        SizedBox(height: 4.h),
+        Padding(
+          padding: EdgeInsets.only(right: 8.w),
+          child: Text(
+            time,
+            style: TextStyle(fontSize: 10.sp, color: Colors.grey),
+          ),
+        ),
+        SizedBox(height: 12.h),
+      ],
     );
   }
 }
