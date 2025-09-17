@@ -166,3 +166,39 @@ class ButtonText extends StatelessWidget {
     );
   }
 }
+
+class ChatTypography extends StatelessWidget {
+  final String text;
+  final double fontSize;
+  final FontWeight fontWeight;
+  final Color color;
+  final bool isUnread;
+  final bool isTyping;
+
+  const ChatTypography({
+    super.key,
+    required this.text,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.color,
+    this.isUnread = false,
+    this.isTyping = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontFamily: 'Poppins',
+        fontSize: fontSize.sp,
+        fontWeight: fontWeight,
+        color: color,
+        height: 1.0, // Line-height 100%
+        letterSpacing: 0.0, // Letter-spacing 0%
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}

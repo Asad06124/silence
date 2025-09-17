@@ -72,75 +72,111 @@ class _InboxScreenState extends State<InboxScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.secondary,
       drawer: const SideDrawerScreen(),
+      backgroundColor: AppColors.secondary,
+
       body: Column(
         children: [
+          // ---------- HEADER ----------
           Container(
-            padding: EdgeInsets.only(top: 40.h, left: 20.w, right: 20.w, bottom: 20.h),
+            width: double.infinity,
+            height: 200.h,
             decoration: BoxDecoration(
               color: AppColors.primary,
               borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(30.r),
-                bottomRight: Radius.circular(30.r),
+                bottomLeft: Radius.circular(36.67.r),
+                bottomRight: Radius.circular(36.67.r),
               ),
             ),
+            padding: EdgeInsets.only(
+              top: 40.h, // ⭐ extra empty space on top
+              left: 20.w,
+              right: 20.w,
+              bottom: 14.h,
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                /// Top row: Drawer + Add Contact
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    /// Drawer button (custom, bigger size)
+                    Builder(
+                      builder: (innerCtx) {
+                        return GestureDetector(
+                          onTap: () => Scaffold.of(innerCtx).openDrawer(),
+                          child: SvgPicture.asset(
+                            'assets/icons/menu.svg',
+                            width: 45.w, // ⭐ bigger size
+                            height: 45.h,
+                          ),
+                        );
+                      },
+                    ),
+
+                    /// Add Contact button (bigger size)
                     GestureDetector(
-                      onTap: () => Scaffold.of(context).openDrawer(),
+                      onTap: () {
+                        Get.toNamed('/contactscreen');
+                      },
                       child: SvgPicture.asset(
-                        'assets/icons/menu.svg',
-                        width: 24.w,
-                        height: 24.h,
-                        colorFilter: ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
+                        'assets/icons/add_contact.svg',
+                        width: 45.w,
+                        height: 45.h,
                       ),
                     ),
-                    //SizedBox(width: 20.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          BodyText(
-                            'Good Morning!',
-                            color: AppColors.textPrimary,
-                            style: TextStyle(fontSize: 14.sp),
-                          ),
-                          BodyText(
-                            'Marvin McKinney',
-                            color: AppColors.textPrimary,
-                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
+                  ],
+                ),
+
+                SizedBox(height: 16.h),
+
+                /// Greeting text
+                BodyText(
+                  'Good Morning!',
+                  color: AppColors.textPrimary,
+                  style: TextStyle(fontSize: 20.sp),
+                ),
+
+                /// Name + Search icon
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    /// Name aligned left
+                    SubHeadingText(
+                      'Marvin McKinney',
+                      color: AppColors.textPrimary,
+                      // style: TextStyle(
+                      //   fontSize: 22.sp,
+                      //   fontWeight: FontWeight.bold,
+                      // ),
                     ),
-                    SizedBox(width: 20.w),
-                    Column(
-                      children: [
-                        SvgPicture.asset(
-                          'assets/icons/add_contact.svg',
-                          width: 24.w,
-                          height: 24.h,
-                          colorFilter: ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
+
+                    const Spacer(),
+
+                    /// Search button
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10.0,bottom: 4.0),
+                      child: GestureDetector(
+                        onTap: () {
+                          Get.toNamed('/searchcontactscreen');
+                        },
+                        child: SvgPicture.asset(
+                          'assets/icons/search_chat.svg',
+                          width: 28.w,
+                          height: 28.h,
                         ),
-                        SizedBox(height: 10.h),
-                        SvgPicture.asset(
-                          'assets/icons/search.svg',
-                          width: 24.w,
-                          height: 24.h,
-                          colorFilter: ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
               ],
             ),
           ),
+
           SizedBox(height: 15.h),
+
+          // ---------- HORIZONTAL ONLINE AVATARS ----------
           SizedBox(
             height: 100.h,
             child: ListView.builder(
@@ -168,6 +204,8 @@ class _InboxScreenState extends State<InboxScreen> {
               },
             ),
           ),
+
+          // ---------- CHAT LIST ----------
           Expanded(
             child: ListView(
               padding: EdgeInsets.only(top: 10.h),
@@ -199,6 +237,7 @@ class _InboxScreenState extends State<InboxScreen> {
   }
 }
 
+/// Small helper widgets
 class OnlineAvatar extends StatelessWidget {
   final String avatarPath;
   final double radius;
@@ -314,6 +353,7 @@ class ChatItem extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     BodyText(
                       name,
@@ -328,7 +368,9 @@ class ChatItem extends StatelessWidget {
                       message,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      color: message == 'Typing...' ? Colors.green : AppColors.textSecondary.withOpacity(0.6),
+                      color: message == 'Typing...'
+                          ? Colors.green
+                          : AppColors.textSecondary.withOpacity(0.6),
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w500,

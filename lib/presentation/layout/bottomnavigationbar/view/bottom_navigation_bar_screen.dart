@@ -30,33 +30,12 @@ class BottomNavBarScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      drawer: SideDrawerScreen(),
-      appBar: AppBar(
-        elevation: 0,
-        surfaceTintColor: AppColors.primary,
-        backgroundColor: AppColors.primary,
-        leading: Builder(
-          builder: (context) => GestureDetector(
-            onTap: () => Scaffold.of(context).openDrawer(),
-            child: Padding(
-              padding: EdgeInsets.only(left: 8.w, top: 5.h, bottom: 5.h),
-              child: CircleAvatar(
-                radius: 8.r,
-                backgroundColor: AppColors.secondary,
-                child: SvgPicture.asset(
-                  'assets/icons/menu.svg',
-                  height: 48.h,
-                  width: 48.w,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      body: Obx(() => pages[controller.selectedIndex.value]), // Dynamic body based on selected tab
+
+      // ⭐ Re-add the body property
+      body: Obx(() => pages[controller.selectedIndex.value]),
+
       bottomNavigationBar: Container(
         padding: EdgeInsets.only(top: 5.h),
         height: 85.h,
@@ -64,7 +43,7 @@ class BottomNavBarScreen extends StatelessWidget {
           color: AppColors.secondary,
           boxShadow: [
             BoxShadow(
-              color: AppColors.textSecondary.withOpacity(0.2), // Replaced withValues with withOpacity
+              color: AppColors.textSecondary.withOpacity(0.2),
               blurRadius: 5,
               spreadRadius: 1,
             ),
@@ -83,7 +62,7 @@ class BottomNavBarScreen extends StatelessWidget {
             fontSize: 12.sp,
             color: AppColors.textSecondary,
           ),
-          currentIndex: controller.selectedIndex.value, // Bind to controller
+          currentIndex: controller.selectedIndex.value,
           onTap: (index) {
             controller.changeTab(index);
           },

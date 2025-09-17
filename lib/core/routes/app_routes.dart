@@ -15,7 +15,7 @@ abstract class AppRoutes {
   static const navigationbar = '/navigationbar';
   static const contactscreen = '/contactscreen';
 
-  static const invitecontactscreen = '/invitecontactscreen';
+  static const invitecontactscreen = '/searchcontactscreen';
   static const scanqr = '/scanqr';
 
 
