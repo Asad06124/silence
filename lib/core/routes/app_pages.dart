@@ -8,6 +8,7 @@ import 'package:silence/presentation/contacts/view/contacts_screen.dart';
 import 'package:silence/presentation/contacts/view/search_contact.dart';
 import 'package:silence/presentation/drawer/side_drawer_screen.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/bottom_navigation_bar_screen.dart';
+import 'package:silence/presentation/layout/layoutchat/archive_chat_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/chat_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_one_screen.dart';
@@ -16,6 +17,7 @@ import 'package:silence/presentation/onboarding/view/onboarding_two_screen.dart'
 import 'package:silence/presentation/scanqr/view/scan_qr_code_screen.dart';
 import 'package:silence/presentation/splash/view/splash_screen.dart';
 import 'package:silence/presentation/language/view/language_screen.dart';
+import 'package:silence/presentation/status/view/status_screen.dart';
 
 import 'app_routes.dart';
 
@@ -99,11 +101,16 @@ class AppPages {
       
     ),
   //  GetPage(
-  //     name: AppRoutes.chatscreen,//
-  //     page: () =>  InboxScreen(),
+  //     name: AppRoutes.archivechat,//
+  //     page: () =>  ArchiveScreen(),
       
   //   ),
 
+  GetPage(
+      name: AppRoutes.statusscreen,//
+      page: () =>  StatusScreen(),
+      
+    ),
 
 
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 
@@ -14,7 +14,8 @@ class SearchContactScreen extends StatefulWidget {
 
 class _SearchContactScreenState extends State<SearchContactScreen> {
   final TextEditingController _searchController = TextEditingController();
-  List<Map<String, dynamic>> _contacts = [
+
+  final List<Map<String, dynamic>> _contacts = [
     {
       "name": "Alex Johnson",
       "phone": "+1 (555) 123-4567",
@@ -38,12 +39,13 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
       "bgColor": Colors.blue,
     },
   ];
+
   List<Map<String, dynamic>> _filteredContacts = [];
 
   @override
   void initState() {
     super.initState();
-    _filteredContacts = _contacts; // Initial list
+    _filteredContacts = _contacts;
     _searchController.addListener(_filterContacts);
   }
 
@@ -66,48 +68,40 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false,
       backgroundColor: AppColors.secondary,
       body: Column(
         children: [
-          // Header and search bar section
+          /// ✅ Fixed header at top
           ClipRRect(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
             child: Container(
               color: AppColors.primary,
               child: SafeArea(
+                bottom: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    HeaderWidget(
-                      title: "Search Contacts",
-                      onBackPressed: () => Navigator.pop(context),
-                    ),
+                    /// ✅ Direct HeaderWidget used
+                    const HeaderWidget(),
+
+                    /// Search bar
                     Container(
-                      color: AppColors.primary,
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
                       child: Container(
                         height: 50.h,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Stack(
                           children: [
                             Container(
                               decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Color(0xFFE5E7EB).withOpacity(0.5),
+                                color: const Color(0xFFE5E7EB).withOpacity(0.5),
                                 borderRadius: BorderRadius.circular(12.r),
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w),
+                              padding: EdgeInsets.only(left: 12.w),
                               child: Row(
                                 children: [
                                   Icon(
@@ -117,32 +111,26 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                                   ),
                                   SizedBox(width: 8.w),
                                   Expanded(
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary,
+                                    child: TextField(
+                                      controller: _searchController,
+                                      style: const TextStyle(
+                                        color: Colors.white,
                                       ),
-                                      child: TextField(
-                                        controller: _searchController,
-                                        style: TextStyle(color: Colors.white),
-                                        decoration: InputDecoration(
-                                          hintText: "Search Contacts...",
-                                          hintStyle: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 14.sp,
-                                          ),
-                                          border: InputBorder.none,
-                                          filled: true,
-                                          fillColor: Color(
-                                            0xFFE5E7EB,
-                                          ).withOpacity(0.5),
-                                          contentPadding: EdgeInsets.symmetric(
-                                            vertical: 12.h,
-                                          ),
+                                      decoration: InputDecoration(
+                                        hintText: "Search Contacts...",
+                                        hintStyle: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14.sp,
+                                        ),
+                                        border: InputBorder.none,
+                                        filled: true,
+                                        fillColor: Colors.transparent,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 12.h,
                                         ),
                                       ),
                                     ),
                                   ),
-                                  SizedBox(width: 12.w),
                                 ],
                               ),
                             ),
@@ -150,56 +138,47 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                         ),
                       ),
                     ),
+                    SizedBox(height: 20.h),
                   ],
                 ),
               ),
             ),
           ),
-          // Scrollable contact list
+
+          /// ✅ Contact list
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 12.h,
-                bottom: 12.h,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(height: 24.h),
-
-                  /// Recent Contacts Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      HeadingText(
-                        "Search Results",
-                        color: AppColors.textDark,
-                        fontSize: 18.sp,
-                        isBold: true,
-                      ),
-                      BodyText(
-                        "${_filteredContacts.length} contacts",
-                        color: AppColors.textSecondary,
-                        fontSize: 16.sp,
-                      ),
-                    ],
-                  ),
+                  // Row(
+                  //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  //   children: [
+                  //     HeadingText(
+                  //       "Search Results",
+                  //       color: AppColors.textDark,
+                  //       fontSize: 18.sp,
+                  //       isBold: true,
+                  //     ),
+                  //     BodyText(
+                  //       "${_filteredContacts.length} contacts",
+                  //       color: AppColors.textSecondary,
+                  //       fontSize: 16.sp,
+                  //     ),
+                  //   ],
+                  // ),
                   SizedBox(height: 16.h),
 
-                  /// Contact List
-                  ..._filteredContacts
-                      .map(
-                        (contact) => ContactTile(
-                          imageUrl: contact["imageUrl"],
-                          initials: contact["initials"],
-                          bgColor: contact["bgColor"],
-                          name: contact["name"],
-                          phone: contact["phone"],
-                        ),
-                      )
-                      .toList(),
+                  ..._filteredContacts.map(
+                    (contact) => ContactTile(
+                      imageUrl: contact["imageUrl"],
+                      initials: contact["initials"],
+                      bgColor: contact["bgColor"],
+                      name: contact["name"],
+                      phone: contact["phone"],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -209,43 +188,56 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
     );
   }
 }
-
-
-// Reusable Header Widget
 class HeaderWidget extends StatelessWidget {
   final String? title;
   final VoidCallback? onBackPressed;
 
-  const HeaderWidget({super.key, this.title, this.onBackPressed});
+  const HeaderWidget({
+    super.key,
+    this.title,
+    this.onBackPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.primary,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 12.h),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.start, // 👈 force items to start
         children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
-            onPressed: onBackPressed ?? () => Navigator.pop(context),
+          Padding(
+            padding: EdgeInsets.only(left: 1.w), // 👈 little left padding
+            child: IconButton(
+              icon: Icon(
+                Icons.arrow_back,
+                color: Colors.white,
+                size: 28.sp,
+              ),
+              onPressed: onBackPressed ?? () => Navigator.pop(context),
+            ),
           ),
           if (title != null && title!.isNotEmpty)
             Expanded(
-              child: HeadingText(
-                isBold: true,
-                align: TextAlign.start,
-                title!,
-                color: Colors.white,
-                fontSize: 28.sp,
+              child: Padding(
+                padding: EdgeInsets.only(left: 8.w),
+                child: HeadingText(
+                  isBold: true,
+                  align: TextAlign.start,
+                  title!,
+                  color: Colors.white,
+                  fontSize: 28.sp,
+                ),
               ),
             ),
-          SizedBox(width: 48.w),
         ],
       ),
     );
   }
 }
+
+
 
 // Contact Tile
 class ContactTile extends StatelessWidget {
@@ -352,3 +344,5 @@ class ContactTile extends StatelessWidget {
     );
   }
 }
+
+

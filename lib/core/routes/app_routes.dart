@@ -15,11 +15,13 @@ abstract class AppRoutes {
   static const navigationbar = '/navigationbar';
   static const contactscreen = '/contactscreen';
 
-  static const invitecontactscreen = '/searchcontactscreen';
+  static const invitecontactscreen = '/invitecontactscreen';
   static const scanqr = '/scanqr';
     static const chatscreen = '/chatscreen';
+  static const archivechat = '/archivechat';
+static const statusscreen = '/statusscreen';
 
 
 
-  //chatscreen
+  //statusscreen
 }
