@@ -20,8 +20,8 @@ abstract class AppRoutes {
     static const chatscreen = '/chatscreen';
   static const archivechat = '/archivechat';
 static const statusscreen = '/statusscreen';
+static const searchchat = '/searchchat';
 
 
-
-  //statusscreen
+  //
 }

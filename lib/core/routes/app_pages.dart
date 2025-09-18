@@ -11,6 +11,7 @@ import 'package:silence/presentation/layout/bottomnavigationbar/view/bottom_navi
 import 'package:silence/presentation/layout/layoutchat/archive_chat_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/chat_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
+import 'package:silence/presentation/layout/layoutchat/search_chat_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_one_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_three_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_two_screen.dart';
@@ -107,10 +108,19 @@ class AppPages {
   //   ),
 
   GetPage(
-      name: AppRoutes.statusscreen,//
+      name: AppRoutes.statusscreen,//SearchChatScreen
       page: () =>  StatusScreen(),
       
     ),
+
+
+  GetPage(
+      name: AppRoutes.searchchat,//
+      page: () =>  SearchChatScreen(),
+      
+    ),
+
+
 
 
 

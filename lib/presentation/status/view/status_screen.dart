@@ -96,7 +96,7 @@ class _StatusScreenState extends State<StatusScreen> {
                     Get.back(); // Using GetX back, replace with Navigator.pop(context) if not using GetX
                   },
                 ),
-                SizedBox(width: 8.w),
+                SizedBox(width: 2.w),
 
                 // Circular Avatar
                 CircleAvatar(
@@ -160,7 +160,7 @@ class _StatusScreenState extends State<StatusScreen> {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontWeight: FontWeight.w500,
-                fontSize: 20.31.sp,
+                fontSize: 18.sp,
                 height: 31.59 / 20.31, // Calculate line-height from px values
                 color: Colors.white,
                 // leading-trim: NONE is not a direct Flutter property, handled by height
