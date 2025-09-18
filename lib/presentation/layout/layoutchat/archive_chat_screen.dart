@@ -3,196 +3,200 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
 
-class ChatTile extends StatelessWidget {
-  final bool isOnline;
-  final String avatarPath;
-  final String name;
-  final String message;
-  final String time;
-  final int unreadCount;
-  final bool isSelected;
+// ✅ Archive Screen
+class ArchiveScreen extends StatefulWidget {
+  const ArchiveScreen({super.key});
 
-  const ChatTile({
-    super.key,
-    required this.isOnline,
-    required this.avatarPath,
-    required this.name,
-    required this.message,
-    required this.time,
-    this.unreadCount = 0,
-    this.isSelected = false,
-  });
+  @override
+  State<ArchiveScreen> createState() => _ArchiveScreenState();
+}
+
+class _ArchiveScreenState extends State<ArchiveScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  final List<Map<String, dynamic>> archivedChats = [
+    {
+      "isOnline": true,
+      "avatarPath": "assets/images/user.png",
+      "name": "Alice",
+      "message": "See you tomorrow!",
+      "time": "09:30 AM",
+      "unreadCount": 2,
+    },
+    {
+      "isOnline": false,
+      "avatarPath": "assets/images/user2.png",
+      "name": "Bob",
+      "message": "Typing...",
+      "time": "08:15 AM",
+      "unreadCount": 0,
+    },
+    {
+      "isOnline": true,
+      "avatarPath": "assets/images/user3.png",
+      "name": "Charlie",
+      "message": "Got it, thanks!",
+      "time": "Yesterday",
+      "unreadCount": 1,
+    },
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Get.toNamed(
-        '/chatscreen',
-        arguments: {'name': name, 'avatarPath': avatarPath},
-      ),
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 5.h),
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 15.h),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFF0F0FF) : Colors.white,
-          borderRadius: BorderRadius.circular(15.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 5,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            OnlineAvatar(
-              avatarPath: avatarPath,
-              isOnline: isOnline,
-              radius: 28,
-            ),
-            SizedBox(width: 15.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ChatTypography(
-                    text: name,
-                    fontSize: 18.33,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1A202C),
-                  ),
-                  SizedBox(height: 4.h),
-                  if (unreadCount > 0)
-                    ChatTypography(
-                      text: message,
-                      fontSize: 16.04,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                      isUnread: true,
-                    )
-                  else if (message == 'Typing...')
-                    ChatTypography(
-                      text: message,
-                      fontSize: 16.04,
-                      fontWeight: FontWeight.w400,
-                      color: const Color(0xFF22C55E),
-                      isTyping: true,
-                    )
-                  else
-                    ChatTypography(
-                      text: message,
-                      fontSize: 16.04,
-                      fontWeight: FontWeight.w400,
-                      color: const Color(0xFFA0AEC0),
+    return Scaffold(
+      backgroundColor: AppColors.secondary,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, // ✅ left align
+        children: [
+          /// ✅ Header (Back button + Search bar)
+          ClipRRect(
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
+            child: Container(
+              color: AppColors.primary,
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HeaderWidget(
+                      onBackPressed: () => Navigator.pop(context),
                     ),
-                ],
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      child: Container(
+                        height: 50.h,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Stack(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE5E7EB).withOpacity(0.5),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12.w),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.search,
+                                    color: Colors.white,
+                                    size: 20.sp,
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchController,
+                                      style: const TextStyle(color: Colors.white),
+                                      decoration: InputDecoration(
+                                        hintText: "Search Archived Chats...",
+                                        hintStyle: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14.sp,
+                                        ),
+                                        border: InputBorder.none,
+                                        filled: true,
+                                        fillColor: Colors.transparent,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 12.h,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 20.h),
+                  ],
+                ),
               ),
             ),
-            SizedBox(width: 10.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                BodyText(
-                  time,
-                  color: AppColors.textSecondary.withOpacity(0.6),
-                  style: TextStyle(fontSize: 12.sp),
-                ),
-                if (unreadCount > 0)
-                  Padding(
-                    padding: EdgeInsets.only(top: 8.h),
-                    child: UnreadBadge(count: unreadCount),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class UnreadBadge extends StatelessWidget {
-  final int count;
-
-  const UnreadBadge({super.key, required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-      constraints: BoxConstraints(minWidth: 20.w, minHeight: 20.h),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(10.r),
-      ),
-      child: Center(
-        child: Text(
-          count.toString(),
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 10.sp,
-            fontWeight: FontWeight.bold,
           ),
-        ),
+
+          /// ✅ Archive heading (aligned to start)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+            child: HeadingText(
+              "Archive",
+              isBold: true,
+              color: Colors.black,
+              fontSize: 18.sp,
+              align: TextAlign.start,
+            ),
+          ),
+
+          /// ✅ Archived Chats List
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: archivedChats.length,
+              itemBuilder: (context, index) {
+                final chat = archivedChats[index];
+                return ChatItem(
+                  isOnline: chat["isOnline"],
+                     avatarPath: 'assets/images/user_profile.png',
+                  name: chat["name"],
+                  message: chat["message"],
+                  time: chat["time"],
+                  unreadCount: chat["unreadCount"],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class OnlineAvatar extends StatelessWidget {
-  final String avatarPath;
-  final double radius;
-  final bool isOnline;
-  final bool hasUnseenStatus;
-  final bool hasSeenStatus;
+/// ✅ Reusable HeaderWidget
+class HeaderWidget extends StatelessWidget {
+  final String? title;
+  final VoidCallback? onBackPressed;
 
-  const OnlineAvatar({
+  const HeaderWidget({
     super.key,
-    required this.avatarPath,
-    this.radius = 25,
-    this.isOnline = false,
-    this.hasUnseenStatus = false,
-    this.hasSeenStatus = false,
+    this.title,
+    this.onBackPressed,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: hasUnseenStatus
-          ? BoxDecoration(
-              border: Border.all(color: AppColors.primary, width: 1.w),
-              shape: BoxShape.circle,
-            )
-          : hasSeenStatus
-              ? BoxDecoration(
-                  border: Border.all(color: const Color(0xFFD1D5DB), width: 1.w),
-                  shape: BoxShape.circle,
-                )
-              : null,
-      child: Stack(
-        alignment: Alignment.bottomRight,
-        clipBehavior: Clip.none,
+      color: AppColors.primary,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      child: Row(
         children: [
-          CircleAvatar(
-            radius: radius,
-            backgroundImage: AssetImage(avatarPath),
+          IconButton(
+            icon: Icon(
+              Icons.arrow_back,
+              color: Colors.white,
+              size: 28.sp,
+            ),
+            onPressed: onBackPressed ?? () => Navigator.pop(context),
           ),
-          if (isOnline)
-            Positioned(
-              right: -4.w,
-              bottom: -4.h,
-              child: Container(
-                width: 16.w,
-                height: 16.h,
-                decoration: BoxDecoration(
-                  color: Colors.green,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.secondary, width: 2.w),
-                ),
+          if (title != null && title!.isNotEmpty)
+            Expanded(
+              child: HeadingText(
+                isBold: true,
+                align: TextAlign.start,
+                title!,
+                color: Colors.white,
+                fontSize: 28.sp,
               ),
             ),
         ],

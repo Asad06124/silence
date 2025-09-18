@@ -280,8 +280,8 @@ class OnlineAvatar extends StatelessWidget {
           ),
           if (isOnline)
             Positioned(
-              right: -4.w,
-              bottom: -4.h,
+              right: -2.w,
+              bottom: -2.h,
               child: Container(
                 width: 16.w,
                 height: 16.h,

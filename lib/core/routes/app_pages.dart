@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:silence/presentation/auth/create%20account/view/create_account_screen.dart';
 import 'package:silence/presentation/auth/login/view/login_screen.dart';
 import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
+import 'package:silence/presentation/camera/view/camera_screen.dart';
 import 'package:silence/presentation/chat/inbox_screen.dart';
 import 'package:silence/presentation/contacts/view/contacts_screen.dart';
 import 'package:silence/presentation/contacts/view/search_contact.dart';
@@ -101,14 +102,14 @@ class AppPages {
       page: () =>  ChatScreen(),
       
     ),
-  //  GetPage(
-  //     name: AppRoutes.archivechat,//
-  //     page: () =>  ArchiveScreen(),
+   GetPage(
+      name: AppRoutes.archivechat,//
+      page: () =>  ArchiveScreen(),
       
-  //   ),
+    ),
 
   GetPage(
-      name: AppRoutes.statusscreen,//SearchChatScreen
+      name: AppRoutes.statusscreen,//CameraScreen
       page: () =>  StatusScreen(),
       
     ),
@@ -117,6 +118,12 @@ class AppPages {
   GetPage(
       name: AppRoutes.searchchat,//
       page: () =>  SearchChatScreen(),
+      
+    ),
+
+  GetPage(
+      name: AppRoutes.camerascreen,//
+      page: () =>  CameraScreen(),
       
     ),
 

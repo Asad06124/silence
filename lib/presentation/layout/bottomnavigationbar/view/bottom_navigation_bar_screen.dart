@@ -4,6 +4,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/camera/view/camera_screen.dart';
 import 'package:silence/presentation/chat/inbox_screen.dart';
 import 'package:silence/presentation/drawer/side_drawer_screen.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/side_drawer_screen.dart';
@@ -24,7 +25,7 @@ class BottomNavBarScreen extends StatelessWidget {
   final BottomNavController controller = Get.put(BottomNavController());
   final List<Widget> pages = [
     const InboxScreen(), // Inbox as default
-    Container(), // Placeholder for CameraScreen
+    const CameraScreen(), // Replace with CameraScreen
     Container(), // Placeholder for ProfileScreen
   ];
 
@@ -32,10 +33,7 @@ class BottomNavBarScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-
-      // ⭐ Re-add the body property
       body: Obx(() => pages[controller.selectedIndex.value]),
-
       bottomNavigationBar: Container(
         padding: EdgeInsets.only(top: 5.h),
         height: 85.h,
@@ -74,7 +72,9 @@ class BottomNavBarScreen extends StatelessWidget {
             BottomNavigationBarItem(
               icon: SvgPicture.asset(
                 'assets/icons/inbox.svg',
-                color: AppColors.primary,
+                color: controller.selectedIndex.value == 0
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
                 height: 24.h,
                 width: 24.w,
               ),
@@ -83,7 +83,9 @@ class BottomNavBarScreen extends StatelessWidget {
             BottomNavigationBarItem(
               icon: SvgPicture.asset(
                 'assets/icons/camera.svg',
-                color: AppColors.textSecondary,
+                color: controller.selectedIndex.value == 1
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
                 height: 24.h,
                 width: 24.w,
               ),
@@ -92,7 +94,9 @@ class BottomNavBarScreen extends StatelessWidget {
             BottomNavigationBarItem(
               icon: SvgPicture.asset(
                 'assets/icons/profile.svg',
-                color: AppColors.textSecondary,
+                color: controller.selectedIndex.value == 2
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
                 height: 20.h,
                 width: 20.w,
               ),

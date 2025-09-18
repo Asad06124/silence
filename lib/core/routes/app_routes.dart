@@ -21,7 +21,7 @@ abstract class AppRoutes {
   static const archivechat = '/archivechat';
 static const statusscreen = '/statusscreen';
 static const searchchat = '/searchchat';
-
+static const camerascreen = '/camerascreen';
 
   //
 }
