@@ -67,7 +67,7 @@ class CameraScreen extends StatelessWidget {
                   // Image Selection Icon (Bottom-Left)
                   Positioned(
                     left: 40.w,
-                    bottom: 70.h,
+                    bottom: 35.h,
                     child: GestureDetector(
                       onTap: () {
                         // Add gallery open logic here
@@ -77,15 +77,15 @@ class CameraScreen extends StatelessWidget {
                         width: 40.w,
                         height: 40.h,
                         decoration: BoxDecoration(
-                          border: Border.all(width: 1.w, color: Colors.grey),
+                          border: Border.all(width: 2.w, color: Colors.grey),
                           borderRadius: BorderRadius.circular(8.r),
                         ),
                         child: Center(
                           child: SvgPicture.asset(
                             'assets/icons/image_selection.svg', // Replace with your image selection SVG
-                            width: 24.w,
-                            height: 24.h,
-                            color: AppColors.primary,
+                            width: 40.w,
+                            height: 40.h,
+                            //color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -94,7 +94,7 @@ class CameraScreen extends StatelessWidget {
                   // Click Button (Middle-Bottom, Centered)
                   Positioned(
                     left: (MediaQuery.of(context).size.width - 77.44000244140625.w) / 2,
-                    bottom: 50.h,
+                    bottom: 20.h,
                     child: Container(
                       width: 77.44000244140625.w,
                       height: 72.76923370361328.h,

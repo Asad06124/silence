@@ -4,6 +4,7 @@ import 'package:silence/presentation/auth/create%20account/view/create_account_s
 import 'package:silence/presentation/auth/login/view/login_screen.dart';
 import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
 import 'package:silence/presentation/camera/view/camera_screen.dart';
+import 'package:silence/presentation/camera/view/gallery_screen.dart';
 import 'package:silence/presentation/chat/inbox_screen.dart';
 import 'package:silence/presentation/contacts/view/contacts_screen.dart';
 import 'package:silence/presentation/contacts/view/search_contact.dart';
@@ -16,6 +17,7 @@ import 'package:silence/presentation/layout/layoutchat/search_chat_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_one_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_three_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_two_screen.dart';
+import 'package:silence/presentation/profile/view/profile_screen.dart';
 import 'package:silence/presentation/scanqr/view/scan_qr_code_screen.dart';
 import 'package:silence/presentation/splash/view/splash_screen.dart';
 import 'package:silence/presentation/language/view/language_screen.dart';
@@ -116,7 +118,7 @@ class AppPages {
 
 
   GetPage(
-      name: AppRoutes.searchchat,//
+      name: AppRoutes.searchchat,//ProfileScreen
       page: () =>  SearchChatScreen(),
       
     ),
@@ -124,6 +126,20 @@ class AppPages {
   GetPage(
       name: AppRoutes.camerascreen,//
       page: () =>  CameraScreen(),
+      
+    ),
+
+
+  GetPage(
+      name: AppRoutes.galleryscreen,
+      page: () =>  GalleryScreen(),
+      
+    ),
+
+
+  GetPage(
+      name: AppRoutes.profilescreen,
+      page: () =>  ProfileScreen(),
       
     ),
 
