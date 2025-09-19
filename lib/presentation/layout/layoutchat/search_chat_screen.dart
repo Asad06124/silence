@@ -3,9 +3,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
-import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart'; // ✅ ChatItem widget
+import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
 
-// ✅ Username List Item (new)
+// ✅ Username List Item
 class UsernameListItem extends StatelessWidget {
   final bool isOnline;
   final String avatarPath;
@@ -56,7 +56,7 @@ class UsernameListItem extends StatelessWidget {
                 ChatTypography(
                   text: name,
                   fontSize: 18.33,
-                  fontWeight: FontWeight.w600, // SemiBold
+                  fontWeight: FontWeight.w600,
                   color: const Color(0xFF1A202C),
                 ),
                 SizedBox(height: 4.h),
@@ -66,14 +66,13 @@ class UsernameListItem extends StatelessWidget {
                     fontFamily: "Inter",
                     fontWeight: FontWeight.w400,
                     fontSize: 15.79.sp,
-                    height: 22.56 / 15.79, // line-height
+                    height: 22.56 / 15.79,
                     color: const Color(0xFF9393A3),
                   ),
                 ),
               ],
             ),
           ),
-
           SizedBox(width: 10.w),
 
           /// Two circular icons
@@ -92,11 +91,11 @@ class UsernameListItem extends StatelessWidget {
   Widget _buildIcon(String svgPath) {
     return Container(
       padding: EdgeInsets.all(8.w),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Color(0xFFE5E7EB), // ✅ fixed background color
+        color: const Color(0xFFF3EFFF).withOpacity(0.5),
       ),
-      child: SvgPicture.asset(svgPath, width: 18.w, height: 18.h),
+      child: SvgPicture.asset(svgPath, width: 22.w, height: 22.h),
     );
   }
 }
@@ -179,139 +178,141 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.secondary,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          /// ✅ Header (Back button + Search bar)
-          ClipRRect(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
-            child: Container(
-              color: AppColors.primary,
-              child: SafeArea(
-                bottom: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    HeaderWidget(onBackPressed: () => Navigator.pop(context)),
+      // Fix: Wrap the Column in a SingleChildScrollView to prevent overflow
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            /// ✅ Header (Back button + Search bar)
+            ClipRRect(
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(30.r),
+              ),
+              child: Container(
+                color: AppColors.primary,
+                child: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HeaderWidget(onBackPressed: () => Navigator.pop(context)),
 
-                    /// Search bar
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      child: Container(
-                        height: 50.h,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Stack(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE5E7EB).withOpacity(0.5),
-                                borderRadius: BorderRadius.circular(12.r),
+                      /// Search bar
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: Container(
+                          height: 50.h,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Stack(
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFFE5E7EB,
+                                  ).withOpacity(0.5),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
                               ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search,
-                                    color: Colors.white,
-                                    size: 20.sp,
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _searchController,
-                                      onChanged: (value) {
-                                        setState(() {
-                                          searchQuery = value;
-                                        });
-                                      },
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: "Search Chats...",
-                                        hintStyle: TextStyle(
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.search,
+                                      color: Colors.white,
+                                      size: 20.sp,
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _searchController,
+                                        onChanged: (value) {
+                                          setState(() {
+                                            searchQuery = value;
+                                          });
+                                        },
+                                        style: const TextStyle(
                                           color: Colors.white,
-                                          fontSize: 14.sp,
                                         ),
-                                        border: InputBorder.none,
-                                        filled: true,
-                                        fillColor: Colors.transparent,
-                                        contentPadding: EdgeInsets.symmetric(
-                                          vertical: 12.h,
+                                        decoration: InputDecoration(
+                                          hintText: "Search Chats...",
+                                          hintStyle: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14.sp,
+                                          ),
+                                          border: InputBorder.none,
+                                          filled: true,
+                                          fillColor: Colors.transparent,
+                                          contentPadding: EdgeInsets.symmetric(
+                                            vertical: 12.h,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 20.h),
-                  ],
+                      SizedBox(height: 20.h),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
-          /// ✅ Username List Section (vertical)
-          Padding(
-            padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 12.h),
-            child: HeadingText(
-              "Peoples",
-              isBold: true,
-              color: Colors.black,
-              fontSize: 19.sp,
-              align: TextAlign.start,
+            /// ✅ Username List Section (vertical)
+            Padding(
+              padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 12.h),
+              child: HeadingText(
+                "Peoples",
+                isBold: true,
+                color: Colors.black,
+                fontSize: 19.sp,
+                align: TextAlign.start,
+              ),
             ),
-          ),
-          ListView.builder(
-            shrinkWrap: true, // ✅ prevents infinite height
-            physics: const NeverScrollableScrollPhysics(), // ✅ scroll only main list
-            itemCount: usernames.length,
-            itemBuilder: (context, index) {
-              final user = usernames[index];
-              return UsernameListItem(
-                isOnline: user["isOnline"],
-                avatarPath: 'assets/images/user_profile.png',
-                name: user["name"],
-                username: user["username"],
-                firstSvgPath: 'assets/icons/chat_icon_purple.svg',
-                secondSvgPath: 'assets/icons/call_icon_purple.svg',
-              );
-            },
-          ),
+            SizedBox(height: 12.h),
+            // Fix: Replaced ListView.builder with Column to prevent nested scrolling issues
+            Column(
+              children: usernames.map((user) {
+                return UsernameListItem(
+                  isOnline: user["isOnline"],
+                  avatarPath: 'assets/images/user_profile.png',
+                  name: user["name"],
+                  username: user["username"],
+                  firstSvgPath: 'assets/icons/chat_icon_purple.svg',
+                  secondSvgPath: 'assets/icons/call_icon_purple.svg',
+                );
+              }).toList(),
+            ),
+            SizedBox(height: 12.h),
 
-          /// ✅ Chats list
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 1.h),
-            child: HeadingText(
-              "Chats",
-              isBold: true,
-              color: Colors.black,
-              fontSize: 19.sp,
-              align: TextAlign.start,
+            /// ✅ Chats list
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 1.h),
+              child: HeadingText(
+                "Chats",
+                isBold: true,
+                color: Colors.black,
+                fontSize: 19.sp,
+                align: TextAlign.start,
+              ),
             ),
-          ),
-          Expanded(
-            child: filteredChats.isEmpty
+            // Fix: Replaced Expanded and ListView.builder with a Column
+            filteredChats.isEmpty
                 ? Center(
                     child: Text(
                       "No chats found",
                       style: TextStyle(color: Colors.white, fontSize: 16.sp),
                     ),
                   )
-                : ListView.builder(
-                    padding: EdgeInsets.zero,
-                    itemCount: filteredChats.length,
-                    itemBuilder: (context, index) {
-                      final chat = filteredChats[index];
+                : Column(
+                    children: filteredChats.map((chat) {
                       return ChatItem(
                         isOnline: chat["isOnline"],
                         avatarPath: 'assets/images/user_profile.png',
@@ -320,10 +321,10 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                         time: chat["time"],
                         unreadCount: chat["unreadCount"],
                       );
-                    },
+                    }).toList(),
                   ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

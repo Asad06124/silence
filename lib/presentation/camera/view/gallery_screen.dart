@@ -24,8 +24,9 @@ class GalleryScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // First row: Cross icon
+                    // First row: Cross icon (forced to the left)
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.start, // Align icon to the start (left)
                       children: [
                         IconButton(
                           icon: const Icon(
@@ -35,6 +36,7 @@ class GalleryScreen extends StatelessWidget {
                           ),
                           onPressed: () => Get.back(),
                         ),
+                        const Spacer(), // Pushes the icon to the left and fills remaining space
                       ],
                     ),
 
@@ -48,7 +50,6 @@ class GalleryScreen extends StatelessWidget {
                         ),
                         TextButton(
                           onPressed: () {
-                            // Use the provided route name to navigate
                             Get.toNamed('reviewandshare');
                           },
                           child: Padding(

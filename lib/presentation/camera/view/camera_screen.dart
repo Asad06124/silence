@@ -18,11 +18,14 @@ class CameraScreen extends StatelessWidget {
             height: 130.h,
             color: AppColors.primary,
             child: Padding(
-              padding: EdgeInsets.only(left: 20.w, top: 60.h), // Move text to right and down
+              padding: EdgeInsets.only(
+                left: 20.w,
+                top: 60.h,
+              ), // Move text to right and down
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Take the photo', // Placeholder text, adjust as per your UI
+                  'Take The Photo', // Placeholder text, adjust as per your UI
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 20.sp,
@@ -38,7 +41,9 @@ class CameraScreen extends StatelessWidget {
               width: double.infinity,
               decoration: BoxDecoration(
                 image: DecorationImage(
-                  image: AssetImage('assets/images/camera_background.png'), // Replace with your background image
+                  image: AssetImage(
+                    'assets/images/camera_background.png',
+                  ), // Replace with your background image
                   fit: BoxFit.cover,
                 ),
               ),
@@ -64,55 +69,48 @@ class CameraScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Image Selection Icon (Bottom-Left)
+                  // Image Selection Icon (Bottom-Left) - Updated to gallery_icon.svg and navigation
                   Positioned(
                     left: 40.w,
                     bottom: 35.h,
                     child: GestureDetector(
                       onTap: () {
-                        // Add gallery open logic here
-                        Get.toNamed('/gallery'); // Example navigation
+                        Get.toNamed(
+                          '/galleryscreen',
+                        ); // Navigate to GalleryScreen
                       },
                       child: Container(
-                        width: 40.w,
-                        height: 40.h,
-                        decoration: BoxDecoration(
-                          border: Border.all(width: 2.w, color: Colors.grey),
-                          borderRadius: BorderRadius.circular(8.r),
-                        ),
+                        width: 36.w,
+                        height: 36.h,
+                        // decoration: BoxDecoration(
+                        //   border: Border.all(width: 2.w, color: Colors.grey),
+                        //   borderRadius: BorderRadius.circular(8.r),
+                        // ),
                         child: Center(
                           child: SvgPicture.asset(
-                            'assets/icons/image_selection.svg', // Replace with your image selection SVG
+                            'assets/icons/gallery_icon.svg', // Updated to gallery_icon.svg
                             width: 40.w,
                             height: 40.h,
-                            //color: AppColors.primary,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  // Click Button (Middle-Bottom, Centered)
+                  // Click Button (Middle-Bottom, Centered) - Replaced with SVG icon
                   Positioned(
-                    left: (MediaQuery.of(context).size.width - 77.44000244140625.w) / 2,
+                    left:
+                        (MediaQuery.of(context).size.width - 65.w) /
+                        2, // Adjusted for SVG size
                     bottom: 20.h,
-                    child: Container(
-                      width: 77.44000244140625.w,
-                      height: 72.76923370361328.h,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(width: 1.5.w, color: Colors.grey),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 65.w, // Inner circle for the gap effect
-                          height: 65.h,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(width: 1.5.w, color: Colors.grey),
-                          ),
-                        ),
+                    child: GestureDetector(
+                      onTap: () {
+                        // Add camera capture logic here
+                      },
+                      child: SvgPicture.asset(
+                        'assets/icons/camera_capture.svg', // Replace with your camera capture SVG
+                        width: 65.w,
+                        height: 65.h,
+                        color: Colors.white, // Match original button color
                       ),
                     ),
                   ),
@@ -120,8 +118,8 @@ class CameraScreen extends StatelessWidget {
               ),
             ),
           ),
+
           // Bottom Text
-        
         ],
       ),
     );

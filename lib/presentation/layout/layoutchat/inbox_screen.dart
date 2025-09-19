@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
@@ -18,7 +18,6 @@ class _InboxScreenState extends State<InboxScreen> {
   int _selectedIndex = -1;
 
   final List<Map<String, dynamic>> _chatData = [
-   
     {
       'name': 'Darlene Robertson',
       'message': 'Can you send me the file?',
@@ -71,8 +70,6 @@ class _InboxScreenState extends State<InboxScreen> {
       body: Column(
         children: [
           // ---------- HEADER ----------
-          // Removed the fixed height to allow the container to size dynamically
-          // based on its children, preventing overflow in landscape mode.
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
@@ -81,6 +78,17 @@ class _InboxScreenState extends State<InboxScreen> {
                 bottomLeft: Radius.circular(36.67.r),
                 bottomRight: Radius.circular(36.67.r),
               ),
+              // Increased border thickness by adding a shadow effect
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(
+                    0.2,
+                  ), // Subtle shadow for thicker border effect
+                  offset: const Offset(0, 2),
+                  blurRadius: 4,
+                  spreadRadius: 1,
+                ),
+              ],
             ),
             padding: EdgeInsets.only(
               top: 40.h,
@@ -90,7 +98,7 @@ class _InboxScreenState extends State<InboxScreen> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min, // Sized to fit content
+              mainAxisSize: MainAxisSize.min,
               children: [
                 /// Top row: Drawer + Add Contact
                 Row(
@@ -137,8 +145,8 @@ class _InboxScreenState extends State<InboxScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    /// Name aligned left
-                    SubHeadingText(
+                    /// Name aligned left (changed to SubHeadingDm16)
+                    SubHeadingDm16(
                       'Marvin McKinney',
                       color: AppColors.textPrimary,
                     ),
@@ -168,8 +176,6 @@ class _InboxScreenState extends State<InboxScreen> {
           SizedBox(height: 15.h),
 
           // ---------- HORIZONTAL ONLINE AVATARS ----------
-          // Kept this as a fixed height as it's a horizontal list and not the main problem,
-          // but if it were an issue, this would also need to be made flexible.
           SizedBox(
             height: 100.h,
             child: ListView.builder(
@@ -192,10 +198,11 @@ class _InboxScreenState extends State<InboxScreen> {
                         ),
                       ),
                       SizedBox(height: 5.h),
-                      BodyText(
-                        'Name $index',
-                        style: TextStyle(fontSize: 12.sp),
-                      ),
+                      SubHeadingDm16(
+  'Name $index',
+  fontSize: 15.sp,
+  color: const Color(0xFF1A202C),
+),
                     ],
                   ),
                 );
@@ -259,20 +266,16 @@ class OnlineAvatar extends StatelessWidget {
               shape: BoxShape.circle,
             )
           : hasSeenStatus
-              ? BoxDecoration(
-                  border:
-                      Border.all(color: const Color(0xFFD1D5DB), width: 1.w),
-                  shape: BoxShape.circle,
-                )
-              : null,
+          ? BoxDecoration(
+              border: Border.all(color: const Color(0xFFD1D5DB), width: 1.w),
+              shape: BoxShape.circle,
+            )
+          : null,
       child: Stack(
         alignment: Alignment.bottomRight,
         clipBehavior: Clip.none,
         children: [
-          CircleAvatar(
-            radius: radius,
-            backgroundImage: AssetImage(avatarPath),
-          ),
+          CircleAvatar(radius: radius, backgroundImage: AssetImage(avatarPath)),
           if (isOnline)
             Positioned(
               right: -2.w,
@@ -344,8 +347,10 @@ class ChatItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => Get.toNamed('/chatscreen',
-          arguments: {'name': name, 'avatarPath': avatarPath}),
+      onTap: () => Get.toNamed(
+        '/chatscreen',
+        arguments: {'name': name, 'avatarPath': avatarPath},
+      ),
       child: Column(
         children: [
           Container(

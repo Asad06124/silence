@@ -8,16 +8,18 @@ class CustomPhoneInput extends StatelessWidget {
   final TextEditingController? controller;
   final String countryCode;
   final String flagAsset;
-  final String downArrowAsset; // 👈 Pass your down arrow SVG
+  final String downArrowAsset;
   final VoidCallback? onCountryTap;
+  final TextStyle? style;
 
   const CustomPhoneInput({
     super.key,
     this.controller,
     this.countryCode = '+1',
     this.flagAsset = 'assets/icons/us_flag.svg',
-    this.downArrowAsset = 'assets/icons/arrow_drop_down.svg', // default path
+    this.downArrowAsset = 'assets/icons/arrow_drop_down.svg',
     this.onCountryTap,
+    this.style,
   });
 
   @override
@@ -28,9 +30,7 @@ class CustomPhoneInput extends StatelessWidget {
         controller: controller,
         keyboardType: TextInputType.phone,
         cursorColor: AppColors.secondary,
-        style: AppTextStyles.body.copyWith(
-          color: AppColors.textPrimary,
-        ),
+        style: style,
         decoration: InputDecoration(
           contentPadding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
           prefixIcon: GestureDetector(
@@ -48,15 +48,15 @@ class CustomPhoneInput extends StatelessWidget {
                 Text(
                   countryCode,
                   style: TextStyle(
-                    fontFamily: 'Quicksand',   // Quicksand font
-                    fontWeight: FontWeight.w500, // Medium (500)
-                    fontSize: 15.sp,             // 15px adaptive
-                    height: 1.0,                 // line-height 100%
+                    fontFamily: 'Quicksand',
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15.sp,
+                    height: 1.0,
                     color: AppColors.textDark,
                   ),
                 ),
                 SizedBox(width: 4.w),
-                SvgPicture.asset( // 👈 Using SVG for down icon
+                SvgPicture.asset(
                   downArrowAsset,
                   width: 24.w,
                   height: 24.h,
@@ -75,21 +75,18 @@ class CustomPhoneInput extends StatelessWidget {
           ),
           filled: true,
           fillColor: AppColors.secondary,
-      border: OutlineInputBorder(
-  borderRadius: BorderRadius.circular(10.r), // 👈 reduced from 20.r
-  borderSide: BorderSide.none,
-),
-focusedBorder: OutlineInputBorder(
-  borderRadius: BorderRadius.circular(10.r), // 👈 reduced
-  borderSide: BorderSide(color: AppColors.secondary, width: 1.5),
-),
-enabledBorder: OutlineInputBorder(
-  borderRadius: BorderRadius.circular(10.r), // 👈 reduced
-  borderSide: BorderSide(color: AppColors.secondary, width: 1),
-),
-
-       
-
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10.r),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10.r),
+            borderSide: BorderSide(color: AppColors.secondary, width: 1.5),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10.r),
+            borderSide: BorderSide(color: AppColors.secondary, width: 1),
+          ),
         ),
       ),
     );

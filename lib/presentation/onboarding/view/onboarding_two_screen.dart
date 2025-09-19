@@ -12,85 +12,89 @@ class OnboardingScreen2 extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: SafeArea(
-        child: Column(
-          children: [
-            /// Image
-            SizedBox(height: 100.h),
-            Center(
-              child: Image.asset(
-                'assets/images/onboarding_two.png', // onboarding 2 image
-                width: 290.w,
-                height: 280.h,
-                fit: BoxFit.contain,
+        // Wrap the entire column in a SingleChildScrollView to prevent overflow
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              /// Image
+              SizedBox(height: 100.h),
+              Center(
+                child: Image.asset(
+                  'assets/images/onboarding_two.png', // onboarding 2 image
+                  width: 290.w,
+                  height: 280.h,
+                  fit: BoxFit.contain,
+                ),
               ),
-            ),
 
-            /// Space between image and text
-            SizedBox(height: 60.h),
+              /// Space between image and text
+              SizedBox(height: 60.h),
 
-            /// Text Section
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Column(
-                children: [
-                  HeadingText(
-                    'Join Our Community',
-                    color: AppColors.textPrimary,
-                  ),
-                  SizedBox(height: 20.h),
-                  Padding(
-                 padding: EdgeInsets.symmetric(horizontal: 24.w),
-                    child: BodyText(
-                      'Connect with thousands of deaf and mute individuals. Share stories, learn together, and build lasting friendships.',
-                      align: TextAlign.center,
+              /// Text Section
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w),
+                child: Column(
+                  children: [
+                    HeadingText(
+                      'Join Our Community',
                       color: AppColors.textPrimary,
                     ),
-                  ),
-                ],
+                    SizedBox(height: 20.h),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24.w),
+                      child: BodyText(
+                        'Connect with thousands of deaf and mute individuals. Share stories, learn together, and build lasting friendships.',
+                        align: TextAlign.center,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
 
-            const Spacer(),
+              // Replaced the Spacer with a SizedBox
+              SizedBox(height: 40.h),
 
-            /// Bottom Row with dots + button
-            Padding(
-              padding: EdgeInsets.all(20.w),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  /// Dot indicators (second dot active)
-                  Row(
-                    children: List.generate(
-                      3,
-                      (index) => Container(
-                        margin: EdgeInsets.symmetric(horizontal: 4.w),
-                        width: 8.w,
-                        height: 8.w,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: index == 1
-                              ? AppColors.textPrimary // highlight second dot
-                              : AppColors.textSecondary.withOpacity(0.5),
+              /// Bottom Row with dots + button
+              Padding(
+                padding: EdgeInsets.all(20.w),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    /// Dot indicators (second dot active)
+                    Row(
+                      children: List.generate(
+                        3,
+                        (index) => Container(
+                          margin: EdgeInsets.symmetric(horizontal: 4.w),
+                          width: 8.w,
+                          height: 8.w,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: index == 1
+                                ? AppColors.textPrimary // highlight second dot
+                                : AppColors.textSecondary.withOpacity(0.5),
+                          ),
                         ),
                       ),
                     ),
-                  ),
 
-                  /// Circular PNG Button
-                  IconButton(
-                    onPressed: () => Get.toNamed('/onboarding3'),
-                    padding: EdgeInsets.zero,
-                    icon: Image.asset(
-                      'assets/images/button.png', // same button as screen1
-                      width: 80.w,
-                      height: 80.h,
-                      fit: BoxFit.contain,
+                    /// Circular PNG Button
+                    IconButton(
+                      onPressed: () => Get.toNamed('/onboarding3'),
+                      padding: EdgeInsets.zero,
+                      icon: Image.asset(
+                        'assets/images/button.png', // same button as screen1
+                        width: 80.w,
+                        height: 80.h,
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

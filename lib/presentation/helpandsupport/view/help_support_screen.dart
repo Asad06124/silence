@@ -93,7 +93,7 @@ class HelpAndSupportScreen extends StatelessWidget {
                     width: 22.w,
                     height: 22.h,
                   ),
-                  SizedBox(width: 12.w), // Added space
+                  SizedBox(width: 16.w), // Added space
                   Text(
                     'silence.com',
                     style: TextStyle(

@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // ✅ Required for orientation control
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'core/theme/theme.dart'; // Custom theme file
 import 'core/routes/app_pages.dart'; // Route management
 import 'core/routes/app_routes.dart'; // Route names
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // ✅ Lock orientation to portrait only
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
   runApp(const MyApp());
 }
 
@@ -56,12 +65,10 @@ class MyApp extends StatelessWidget {
                   theme: AppTheme.lightTheme,
                   darkTheme: AppTheme.darkTheme,
                   themeMode: ThemeMode.light, // Can switch dynamically later
-                  // ✅ Routing setup
-                  initialRoute: AppRoutes.galleryscreen, // Start from splash screen
-                  getPages: AppPages.routes,
 
-                  // ✅ Bindings setup (optional for now)
-                  // initialBinding: InitialBinding(),
+                  // ✅ Routing setup
+                  initialRoute: AppRoutes.onboarding1, // Start from splash screen
+                  getPages: AppPages.routes,
                 );
               },
             );

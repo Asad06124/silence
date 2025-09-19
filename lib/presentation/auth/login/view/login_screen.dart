@@ -8,8 +8,21 @@ import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/auth/login/widgets/custom_phone_input.dart';
 import 'package:silence/presentation/widgets/custom_button.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final TextEditingController _phoneController = TextEditingController();
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,14 +81,13 @@ class LoginScreen extends StatelessWidget {
                 ),
 
                 /// Phone Input
-
-                /// Phone Input
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40.w),
                   child: CustomPhoneInput(
-                    controller: TextEditingController(),
+                    controller: _phoneController,
                     countryCode: '+1',
                     flagAsset: 'assets/icons/us_flag.svg',
+                    style: const TextStyle(color: Colors.black),
                     onCountryTap: () {
                       // TODO: Open country picker
                     },

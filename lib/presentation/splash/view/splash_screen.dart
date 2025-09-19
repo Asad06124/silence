@@ -19,7 +19,7 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
     // Navigate after 2 seconds
     Timer(const Duration(seconds: 2), () {
-      Get.offNamed('/onboarding1'); 
+      Get.offNamed('/language'); 
       // 👆 This removes splash from stack and goes to onboarding1
     });
   }
