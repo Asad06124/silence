@@ -29,7 +29,9 @@ static const editprofile = '/editprofile';
 static const termsofservice = '/termsofservice';
 static const privacypolicy = '/privacypolicy';
 
+static const helpandsupport = '/helpandsupport';
 
+static const reviewandshare = '/reviewandshare';
 
 
 

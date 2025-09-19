@@ -17,6 +17,8 @@ class HeadingText extends StatelessWidget {
   final double? fontSize;
   final bool isBold;
   final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const HeadingText(
     this.text, {
@@ -26,6 +28,8 @@ class HeadingText extends StatelessWidget {
     this.fontSize,
     this.isBold = true,
     this.style,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -33,6 +37,8 @@ class HeadingText extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
+      maxLines: maxLines,
+      overflow: overflow,
       style: style ?? TextStyle(
         fontFamily: 'Inter',
         fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
@@ -68,8 +74,8 @@ class BodyText extends StatelessWidget {
   final double? fontSize;
   final bool isBold;
   final TextStyle? style;
-  final int? maxLines; // Added
-  final TextOverflow? overflow; // Added
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const BodyText(
     this.text, {
@@ -79,8 +85,8 @@ class BodyText extends StatelessWidget {
     this.fontSize,
     this.isBold = false,
     this.style,
-    this.maxLines, // Added
-    this.overflow, // Added
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -98,8 +104,8 @@ class BodyText extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
-      maxLines: maxLines, // Passed to Text widget
-      overflow: overflow, // Passed to Text widget
+      maxLines: maxLines,
+      overflow: overflow,
       style: style?.merge(defaultStyle) ?? defaultStyle,
     );
   }
@@ -111,6 +117,8 @@ class SubHeadingText extends StatelessWidget {
   final Color? color;
   final double? fontSize;
   final bool isBold;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const SubHeadingText(
     this.text, {
@@ -119,6 +127,8 @@ class SubHeadingText extends StatelessWidget {
     this.color,
     this.fontSize,
     this.isBold = true,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -126,6 +136,8 @@ class SubHeadingText extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
+      maxLines: maxLines,
+      overflow: overflow,
       style: AppTextStyles.body.copyWith(
         color: color ?? AppTextStyles.body.color,
         fontSize: fontSize != null
@@ -141,12 +153,16 @@ class ButtonText extends StatelessWidget {
   final String text;
   final TextAlign? align;
   final Color? color;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const ButtonText(
     this.text, {
     super.key,
     this.align,
     this.color,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -154,6 +170,8 @@ class ButtonText extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.center,
+      maxLines: maxLines,
+      overflow: overflow,
       style: TextStyle(
         fontFamily: 'Urbanist',
         fontWeight: FontWeight.w500,
@@ -174,6 +192,8 @@ class ChatTypography extends StatelessWidget {
   final Color color;
   final bool isUnread;
   final bool isTyping;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const ChatTypography({
     super.key,
@@ -183,6 +203,8 @@ class ChatTypography extends StatelessWidget {
     required this.color,
     this.isUnread = false,
     this.isTyping = false,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -197,8 +219,8 @@ class ChatTypography extends StatelessWidget {
         height: 1.0, // Line-height 100%
         letterSpacing: 0.0, // Letter-spacing 0%
       ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      maxLines: maxLines,
+      overflow: overflow,
     );
   }
 }
@@ -207,25 +229,35 @@ class HeadingDm20 extends StatelessWidget {
   final String text;
   final TextAlign? align;
   final Color? color;
+  final double? fontSize;
+  final bool? isBold;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const HeadingDm20(
     this.text, {
     super.key,
     this.align,
     this.color,
+    this.fontSize,
+    this.isBold,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
   Widget build(BuildContext context) {
     return Text(
       text,
-      textAlign: align ?? TextAlign.center,
+      textAlign: align ?? TextAlign.start,
+      maxLines: maxLines,
+      overflow: overflow,
       style: TextStyle(
         fontFamily: 'DM Sans',
-        fontWeight: FontWeight.w600, // SemiBold
+        fontWeight: isBold == true ? FontWeight.bold : (isBold == false ? FontWeight.normal : FontWeight.w600),
         fontStyle: FontStyle.normal,
-        fontSize: 20.sp,
-        height: 1.0, // line-height 100%
+        fontSize: fontSize ?? 20.sp,
+        height: 1.0,
         letterSpacing: 0.0,
         color: color ?? const Color(0xFF181E22),
       ),
@@ -237,12 +269,20 @@ class SubHeadingDm16 extends StatelessWidget {
   final String text;
   final TextAlign? align;
   final Color? color;
+  final double? fontSize;
+  final bool? isBold;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const SubHeadingDm16(
     this.text, {
     super.key,
     this.align,
     this.color,
+    this.fontSize,
+    this.isBold,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -250,12 +290,14 @@ class SubHeadingDm16 extends StatelessWidget {
     return Text(
       text,
       textAlign: align ?? TextAlign.start,
+      maxLines: maxLines,
+      overflow: overflow,
       style: TextStyle(
         fontFamily: 'DM Sans',
-        fontWeight: FontWeight.w500, // Medium
+        fontWeight: isBold == true ? FontWeight.bold : (isBold == false ? FontWeight.normal : FontWeight.w500),
         fontStyle: FontStyle.normal,
-        fontSize: 16.sp,
-        height: 1.4, // 140% line-height
+        fontSize: fontSize ?? 16.sp,
+        height: 1.4,
         letterSpacing: 0.0,
         color: color ?? const Color(0xFF000000),
       ),

@@ -4,9 +4,9 @@ import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/camera/view/camera_screen.dart';
-import 'package:silence/presentation/chat/inbox_screen.dart';
+import 'package:silence/presentation/chat/inbox_screen.dart'; // Renamed to a generic path
 import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
-import 'package:silence/presentation/profile/view/profile_screen.dart'; // ✅ Add your ProfileScreen import
+import 'package:silence/presentation/profile/view/profile_screen.dart';
 
 // Controller for Bottom Navigation
 class BottomNavController extends GetxController {
@@ -23,18 +23,23 @@ class BottomNavBarScreen extends StatelessWidget {
   final BottomNavController controller = Get.put(BottomNavController());
 
   final List<Widget> pages = [
-    const InboxScreen(),   // ✅ Inbox
-    const CameraScreen(),  // ✅ Camera
-    const ProfileScreen(), // ✅ Profile
+    const InboxScreen(),
+    const CameraScreen(),
+    const ProfileScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      // This is crucial for handling the keyboard. Setting it to `true` allows
+      // the scaffold to resize when the keyboard appears, which prevents overflow.
+      resizeToAvoidBottomInset: true,
       body: Obx(() => pages[controller.selectedIndex.value]),
       bottomNavigationBar: Container(
         padding: EdgeInsets.only(top: 5.h),
+        // Use a more responsive height to prevent overflow in landscape.
+        // The default BottomNavigationBar has a height of 56.
+        // We can make it a bit larger for visual appeal.
         height: 85.h,
         decoration: BoxDecoration(
           color: AppColors.secondary,
@@ -70,9 +75,12 @@ class BottomNavBarScreen extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: SvgPicture.asset(
                   'assets/icons/inbox.svg',
-                  color: controller.selectedIndex.value == 0
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+                  colorFilter: ColorFilter.mode(
+                    controller.selectedIndex.value == 0
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                    BlendMode.srcIn,
+                  ),
                   height: 24.h,
                   width: 24.w,
                 ),
@@ -81,9 +89,12 @@ class BottomNavBarScreen extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: SvgPicture.asset(
                   'assets/icons/camera.svg',
-                  color: controller.selectedIndex.value == 1
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+                  colorFilter: ColorFilter.mode(
+                    controller.selectedIndex.value == 1
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                    BlendMode.srcIn,
+                  ),
                   height: 24.h,
                   width: 24.w,
                 ),
@@ -92,9 +103,12 @@ class BottomNavBarScreen extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: SvgPicture.asset(
                   'assets/icons/profile.svg',
-                  color: controller.selectedIndex.value == 2
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+                  colorFilter: ColorFilter.mode(
+                    controller.selectedIndex.value == 2
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                    BlendMode.srcIn,
+                  ),
                   height: 20.h,
                   width: 20.w,
                 ),

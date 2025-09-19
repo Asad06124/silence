@@ -18,13 +18,7 @@ class _InboxScreenState extends State<InboxScreen> {
   int _selectedIndex = -1;
 
   final List<Map<String, dynamic>> _chatData = [
-    {
-      'name': 'Babe',
-      'message': 'Okay, see you then!',
-      'time': '12:30 AM',
-      'isOnline': true,
-      'unreadCount': 2,
-    },
+   
     {
       'name': 'Darlene Robertson',
       'message': 'Can you send me the file?',
@@ -74,13 +68,13 @@ class _InboxScreenState extends State<InboxScreen> {
     return Scaffold(
       drawer: const SideDrawerScreen(),
       backgroundColor: AppColors.secondary,
-
       body: Column(
         children: [
           // ---------- HEADER ----------
+          // Removed the fixed height to allow the container to size dynamically
+          // based on its children, preventing overflow in landscape mode.
           Container(
             width: double.infinity,
-            height: 200.h,
             decoration: BoxDecoration(
               color: AppColors.primary,
               borderRadius: BorderRadius.only(
@@ -89,13 +83,14 @@ class _InboxScreenState extends State<InboxScreen> {
               ),
             ),
             padding: EdgeInsets.only(
-              top: 40.h, // ⭐ extra empty space on top
+              top: 40.h,
               left: 20.w,
               right: 20.w,
               bottom: 14.h,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min, // Sized to fit content
               children: [
                 /// Top row: Drawer + Add Contact
                 Row(
@@ -108,7 +103,7 @@ class _InboxScreenState extends State<InboxScreen> {
                           onTap: () => Scaffold.of(innerCtx).openDrawer(),
                           child: SvgPicture.asset(
                             'assets/icons/menu.svg',
-                            width: 45.w, // ⭐ bigger size
+                            width: 45.w,
                             height: 45.h,
                           ),
                         );
@@ -146,20 +141,16 @@ class _InboxScreenState extends State<InboxScreen> {
                     SubHeadingText(
                       'Marvin McKinney',
                       color: AppColors.textPrimary,
-                      // style: TextStyle(
-                      //   fontSize: 22.sp,
-                      //   fontWeight: FontWeight.bold,
-                      // ),
                     ),
 
                     const Spacer(),
 
                     /// Search button
                     Padding(
-                      padding: const EdgeInsets.only(right: 10.0,bottom: 4.0),
+                      padding: const EdgeInsets.only(right: 10.0, bottom: 4.0),
                       child: GestureDetector(
                         onTap: () {
-                          Get.toNamed('/searchcontactscreen');
+                          Get.toNamed('/searchchat');
                         },
                         child: SvgPicture.asset(
                           'assets/icons/search_chat.svg',
@@ -177,38 +168,40 @@ class _InboxScreenState extends State<InboxScreen> {
           SizedBox(height: 15.h),
 
           // ---------- HORIZONTAL ONLINE AVATARS ----------
-      SizedBox(
-  height: 100.h,
-  child: ListView.builder(
-    scrollDirection: Axis.horizontal,
-    padding: EdgeInsets.symmetric(horizontal: 10.w),
-    itemCount: 8,
-    itemBuilder: (context, index) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
-        child: Column(
-          children: [
-            GestureDetector(
-              onTap: () => Get.toNamed('/statusscreen'),
-              child: OnlineAvatar(
-                avatarPath: 'assets/images/user_profile.png',
-                isOnline: index % 2 == 0,
-                radius: 30,
-                hasUnseenStatus: index % 3 == 0, // Unseen status condition
-                hasSeenStatus: index % 3 != 0, // Seen status condition
-              ),
+          // Kept this as a fixed height as it's a horizontal list and not the main problem,
+          // but if it were an issue, this would also need to be made flexible.
+          SizedBox(
+            height: 100.h,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 10.w),
+              itemCount: 8,
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w),
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        onTap: () => Get.toNamed('/statusscreen'),
+                        child: OnlineAvatar(
+                          avatarPath: 'assets/images/user_profile.png',
+                          isOnline: index % 2 == 0,
+                          radius: 30,
+                          hasUnseenStatus: index % 3 == 0,
+                          hasSeenStatus: index % 3 != 0,
+                        ),
+                      ),
+                      SizedBox(height: 5.h),
+                      BodyText(
+                        'Name $index',
+                        style: TextStyle(fontSize: 12.sp),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-            SizedBox(height: 5.h),
-            BodyText(
-              'Name $index',
-              style: TextStyle(fontSize: 12.sp),
-            ),
-          ],
-        ),
-      );
-    },
-  ),
-),
+          ),
           // ---------- CHAT LIST ----------
           Expanded(
             child: ListView(
@@ -240,6 +233,7 @@ class _InboxScreenState extends State<InboxScreen> {
     );
   }
 }
+
 class OnlineAvatar extends StatelessWidget {
   final String avatarPath;
   final double radius;
@@ -266,7 +260,8 @@ class OnlineAvatar extends StatelessWidget {
             )
           : hasSeenStatus
               ? BoxDecoration(
-                  border: Border.all(color: const Color(0xFFD1D5DB), width: 1.w),
+                  border:
+                      Border.all(color: const Color(0xFFD1D5DB), width: 1.w),
                   shape: BoxShape.circle,
                 )
               : null,
@@ -297,6 +292,7 @@ class OnlineAvatar extends StatelessWidget {
     );
   }
 }
+
 class UnreadBadge extends StatelessWidget {
   final int count;
 
@@ -324,6 +320,7 @@ class UnreadBadge extends StatelessWidget {
     );
   }
 }
+
 class ChatItem extends StatelessWidget {
   final bool isOnline;
   final String avatarPath;
@@ -347,7 +344,8 @@ class ChatItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => Get.toNamed('/chatscreen', arguments: {'name': name, 'avatarPath': avatarPath}),
+      onTap: () => Get.toNamed('/chatscreen',
+          arguments: {'name': name, 'avatarPath': avatarPath}),
       child: Column(
         children: [
           Container(

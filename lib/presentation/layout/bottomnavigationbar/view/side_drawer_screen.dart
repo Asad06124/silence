@@ -31,7 +31,7 @@ class SideDrawerScreen extends StatelessWidget {
                 alignment: AlignmentDirectional.topStart,
                 height: 214.h,
                 width: 335.w,
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                padding: EdgeInsets.only(top: 20.h, left: 16.w, right: 16.w), // Move content down internally
                 margin: EdgeInsets.only(bottom: 10.h),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
@@ -71,21 +71,27 @@ class SideDrawerScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        HeadingText(
-                          'John Doe',
-                          color: AppColors.textPrimary,
-                          style: TextStyle(fontSize: 18.sp),
-                        ),
-                        BodyText(
-                          'john.doe@example.com',
-                          color: AppColors.textPrimary,
-                          style: TextStyle(fontSize: 13.sp),
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          HeadingDm20(
+                            'John Doe',
+                            color: Colors.white,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: 10.h),
+                          SubHeadingDm16(
+                            fontSize: 13.sp,
+                            'john.doe@example.com',
+                            color: Colors.white,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -97,21 +103,23 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/help.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+                  colorFilter: ColorFilter.mode(
+                    AppColors.primary,
+                    BlendMode.srcIn,
+                  ),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 0), // Ensures text starts right after icon
-                    BodyText(
-                      'Help & Support',
-                      color: AppColors.textDark,
-                      style: TextStyle(fontSize: 15.sp),
-                    ),
+                    const SizedBox(width: 0),
+                    SubHeadingDm16('Help & Support', color: AppColors.textDark),
                   ],
                 ),
-                onTap: () {},
-                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                onTap: () => Get.toNamed('/helpandsupport'),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 1.h,
+                ),
               ),
 
               /// Archive
@@ -120,21 +128,23 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/archive.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+                  colorFilter: ColorFilter.mode(
+                    AppColors.primary,
+                    BlendMode.srcIn,
+                  ),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 0), // Ensures text starts right after icon
-                    BodyText(
-                      'Archive',
-                      color: AppColors.textDark,
-                      style: TextStyle(fontSize: 15.sp),
-                    ),
+                    const SizedBox(width: 0),
+                    SubHeadingDm16('Archive', color: AppColors.textDark),
                   ],
                 ),
-                onTap: () {},
-                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                onTap: () => Get.toNamed('/archivechat'),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 1.h,
+                ),
               ),
 
               /// Rate on Play Store
@@ -143,28 +153,29 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/rate.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+                  colorFilter: ColorFilter.mode(
+                    AppColors.primary,
+                    BlendMode.srcIn,
+                  ),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 0), // Ensures text starts right after icon
-                    BodyText(
+                    const SizedBox(width: 0),
+                    SubHeadingDm16(
                       'Rate on Play Store',
                       color: AppColors.textDark,
-                      style: TextStyle(fontSize: 15.sp),
                     ),
                   ],
                 ),
                 onTap: () {},
-                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 1.h,
+                ),
               ),
 
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.textSecondary,
-              ),
+              const Divider(height: 1, thickness: 1, color: Color(0x1A000000)),
 
               /// Logout
               ListTile(
@@ -172,21 +183,23 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/logout.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+                  colorFilter: ColorFilter.mode(
+                    AppColors.primary,
+                    BlendMode.srcIn,
+                  ),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 0), // Ensures text starts right after icon
-                    BodyText(
-                      'Logout',
-                      color: AppColors.textDark,
-                      style: TextStyle(fontSize: 15.sp),
-                    ),
+                    const SizedBox(width: 0),
+                    SubHeadingDm16('Logout', color: AppColors.textDark),
                   ],
                 ),
-                onTap: () {},
-                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                onTap: () => Get.offAllNamed('/login'),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 10.h,
+                ),
               ),
             ],
           ),

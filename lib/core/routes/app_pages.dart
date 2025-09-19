@@ -5,10 +5,10 @@ import 'package:silence/presentation/auth/login/view/login_screen.dart';
 import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
 import 'package:silence/presentation/camera/view/camera_screen.dart';
 import 'package:silence/presentation/camera/view/gallery_screen.dart';
-import 'package:silence/presentation/chat/inbox_screen.dart';
+import 'package:silence/presentation/camera/view/review_and_share_screen.dart';
 import 'package:silence/presentation/contacts/view/contacts_screen.dart';
 import 'package:silence/presentation/contacts/view/search_contact.dart';
-import 'package:silence/presentation/drawer/side_drawer_screen.dart';
+import 'package:silence/presentation/helpandsupport/view/help_support_screen.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/bottom_navigation_bar_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/archive_chat_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/chat_screen.dart';
@@ -164,6 +164,17 @@ GetPage(
       page: () =>  PrivacyPolicyScreen(),
       
     ),
+GetPage(
+      name: AppRoutes.helpandsupport,//
+      page: () =>  HelpAndSupportScreen(),
+      
+    ),
+GetPage(
+      name: AppRoutes.reviewandshare,//
+      page: () =>  ReviewAndShareScreen(),
+      
+    ),
+
 
 
 

@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
+import 'package:silence/core/theme/app_colors.dart';
+
+class HelpAndSupportScreen extends StatelessWidget {
+  const HelpAndSupportScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Get.back(),
+        ),
+        title: Text(
+          'Help & Support',
+          style: TextStyle(
+            fontFamily: 'DM Sans',
+            fontWeight: FontWeight.w700,
+            fontSize: 19.sp,
+            height: 1.0,
+            color: Colors.black,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 25.w,
+          ), // Added horizontal padding
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: 20.h),
+              _buildTextField(hintText: "Your Name"),
+              SizedBox(height: 16.h),
+              _buildTextField(hintText: "Your Contact Number"),
+              SizedBox(height: 16.h),
+              _buildTextField(hintText: "Your Email"),
+              SizedBox(height: 16.h),
+              _buildFeedbackTextField(
+                hintText: "Your feedback is important to us...",
+              ),
+              SizedBox(height: 32.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    padding: EdgeInsets.symmetric(vertical: 16.h),
+                  ),
+                  child: Text(
+                    'Send',
+                    style: TextStyle(
+                      fontFamily: 'DM Sans',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16.sp,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 32.h),
+              const Divider(thickness: 0.5, color: Color(0x14000000)),
+              SizedBox(height: 16.h),
+              Text(
+                'We Are Available On',
+                style: TextStyle(
+                  fontFamily: 'DM Sans',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16.sp,
+                  height: 1.0,
+                  color: const Color(0xFF374151),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  SvgPicture.asset(
+                    'assets/icons/web_icon.svg',
+                    width: 22.w,
+                    height: 22.h,
+                  ),
+                  SizedBox(width: 12.w), // Added space
+                  Text(
+                    'silence.com',
+                    style: TextStyle(
+                      fontFamily: 'DM Sans',
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14.sp,
+                      //color: AppColors.primary,
+                      //decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 18.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  SvgPicture.asset(
+                    'assets/icons/email_icon.svg',
+                    width: 20.w,
+                    height: 20.h,
+                  ),
+                  SizedBox(width: 12.w), // Added space
+                  Text(
+                    'silence@gmail.com',
+                    style: TextStyle(
+                      fontFamily: 'DM Sans',
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14.sp,
+                      //color: AppColors.primary,
+                      //decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({required String hintText}) {
+    return TextField(
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: const Color(0xFFF9F9F9),
+        hintText: hintText,
+        hintStyle: TextStyle(
+          fontFamily: 'DM Sans',
+          fontWeight: FontWeight.w400,
+          fontSize: 15.sp,
+          color: const Color(0xFFB5B5B5),
+        ),
+        border: OutlineInputBorder(
+          borderSide: const BorderSide(color: Color(0x1A181E22), width: 1.0),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: Color(0x1A181E22), width: 1.0),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: Color(0x1A181E22), width: 1.0),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        contentPadding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 12.w),
+      ),
+    );
+  }
+
+  Widget _buildFeedbackTextField({required String hintText}) {
+    return TextField(
+      maxLines: 5,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: const Color(0xFFF9F9F9),
+        hintText: hintText,
+        hintStyle: TextStyle(
+          fontFamily: 'DM Sans',
+          fontWeight: FontWeight.w400,
+          fontSize: 15.sp,
+          color: const Color(0xFFB5B5B5),
+        ),
+        border: OutlineInputBorder(
+          borderSide: const BorderSide(color: Color(0x1A181E22), width: 1.0),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: Color(0x1A181E22), width: 1.0),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: Color(0x1A181E22), width: 1.0),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        contentPadding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 12.w),
+      ),
+    );
+  }
+}
