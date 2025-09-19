@@ -27,26 +27,32 @@ class _LanguageScreenState extends State<LanguageScreen> {
             'assets/icons/arrow.svg',
             width: 24.w,
             height: 24.h,
-            colorFilter: ColorFilter.mode(
-              AppColors.textDark,
-              BlendMode.srcIn,
-            ), // textDark color
+            colorFilter: ColorFilter.mode(AppColors.textDark, BlendMode.srcIn),
           ),
           onPressed: () => Get.back(),
         ),
-        title: HeadingText('Language', color: AppColors.textDark),
+        title: HeadingDm20('Language', align: TextAlign.center),
         actions: [
           TextButton(
             onPressed: () => Get.toNamed('/onboarding1'),
-            child: BodyText(
+            child: Text(
               'Done',
-              color: AppColors.primary,
-              style: AppTextStyles.button.copyWith(fontSize: 16.sp),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'DM Sans',
+                fontWeight: FontWeight.w700, // Bold
+                fontStyle: FontStyle.normal,
+                fontSize: 16.sp,
+                height: 1.2, // 120%
+                letterSpacing: 0,
+                color: AppColors.primary,
+              ),
             ),
           ),
-          SizedBox(width: 20.w), // Padding on the right
+          SizedBox(width: 20.w),
         ],
-        elevation: 0, // Remove shadow for a clean look
+
+        elevation: 0,
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -102,15 +108,12 @@ class _LanguageScreenState extends State<LanguageScreen> {
     return GestureDetector(
       onTap: () {
         setState(() {
-          _selectedIndex = index; // Update selected index
+          _selectedIndex = index;
         });
       },
       child: Container(
         margin: EdgeInsets.symmetric(vertical: 10.h),
-        padding: EdgeInsets.symmetric(
-          vertical: 15.h,
-          horizontal: 10.w,
-        ), // Increased vertical padding for height
+        padding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 10.w),
         decoration: BoxDecoration(
           border: Border.all(
             color: _selectedIndex == index
@@ -124,12 +127,12 @@ class _LanguageScreenState extends State<LanguageScreen> {
           children: [
             SvgPicture.asset(flagAsset, width: 24.w, height: 24.h),
             SizedBox(width: 8.w),
-            BodyText(country, color: AppColors.textDark),
+            SubHeadingDm16(country, align: TextAlign.start),
             const Spacer(),
-            BodyText(
+            SubHeadingDm16(
               language,
-              color: AppColors.textSecondary,
-              style: AppTextStyles.body.copyWith(fontSize: 14.sp),
+              align: TextAlign.center,
+              color: const Color(0xFF666666), // 👈 applied here
             ),
           ],
         ),

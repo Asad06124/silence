@@ -11,139 +11,127 @@ class LogoutBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 438.w,
-      height: 278.h,
-      padding: EdgeInsets.all(20),
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
-      child: Wrap(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Align(
-            alignment: Alignment.center,
-            child: Container(
-              margin: EdgeInsets.symmetric(vertical: 1.h),
-              height: 2.h,
-              width: 70.w,
-              decoration: BoxDecoration(
-                color: const Color(0xffB7B7B7),
-                borderRadius: BorderRadius.circular(10),
-              ),
+          // Top drag handle
+          Container(
+            width: 86.w,
+            height: 3.h,
+            margin: EdgeInsets.only(bottom: 20.h, top: 6.h),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2.r),
             ),
           ),
-          Align(
-            alignment: Alignment.center,
+
+          // 📝 Logout Account Title
+          Text(
+            "Logout Account?",
+            style: TextStyle(
+              fontFamily: "DM Sans",
+              fontWeight: FontWeight.w700,
+              fontSize: 19.sp,
+              color: Colors.black, // Set to black as requested
+            ),
+          ),
+
+          SizedBox(height: 16.h),
+
+          // “Are you sure” text with borders
+          Container(
+            width: 301.w,
+            padding: EdgeInsets.symmetric(vertical: 12.h),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: Color(0x14000000), width: 0.5),
+                bottom: BorderSide(color: Color(0x14000000), width: 0.5),
+              ),
+            ),
             child: Text(
-              "Logout Account",
+              "Are you sure you want to logout your Account?",
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'DM Sans',
-                fontWeight: FontWeight.w600,
-                fontSize: 22.sp,
-                color: Colors.black,
+                fontFamily: "DM Sans",
+                fontWeight: FontWeight.w500,
+                fontSize: 18.sp,
                 height: 1.0,
-                letterSpacing: 0.0,
+                color: Colors.black,
               ),
             ),
           ),
-          SizedBox(height: 48.h),
-          Text(
-            "Are you sure you want to logout your Account?",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'DM Sans',
-              fontWeight: FontWeight.w500,
-              fontSize: 18.sp,
-              height: 1.0,
-              letterSpacing: 0.0,
-              color: const Color(0xFF374151),
-            ),
-          ),
-          SizedBox(height: 60.h), // Increased gap between text and buttons
+
+          SizedBox(height: 28.h),
+
+          // Buttons row
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Expanded(
-                child: CustomButton(
-                  onTap: () => Get.back(),
-                  hieght: 46.h,
-                  borderRadius: BorderRadius.all(Radius.circular(12.r)),
-                  text: "Cancel",
-                  btColor: const Color(0xff5E5F60).withOpacity(0.1),
-                  textColor: Colors.white, // Changed to white
-                  textStyle: TextStyle(
-                    fontFamily: 'DM Sans',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                    height: 1.0,
-                    letterSpacing: 0.0,
+              // Cancel button with fixed width
+              SizedBox(
+                width: 140.w,
+                height: 44.h,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0x1A5E5F60),
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Text(
+                    "Cancel",
+                    style: TextStyle(
+                      fontFamily: "DM Sans",
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16.sp,
+                     color: const Color(0xFF5E5F60), // Set to white as requested
+                    ),
                   ),
                 ),
               ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: CustomButton(
-                  onTap: onLogout,
-                  hieght: 46.h,
-                  borderRadius: BorderRadius.all(Radius.circular(12.r)),
-                  text: "Yes, Logout",
-                  btColor: AppColors.primary,
-                  textColor: Colors.white, // Already white, kept as is
-                  textStyle: TextStyle(
-                    fontFamily: 'DM Sans',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                    height: 1.0,
-                    letterSpacing: 0.0,
+
+              SizedBox(width: 16.w),
+
+              // Yes, Logout button
+              SizedBox(
+                width: 140.w,
+                height: 44.h,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    onLogout();
+                  },
+                  child: Text(
+                    "Yes, Logout",
+                    style: TextStyle(
+                      fontFamily: "DM Sans",
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16.sp,
+                      color: Colors.white, // Already white
+                    ),
                   ),
                 ),
               ),
             ],
           ),
+
+          SizedBox(height: 20.h),
         ],
-      ),
-    );
-  }
-}
-
-class CustomButton extends StatelessWidget {
-  final VoidCallback onTap;
-  final double hieght;
-  final BorderRadius borderRadius;
-  final String text;
-  final Color btColor;
-  final Color textColor;
-  final TextStyle? textStyle;
-
-  const CustomButton({
-    super.key,
-    required this.onTap,
-    required this.hieght,
-    required this.borderRadius,
-    required this.text,
-    this.btColor = const Color(0xFF7A52C5),
-    this.textColor = Colors.white,
-    this.textStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: hieght,
-        decoration: BoxDecoration(color: btColor, borderRadius: borderRadius),
-        child: Center(
-          child: Text(
-            text,
-            style: textStyle ??
-                TextStyle(
-                  color: textColor,
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                ),
-          ),
-        ),
       ),
     );
   }

@@ -202,3 +202,63 @@ class ChatTypography extends StatelessWidget {
     );
   }
 }
+
+class HeadingDm20 extends StatelessWidget {
+  final String text;
+  final TextAlign? align;
+  final Color? color;
+
+  const HeadingDm20(
+    this.text, {
+    super.key,
+    this.align,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      textAlign: align ?? TextAlign.center,
+      style: TextStyle(
+        fontFamily: 'DM Sans',
+        fontWeight: FontWeight.w600, // SemiBold
+        fontStyle: FontStyle.normal,
+        fontSize: 20.sp,
+        height: 1.0, // line-height 100%
+        letterSpacing: 0.0,
+        color: color ?? const Color(0xFF181E22),
+      ),
+    );
+  }
+}
+
+class SubHeadingDm16 extends StatelessWidget {
+  final String text;
+  final TextAlign? align;
+  final Color? color;
+
+  const SubHeadingDm16(
+    this.text, {
+    super.key,
+    this.align,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      textAlign: align ?? TextAlign.start,
+      style: TextStyle(
+        fontFamily: 'DM Sans',
+        fontWeight: FontWeight.w500, // Medium
+        fontStyle: FontStyle.normal,
+        fontSize: 16.sp,
+        height: 1.4, // 140% line-height
+        letterSpacing: 0.0,
+        color: color ?? const Color(0xFF000000),
+      ),
+    );
+  }
+}

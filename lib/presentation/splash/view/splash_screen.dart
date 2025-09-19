@@ -1,12 +1,28 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/splash/widgets/circular_indicator_widget.dart';
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Navigate after 2 seconds
+    Timer(const Duration(seconds: 2), () {
+      Get.offNamed('/onboarding1'); 
+      // 👆 This removes splash from stack and goes to onboarding1
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +34,7 @@ class SplashScreen extends StatelessWidget {
             children: [
               // Logo positioned slightly down
               Padding(
-                padding: EdgeInsets.only(top: 50.h), // Adjust to move logo down
+                padding: EdgeInsets.only(top: 50.h),
                 child: Center(
                   child: Image.asset(
                     'assets/images/splash.png',
@@ -31,14 +47,12 @@ class SplashScreen extends StatelessWidget {
               // Circular Progress Indicator with dotted effect
               Center(
                 child: Padding(
-                  padding: EdgeInsets.only(
-                    top: 600.h,
-                  ), // Position as per your design
+                  padding: EdgeInsets.only(top: 600.h),
                   child: DottedCircularIndicator(
                     color: AppColors.textPrimary,
-                    size: 60.w, // Adjust size as needed
-                    dotRadius: 3.0, // Adjust dot size
-                    dotCount: 12, // Number of dots
+                    size: 60.w,
+                    dotRadius: 3.0,
+                    dotCount: 12,
                   ),
                 ),
               ),

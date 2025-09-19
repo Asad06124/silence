@@ -58,7 +58,7 @@ class MyApp extends StatelessWidget {
                   themeMode: ThemeMode.light, // Can switch dynamically later
                   // ✅ Routing setup
                   initialRoute:
-                      AppRoutes.privacypolicy, // Start from splash screen
+                      AppRoutes.splash, // Start from splash screen
                   getPages: AppPages.routes,
 
                   // ✅ Bindings setup (optional for now)
