@@ -17,11 +17,14 @@ import 'package:silence/presentation/layout/layoutchat/search_chat_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_one_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_three_screen.dart';
 import 'package:silence/presentation/onboarding/view/onboarding_two_screen.dart';
+import 'package:silence/presentation/profile/view/edit_profile_screen.dart';
 import 'package:silence/presentation/profile/view/profile_screen.dart';
 import 'package:silence/presentation/scanqr/view/scan_qr_code_screen.dart';
 import 'package:silence/presentation/splash/view/splash_screen.dart';
 import 'package:silence/presentation/language/view/language_screen.dart';
 import 'package:silence/presentation/status/view/status_screen.dart';
+import 'package:silence/presentation/termsofservice/privacy_policy_screen.dart';
+import 'package:silence/presentation/termsofservice/terms_of_service_screen.dart';
 
 import 'app_routes.dart';
 
@@ -124,7 +127,7 @@ class AppPages {
     ),
 
   GetPage(
-      name: AppRoutes.camerascreen,//
+      name: AppRoutes.camerascreen,//EditProfileScreen
       page: () =>  CameraScreen(),
       
     ),
@@ -142,6 +145,26 @@ class AppPages {
       page: () =>  ProfileScreen(),
       
     ),
+
+
+  GetPage(
+      name: AppRoutes.editprofile,//
+      page: () =>  EditProfileScreen(),
+      
+    ),
+
+  GetPage(
+      name: AppRoutes.termsofservice,//
+      page: () =>  TermsOfServiceScreen(),
+      
+    ),
+
+GetPage(
+      name: AppRoutes.privacypolicy,//
+      page: () =>  PrivacyPolicyScreen(),
+      
+    ),
+
 
 
 

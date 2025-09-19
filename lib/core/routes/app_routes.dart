@@ -24,6 +24,11 @@ static const searchchat = '/searchchat';
 static const camerascreen = '/camerascreen';
 static const galleryscreen = '/galleryscreen';
 static const profilescreen = '/profilescreen';
+static const editprofile = '/editprofile';
+
+static const termsofservice = '/termsofservice';
+static const privacypolicy = '/privacypolicy';
+
 
 
 
