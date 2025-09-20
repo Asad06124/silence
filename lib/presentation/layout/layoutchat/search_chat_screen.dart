@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
 
-// ✅ Username List Item
+/// ✅ Username List Item
 class UsernameListItem extends StatelessWidget {
   final bool isOnline;
   final String avatarPath;
@@ -109,6 +111,9 @@ class SearchChatScreen extends StatefulWidget {
 
 class _SearchChatScreenState extends State<SearchChatScreen> {
   final TextEditingController _searchController = TextEditingController();
+  String searchQuery = "";
+
+  int? selectedIndex; // ✅ Track which chat is selected
 
   /// ✅ Dummy chat list
   final List<Map<String, dynamic>> chats = [
@@ -158,8 +163,6 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
     },
   ];
 
-  String searchQuery = "";
-
   @override
   void dispose() {
     _searchController.dispose();
@@ -178,7 +181,6 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.secondary,
-      // Fix: Wrap the Column in a SingleChildScrollView to prevent overflow
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,58 +205,42 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                         child: Container(
                           height: 50.h,
                           decoration: BoxDecoration(
+                            color: const Color(0x33FFFFFF), // ✅ White @ 20%
                             borderRadius: BorderRadius.circular(12.r),
                           ),
-                          child: Stack(
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFE5E7EB,
-                                  ).withOpacity(0.5),
-                                  borderRadius: BorderRadius.circular(12.r),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12.w),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.search,
+                                  color: Colors.white,
+                                  size: 20.sp,
                                 ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 12.w),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.search,
-                                      color: Colors.white,
-                                      size: 20.sp,
-                                    ),
-                                    SizedBox(width: 8.w),
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _searchController,
-                                        onChanged: (value) {
-                                          setState(() {
-                                            searchQuery = value;
-                                          });
-                                        },
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                        decoration: InputDecoration(
-                                          hintText: "Search Chats...",
-                                          hintStyle: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 14.sp,
-                                          ),
-                                          border: InputBorder.none,
-                                          filled: true,
-                                          fillColor: Colors.transparent,
-                                          contentPadding: EdgeInsets.symmetric(
-                                            vertical: 12.h,
-                                          ),
-                                        ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _searchController,
+                                    style: const TextStyle(color: Colors.white),
+                                    decoration: InputDecoration(
+                                      hintText: "Search...",
+                                      hintStyle: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16.sp,
+                                      ),
+                                      border: InputBorder.none,
+                                      filled: true,
+                                      fillColor: Colors
+                                          .transparent, // handled by parent
+                                      contentPadding: EdgeInsets.symmetric(
+                                        vertical: 12.h,
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 12.w),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -269,7 +255,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
             Padding(
               padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 12.h),
               child: HeadingText(
-                "Peoples",
+                "People",
                 isBold: true,
                 color: Colors.black,
                 fontSize: 19.sp,
@@ -277,7 +263,6 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
               ),
             ),
             SizedBox(height: 12.h),
-            // Fix: Replaced ListView.builder with Column to prevent nested scrolling issues
             Column(
               children: usernames.map((user) {
                 return UsernameListItem(
@@ -303,7 +288,6 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                 align: TextAlign.start,
               ),
             ),
-            // Fix: Replaced Expanded and ListView.builder with a Column
             filteredChats.isEmpty
                 ? Center(
                     child: Text(
@@ -312,7 +296,8 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                     ),
                   )
                 : Column(
-                    children: filteredChats.map((chat) {
+                    children: List.generate(filteredChats.length, (index) {
+                      final chat = filteredChats[index];
                       return ChatItem(
                         isOnline: chat["isOnline"],
                         avatarPath: 'assets/images/user_profile.png',
@@ -320,8 +305,23 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                         message: chat["message"],
                         time: chat["time"],
                         unreadCount: chat["unreadCount"],
+                        isSelected: selectedIndex == index, // ✅ highlight
+                        onTap: () {
+                          setState(() {
+                            selectedIndex = index;
+                          });
+
+                          // ✅ Navigate to ChatScreen with arguments
+                          Get.toNamed(
+                            '/chatscreen',
+                            arguments: {
+                              'name': chat['name'],
+                              'avatarPath': chat['avatarPath'],
+                            },
+                          );
+                        },
                       );
-                    }).toList(),
+                    }),
                   ),
           ],
         ),

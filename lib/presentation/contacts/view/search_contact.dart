@@ -16,29 +16,29 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   final List<Map<String, dynamic>> _contacts = [
-    {
-      "name": "Alex Johnson",
-      "phone": "+1 (555) 123-4567",
-      "initials": "AJ",
-      "bgColor": Colors.purple,
-    },
-    {
-      "name": "Sarah Chen",
-      "phone": "+1 (555) 987-6543",
-      "imageUrl": "https://randomuser.me/api/portraits/women/44.jpg",
-    },
-    {
-      "name": "Mike Rodriguez",
-      "phone": "+1 (555) 456-7890",
-      "imageUrl": "https://randomuser.me/api/portraits/men/32.jpg",
-    },
-    {
-      "name": "Jane Doe",
-      "phone": "+1 (555) 321-9876",
-      "initials": "JD",
-      "bgColor": Colors.blue,
-    },
-  ];
+  {
+    "name": "Alex Johnson",
+    "phone": "+1 (555) 123-4567",
+    "initials": "AJ",
+    "bgColor": Colors.purple,
+  },
+  {
+    "name": "Sarah Chen",
+    "phone": "+1 (555) 987-6543",
+    "imageUrl": "assets/images/user_profile.png", // ✅ local asset
+  },
+  {
+    "name": "Mike Rodriguez",
+    "phone": "+1 (555) 456-7890",
+    "imageUrl": "assets/images/user_profile.png", // ✅ local asset
+  },
+  {
+    "name": "Jane Doe",
+    "phone": "+1 (555) 321-9876",
+    "initials": "JD",
+    "bgColor": Colors.blue,
+  },
+];
 
   List<Map<String, dynamic>> _filteredContacts = [];
 
@@ -90,51 +90,42 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                       child: Container(
                         height: 50.h,
                         decoration: BoxDecoration(
+                          color: const Color(0x33FFFFFF), // ✅ White @ 20%
                           borderRadius: BorderRadius.circular(12.r),
                         ),
-                        child: Stack(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE5E7EB).withOpacity(0.5),
-                                borderRadius: BorderRadius.circular(12.r),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12.w),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.search,
+                                color: Colors.white,
+                                size: 20.sp,
                               ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.only(left: 12.w),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search,
-                                    color: Colors.white,
-                                    size: 20.sp,
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _searchController,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: "Search Contacts...",
-                                        hintStyle: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14.sp,
-                                        ),
-                                        border: InputBorder.none,
-                                        filled: true,
-                                        fillColor: Colors.transparent,
-                                        contentPadding: EdgeInsets.symmetric(
-                                          vertical: 12.h,
-                                        ),
-                                      ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  style: const TextStyle(color: Colors.white),
+                                  decoration: InputDecoration(
+                                    hintText: "Search Contacts...",
+                                    hintStyle: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14.sp,
+                                    ),
+                                    border: InputBorder.none,
+                                    filled: true,
+                                    fillColor:
+                                        Colors.transparent, // handled by parent
+                                    contentPadding: EdgeInsets.symmetric(
+                                      vertical: 12.h,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 12.w),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -261,17 +252,14 @@ class ContactTile extends StatelessWidget {
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
+       decoration: BoxDecoration(
+  color: const Color(0xF2F8F8F8), // ✅ #F8F8F8 with 95% opacity
+  borderRadius: BorderRadius.circular(14.r),
+  border: Border.all(
+    color: const Color(0x4DFFFFFF), // ✅ White @ 30% opacity
+    width: 1.1, // ✅ 1.1px
+  ),
+),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -279,7 +267,7 @@ class ContactTile extends StatelessWidget {
           imageUrl != null
               ? CircleAvatar(
                   radius: 25.r,
-                  backgroundImage: NetworkImage(imageUrl!),
+                  backgroundImage: AssetImage(imageUrl!),
                 )
               : CircleAvatar(
                   radius: 25.r,

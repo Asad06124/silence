@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
 
@@ -19,16 +20,21 @@ class AppTheme {
           color: AppColors.secondary,
         ),
         iconTheme: const IconThemeData(color: AppColors.secondary),
+        systemOverlayStyle: const SystemUiOverlayStyle( // ✅ ensures white status bar icons
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light, // Android → white
+          statusBarBrightness: Brightness.dark, // iOS → white
+        ),
       ),
 
       // ✅ Material 3 TextTheme
       textTheme: TextTheme(
-        displayLarge: AppTextStyles.heading, // replaces headline1
-        bodyLarge: AppTextStyles.body,       // replaces bodyText1
+        displayLarge: AppTextStyles.heading,
+        bodyLarge: AppTextStyles.body,
         bodyMedium: AppTextStyles.body.copyWith(
           color: AppColors.textDark,
-        ),                                   // replaces bodyText2
-        labelLarge: AppTextStyles.button,    // replaces button
+        ),
+        labelLarge: AppTextStyles.button,
       ),
 
       // ElevatedButton
@@ -79,6 +85,11 @@ class AppTheme {
           color: AppColors.secondary,
         ),
         iconTheme: const IconThemeData(color: AppColors.secondary),
+        systemOverlayStyle: const SystemUiOverlayStyle( // ✅ dark mode also safe
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light, // Android → white
+          statusBarBrightness: Brightness.dark, // iOS → white
+        ),
       ),
 
       textTheme: TextTheme(

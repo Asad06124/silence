@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
 
-// ✅ Archive Screen
+/// ✅ Archive Screen
 class ArchiveScreen extends StatefulWidget {
   const ArchiveScreen({super.key});
 
@@ -13,8 +14,11 @@ class ArchiveScreen extends StatefulWidget {
   State<ArchiveScreen> createState() => _ArchiveScreenState();
 }
 
+
+
 class _ArchiveScreenState extends State<ArchiveScreen> {
   final TextEditingController _searchController = TextEditingController();
+  int _selectedIndex = -1; // ✅ track selected chat
 
   final List<Map<String, dynamic>> archivedChats = [
     {
@@ -54,9 +58,9 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     return Scaffold(
       backgroundColor: AppColors.secondary,
       body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // ✅ left align
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// ✅ Header (Back button + Search bar)
+          // ✅ Header (Back button + Search bar)
           ClipRRect(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
             child: Container(
@@ -74,49 +78,42 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                       child: Container(
                         height: 50.h,
                         decoration: BoxDecoration(
+                          color: const Color(0x33FFFFFF), // ✅ White @ 20%
                           borderRadius: BorderRadius.circular(12.r),
                         ),
-                        child: Stack(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE5E7EB).withOpacity(0.5),
-                                borderRadius: BorderRadius.circular(12.r),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12.w),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.search,
+                                color: Colors.white,
+                                size: 20.sp,
                               ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search,
-                                    color: Colors.white,
-                                    size: 20.sp,
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _searchController,
-                                      style: const TextStyle(color: Colors.white),
-                                      decoration: InputDecoration(
-                                        hintText: "Search Archived Chats...",
-                                        hintStyle: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14.sp,
-                                        ),
-                                        border: InputBorder.none,
-                                        filled: true,
-                                        fillColor: Colors.transparent,
-                                        contentPadding: EdgeInsets.symmetric(
-                                          vertical: 12.h,
-                                        ),
-                                      ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  style: const TextStyle(color: Colors.white),
+                                  decoration: InputDecoration(
+                                    hintText: "Search...",
+                                    hintStyle: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16.sp,
+                                    ),
+                                    border: InputBorder.none,
+                                    filled: true,
+                                    fillColor:
+                                        Colors.transparent, // handled by parent
+                                    contentPadding: EdgeInsets.symmetric(
+                                      vertical: 12.h,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 12.w),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -127,7 +124,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
             ),
           ),
 
-          /// ✅ Archive heading (aligned to start)
+          /// ✅ Archive heading
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
             child: HeadingText(
@@ -148,11 +145,24 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                 final chat = archivedChats[index];
                 return ChatItem(
                   isOnline: chat["isOnline"],
-                     avatarPath: 'assets/images/user_profile.png',
+                  avatarPath: 'assets/images/user_profile.png',
                   name: chat["name"],
                   message: chat["message"],
                   time: chat["time"],
                   unreadCount: chat["unreadCount"],
+                  isSelected: _selectedIndex == index, // ✅ selection
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = index;
+                    });
+                    Get.toNamed(
+                      '/chatscreen',
+                      arguments: {
+                        'name': chat['name'],
+                        //'avatarPath': chat['avatarPath'],
+                      },
+                    );
+                  },
                 );
               },
             ),
@@ -163,16 +173,13 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
   }
 }
 
+
 /// ✅ Reusable HeaderWidget
 class HeaderWidget extends StatelessWidget {
   final String? title;
   final VoidCallback? onBackPressed;
 
-  const HeaderWidget({
-    super.key,
-    this.title,
-    this.onBackPressed,
-  });
+  const HeaderWidget({super.key, this.title, this.onBackPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -182,11 +189,7 @@ class HeaderWidget extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: Icon(
-              Icons.arrow_back,
-              color: Colors.white,
-              size: 28.sp,
-            ),
+            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
             onPressed: onBackPressed ?? () => Navigator.pop(context),
           ),
           if (title != null && title!.isNotEmpty)

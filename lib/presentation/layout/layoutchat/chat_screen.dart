@@ -156,6 +156,7 @@ class ChatScreen extends StatelessWidget {
                     message:
                         "Hi there! 👋\nI will report to you as soon as possible.",
                     time: "12:25 PM",
+                    isSeen: false, // Example: Not seen
                   ),
                   ReceiverTile(
                     name: "Sergey",
@@ -166,6 +167,7 @@ class ChatScreen extends StatelessWidget {
                     name: "Ella",
                     message: "Okay! thanks Rahman!",
                     time: "12:30 PM",
+                    isSeen: true, // Example: Seen
                   ),
                 ],
               ),
@@ -173,77 +175,75 @@ class ChatScreen extends StatelessWidget {
           ),
 
           /// BOTTOM BAR
-         /// BOTTOM BAR
-Container(
-  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 22.h),
-  decoration: BoxDecoration(
-    color: Colors.white,
-    border: Border(top: BorderSide(color: Color(0xFFF3E8FF))),
-  ),
-  child: Row(
-    children: [
-      /// + Button
-      GestureDetector(
-        onTap: () {},
-        child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
-      ),
-      SizedBox(width: 10.w),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 22.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFF3E8FF))),
+            ),
+            child: Row(
+              children: [
+                /// + Button
+                GestureDetector(
+                  onTap: () {},
+                  child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
+                ),
+                SizedBox(width: 10.w),
 
-      /// Typing Box
-      Expanded(
-        child: Container(
-          height: 52.h,
-          padding: EdgeInsets.symmetric(horizontal: 18.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(1000.r),
-            border: Border.all(color: Color(0xFFF3E8FF), width: 1.15),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: "Type your message...",
-                    border: InputBorder.none,
+                /// Typing Box
+                Expanded(
+                  child: Container(
+                    height: 52.h,
+                    padding: EdgeInsets.symmetric(horizontal: 18.w),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(1000.r),
+                      border: Border.all(color: Color(0xFFF3E8FF), width: 1.15),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            decoration: InputDecoration(
+                              hintText: "Type your message...",
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+
+                        /// Hand icon → opens language selection dialog
+                        GestureDetector(
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (_) => const LanguageSelectionDialog(),
+                            );
+                          },
+                          child: SvgPicture.asset(
+                            "assets/icons/hand_icon.svg",
+                            width: 20.w,
+                            height: 20.h,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+                SizedBox(width: 10.w),
 
-              /// Hand icon → opens language selection dialog
-              GestureDetector(
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => const LanguageSelectionDialog(),
-                  );
-                },
-                child: SvgPicture.asset(
-                  "assets/icons/hand_icon.svg",
-                  width: 20.w,
-                  height: 20.h,
+                /// Send button placeholder (use your svg here)
+                CircleAvatar(
+                  radius: 20.r,
+                  backgroundColor: AppColors.primary,
+                  child: SvgPicture.asset(
+                    "assets/icons/send_icon.svg",
+                    width: 20.w,
+                    height: 20.h,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
-      SizedBox(width: 10.w),
-
-      /// Send button placeholder (use your svg here)
-      CircleAvatar(
-        radius: 20.r,
-        backgroundColor: AppColors.primary,
-        child: SvgPicture.asset(
-          "assets/icons/send_icon.svg",
-          width: 20.w,
-          height: 20.h,
-        ),
-      ),
-    ],
-  ),
-),
-
         ],
       ),
     );
@@ -341,12 +341,14 @@ class SenderTile extends StatelessWidget {
   final String name;
   final String message;
   final String time;
+  final bool isSeen; // Added to track if message is seen
 
   const SenderTile({
     super.key,
     required this.name,
     required this.message,
     required this.time,
+    this.isSeen = false, // Default to not seen
   });
 
   @override
@@ -412,11 +414,25 @@ class SenderTile extends StatelessWidget {
         SizedBox(height: 4.h),
         Padding(
           padding: EdgeInsets.only(right: 8.w),
-          child: Text(
-            time,
-            style: TextStyle(fontSize: 10.sp, color: Colors.grey),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                time,
+                style: TextStyle(fontSize: 10.sp, color: Colors.grey),
+              ),
+              SizedBox(width: 4.w),
+
+              // ✅ Bold formal tick icons
+              Icon(
+                isSeen ? Icons.done_all_rounded : Icons.done_rounded,
+                size: 16.sp, // slightly bigger for bold look
+                color: isSeen ? AppColors.primary : Colors.grey,
+              ),
+            ],
           ),
         ),
+
         SizedBox(height: 12.h),
       ],
     );

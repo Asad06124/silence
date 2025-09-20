@@ -13,7 +13,14 @@ void main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
+    
   ]);
+   // ✅ Set status bar style (white icons on dark/primary background)
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent, // make it blend with AppBar
+    statusBarIconBrightness: Brightness.light, // white icons for Android
+    statusBarBrightness: Brightness.dark, // white icons for iOS
+  ));
 
   runApp(const MyApp());
 }

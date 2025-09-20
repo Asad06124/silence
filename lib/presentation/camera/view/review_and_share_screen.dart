@@ -24,10 +24,11 @@ class ReviewAndShareScreen extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 16.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     // Back icon
                     Padding(
-                      padding: EdgeInsets.only(top: 10.h, right: 29.w),
+                      padding: EdgeInsets.only(top: 10.h),
                       child: Row(
                         children: [
                           IconButton(
@@ -49,7 +50,8 @@ class ReviewAndShareScreen extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: SubHeadingDm16(
-                        'Review and share',
+                        fontSize: 20.sp,
+                        'Review & Share',
                         color: Colors.white,
                       ),
                     ),

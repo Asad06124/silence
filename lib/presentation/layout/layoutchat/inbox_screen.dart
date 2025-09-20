@@ -118,7 +118,7 @@ class _InboxScreenState extends State<InboxScreen> {
                       },
                     ),
 
-                    /// Add Contact button 
+                    /// Add Contact button
                     GestureDetector(
                       onTap: () {
                         Get.toNamed('/contactscreen');
@@ -199,10 +199,10 @@ class _InboxScreenState extends State<InboxScreen> {
                       ),
                       SizedBox(height: 5.h),
                       SubHeadingDm16(
-  'Name $index',
-  fontSize: 15.sp,
-  color: const Color(0xFF1A202C),
-),
+                        'Name $index',
+                        fontSize: 15.sp,
+                        color: const Color(0xFF1A202C),
+                      ),
                     ],
                   ),
                 );
@@ -216,21 +216,26 @@ class _InboxScreenState extends State<InboxScreen> {
               children: _chatData.asMap().entries.map((entry) {
                 int index = entry.key;
                 Map<String, dynamic> chat = entry.value;
-                return GestureDetector(
+                return ChatItem(
+                  isOnline: chat['isOnline'],
+                  avatarPath: 'assets/images/user_profile.png',
+                  name: chat['name'],
+                  message: chat['message'],
+                  time: chat['time'],
+                  unreadCount: chat['unreadCount'],
+                  isSelected: _selectedIndex == index,
                   onTap: () {
                     setState(() {
                       _selectedIndex = index;
                     });
+                    Get.toNamed(
+                      '/chatscreen',
+                      arguments: {
+                        'name': chat['name'],
+                        'avatarPath': 'assets/images/user_profile.png',
+                      },
+                    );
                   },
-                  child: ChatItem(
-                    isOnline: chat['isOnline'],
-                    avatarPath: 'assets/images/user_profile.png',
-                    name: chat['name'],
-                    message: chat['message'],
-                    time: chat['time'],
-                    unreadCount: chat['unreadCount'],
-                    isSelected: _selectedIndex == index,
-                  ),
                 );
               }).toList(),
             ),
@@ -324,6 +329,7 @@ class UnreadBadge extends StatelessWidget {
   }
 }
 
+
 class ChatItem extends StatelessWidget {
   final bool isOnline;
   final String avatarPath;
@@ -331,7 +337,8 @@ class ChatItem extends StatelessWidget {
   final String message;
   final String time;
   final int unreadCount;
-  final bool isSelected;
+  final bool isSelected; // ✅ no default now, must be passed
+  final VoidCallback? onTap;
 
   const ChatItem({
     super.key,
@@ -341,101 +348,99 @@ class ChatItem extends StatelessWidget {
     required this.message,
     required this.time,
     this.unreadCount = 0,
-    this.isSelected = false,
+    required this.isSelected, // ✅ required
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Get.toNamed(
-        '/chatscreen',
-        arguments: {'name': name, 'avatarPath': avatarPath},
-      ),
-      child: Column(
-        children: [
-          Container(
-            margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 5.h),
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 15.h),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFF0F0FF) : Colors.white,
-              borderRadius: BorderRadius.circular(15.r),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(15.r),
+
+      // ✅ No grey hover/splash effect
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+
+      child: Container(
+        margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 5.h),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 15.h),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFF0F0FF) : Colors.white,
+          borderRadius: BorderRadius.circular(15.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 5,
+              offset: const Offset(0, 2),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                OnlineAvatar(
-                  avatarPath: avatarPath,
-                  isOnline: isOnline,
-                  radius: 28,
-                ),
-                SizedBox(width: 15.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Name typography
-                      ChatTypography(
-                        text: name,
-                        fontSize: 18.33,
-                        fontWeight: FontWeight.w600, // SemiBold
-                        color: const Color(0xFF1A202C),
-                      ),
-                      SizedBox(height: 4.h),
-                      // Message typography based on conditions
-                      if (unreadCount > 0)
-                        ChatTypography(
-                          text: message,
-                          fontSize: 16.04,
-                          fontWeight: FontWeight.w700, // Bold for unread
-                          color: AppColors.primary,
-                          isUnread: true,
-                        )
-                      else if (message == 'Typing...')
-                        ChatTypography(
-                          text: message,
-                          fontSize: 16.04,
-                          fontWeight: FontWeight.w400, // Regular for typing
-                          color: const Color(0xFF22C55E),
-                          isTyping: true,
-                        )
-                      else
-                        ChatTypography(
-                          text: message,
-                          fontSize: 16.04,
-                          fontWeight: FontWeight.w400, // Regular for seen
-                          color: const Color(0xFFA0AEC0),
-                        ),
-                    ],
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            OnlineAvatar(
+              avatarPath: avatarPath,
+              isOnline: isOnline,
+              radius: 28,
+            ),
+            SizedBox(width: 15.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ChatTypography(
+                    text: name,
+                    fontSize: 18.33,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1A202C),
                   ),
-                ),
-                SizedBox(width: 10.w),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    BodyText(
-                      time,
-                      color: AppColors.textSecondary.withOpacity(0.6),
-                      style: TextStyle(fontSize: 12.sp),
+                  SizedBox(height: 4.h),
+                  if (unreadCount > 0)
+                    ChatTypography(
+                      text: message,
+                      fontSize: 16.04,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                      isUnread: true,
+                    )
+                  else if (message == 'Typing...')
+                    ChatTypography(
+                      text: message,
+                      fontSize: 16.04,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFF22C55E),
+                      isTyping: true,
+                    )
+                  else
+                    ChatTypography(
+                      text: message,
+                      fontSize: 16.04,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFFA0AEC0),
                     ),
-                    if (unreadCount > 0)
-                      Padding(
-                        padding: EdgeInsets.only(top: 8.h),
-                        child: UnreadBadge(count: unreadCount),
-                      ),
-                  ],
+                ],
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                BodyText(
+                  time,
+                  color: AppColors.textSecondary.withOpacity(0.6),
+                  style: TextStyle(fontSize: 12.sp),
                 ),
+                if (unreadCount > 0)
+                  Padding(
+                    padding: EdgeInsets.only(top: 8.h),
+                    child: UnreadBadge(count: unreadCount),
+                  ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
