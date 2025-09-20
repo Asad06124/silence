@@ -33,7 +33,8 @@ static const helpandsupport = '/helpandsupport';
 
 static const reviewandshare = '/reviewandshare';
 
-
+static const videogallery = '/videogallery';
+static const reviewvideo = '/reviewvideo';
 
   //
 }

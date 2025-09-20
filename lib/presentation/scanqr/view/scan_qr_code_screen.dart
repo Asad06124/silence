@@ -94,21 +94,34 @@ class ScanQrScreen extends StatelessWidget {
             BodyText(
               "Hold your device steady and align the QR code",
               color: AppColors.textSecondary,
-              fontSize: 15.sp,
+              fontSize: 14.sp,
             ),
 
             SizedBox(height: 20.h),
 
-            // QR Code container
             Container(
+              height: 280.h,
+              width: 310.w,
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
                 border: Border.all(color: AppColors.primary, width: 2.w),
                 borderRadius: BorderRadius.circular(12.r),
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    const Color(
+                      0x26B297E3,
+                    ).withOpacity(0.12), // rgba(178, 151, 227, 0.15)
+                    const Color(
+                      0x26B297E3,
+                    ).withOpacity(0.12), // rgba(178, 151, 227, 0.15)
+                  ],
+                ),
               ),
               child: Image.asset(
                 "assets/images/sample_qr.png",
-                height: 280.h,
+                height: 270.h,
                 width: 280.w,
                 fit: BoxFit.contain,
               ),
@@ -142,9 +155,7 @@ class ScanQrScreen extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: Colors.white,
                     border: Border.all(
-                      color: AppColors.primary.withOpacity(
-                        0.16,
-                      ),
+                      color: AppColors.primary.withOpacity(0.16),
                       width: 2.3.w,
                     ),
                   ),

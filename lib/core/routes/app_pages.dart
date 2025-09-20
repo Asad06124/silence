@@ -6,6 +6,8 @@ import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart'
 import 'package:silence/presentation/camera/view/camera_screen.dart';
 import 'package:silence/presentation/camera/view/gallery_screen.dart';
 import 'package:silence/presentation/camera/view/review_and_share_screen.dart';
+import 'package:silence/presentation/camera/view/review_video_and_share_screen.dart';
+import 'package:silence/presentation/camera/view/video_gallery_screen.dart';
 import 'package:silence/presentation/contacts/view/contacts_screen.dart';
 import 'package:silence/presentation/contacts/view/search_contact.dart';
 import 'package:silence/presentation/helpandsupport/view/help_support_screen.dart';
@@ -174,6 +176,19 @@ GetPage(
       page: () =>  ReviewAndShareScreen(),
       
     ),
+GetPage(
+      name: AppRoutes.videogallery,//ReviewVideoAndShareScreen
+      page: () => VideoGalleryScreen(),
+      
+    ),
+
+    GetPage(
+      name: AppRoutes.reviewvideo,//
+      page: () => ReviewVideoAndShareScreen(),
+      
+    ),
+
+
 
 
 

@@ -76,7 +76,7 @@ class MyApp extends StatelessWidget {
                   themeMode: ThemeMode.light, // Can switch dynamically later
 
                   // ✅ Routing setup
-                  initialRoute: AppRoutes.navigationbar, // Start from splash screen
+                  initialRoute: AppRoutes.splash, // Start from splash screen
                   getPages: AppPages.routes,
                 );
               },

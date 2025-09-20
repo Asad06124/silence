@@ -81,7 +81,7 @@ class ReviewAndShareScreen extends StatelessWidget {
           // Bottom Icons Row with increased spacing
           Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: 40.w, // Increased horizontal padding
+              horizontal: 60.w, // Increased horizontal padding
               vertical: 30.h, // Increased vertical padding
             ),
             child: Row(
