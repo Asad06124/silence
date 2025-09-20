@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -9,126 +10,134 @@ class HelpAndSupportScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'Help & Support',
-          style: TextStyle(
-            fontFamily: 'DM Sans',
-            fontWeight: FontWeight.w700,
-            fontSize: 19.sp,
-            height: 1.0,
-            color: Colors.black,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor:
+            Colors.transparent, // Transparent → blends with white bg
+        statusBarIconBrightness: Brightness.dark, // Dark icons for white bg
+        statusBarBrightness: Brightness.light, // iOS
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 25.w,
-          ), // Added horizontal padding
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(height: 20.h),
-              _buildTextField(hintText: "Your Name"),
-              SizedBox(height: 16.h),
-              _buildTextField(hintText: "Your Contact Number"),
-              SizedBox(height: 16.h),
-              _buildTextField(hintText: "Your Email"),
-              SizedBox(height: 16.h),
-              _buildFeedbackTextField(
-                hintText: "Your feedback is important to us...",
-              ),
-              SizedBox(height: 32.h),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.r),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          systemOverlayStyle: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark, // Android → black icons
+            statusBarBrightness: Brightness.light, // iOS → dark text
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.black),
+            onPressed: () => Get.back(),
+          ),
+          title: Text(
+            'Help & Support',
+            style: TextStyle(
+              fontFamily: 'DM Sans',
+              fontWeight: FontWeight.w700,
+              fontSize: 19.sp,
+              height: 1.0,
+              color: Colors.black,
+            ),
+          ),
+          centerTitle: true,
+          backgroundColor: Colors.white,
+          elevation: 0,
+        ),
+
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 25.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 20.h),
+                _buildTextField(hintText: "Your Name"),
+                SizedBox(height: 16.h),
+                _buildTextField(hintText: "Your Contact Number"),
+                SizedBox(height: 16.h),
+                _buildTextField(hintText: "Your Email"),
+                SizedBox(height: 16.h),
+                _buildFeedbackTextField(
+                  hintText: "Your feedback is important to us...",
+                ),
+                SizedBox(height: 32.h),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
                     ),
-                    padding: EdgeInsets.symmetric(vertical: 16.h),
-                  ),
-                  child: Text(
-                    'Send',
-                    style: TextStyle(
-                      fontFamily: 'DM Sans',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16.sp,
-                      color: Colors.white,
+                    child: Text(
+                      'Send',
+                      style: TextStyle(
+                        fontFamily: 'DM Sans',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16.sp,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(height: 32.h),
-              const Divider(thickness: 0.5, color: Color(0x14000000)),
-              SizedBox(height: 16.h),
-              Text(
-                'We Are Available On',
-                style: TextStyle(
-                  fontFamily: 'DM Sans',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16.sp,
-                  height: 1.0,
-                  color: const Color(0xFF374151),
+                SizedBox(height: 32.h),
+                const Divider(thickness: 0.5, color: Color(0x14000000)),
+                SizedBox(height: 16.h),
+                Text(
+                  'We Are Available On',
+                  style: TextStyle(
+                    fontFamily: 'DM Sans',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16.sp,
+                    height: 1.0,
+                    color: const Color(0xFF374151),
+                  ),
                 ),
-              ),
-              SizedBox(height: 16.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  SvgPicture.asset(
-                    'assets/icons/web_icon.svg',
-                    width: 22.w,
-                    height: 22.h,
-                  ),
-                  SizedBox(width: 16.w), // Added space
-                  Text(
-                    'silence.com',
-                    style: TextStyle(
-                      fontFamily: 'DM Sans',
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14.sp,
-                      //color: AppColors.primary,
-                      //decoration: TextDecoration.underline,
+                SizedBox(height: 16.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/web_icon.svg',
+                      width: 22.w,
+                      height: 22.h,
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 18.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  SvgPicture.asset(
-                    'assets/icons/email_icon.svg',
-                    width: 20.w,
-                    height: 20.h,
-                  ),
-                  SizedBox(width: 12.w), // Added space
-                  Text(
-                    'silence@gmail.com',
-                    style: TextStyle(
-                      fontFamily: 'DM Sans',
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14.sp,
-                      //color: AppColors.primary,
-                      //decoration: TextDecoration.underline,
+                    SizedBox(width: 16.w),
+                    Text(
+                      'silence.com',
+                      style: TextStyle(
+                        fontFamily: 'DM Sans',
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14.sp,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                SizedBox(height: 18.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/email_icon.svg',
+                      width: 20.w,
+                      height: 20.h,
+                    ),
+                    SizedBox(width: 12.w),
+                    Text(
+                      'silence@gmail.com',
+                      style: TextStyle(
+                        fontFamily: 'DM Sans',
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

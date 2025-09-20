@@ -6,7 +6,7 @@ import 'app_text_styles.dart';
 class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
-      useMaterial3: true, // ✅ Enables Material 3
+      useMaterial3: true,
       brightness: Brightness.light,
       primaryColor: AppColors.primary,
       scaffoldBackgroundColor: Colors.white,
@@ -20,14 +20,15 @@ class AppTheme {
           color: AppColors.secondary,
         ),
         iconTheme: const IconThemeData(color: AppColors.secondary),
-        systemOverlayStyle: const SystemUiOverlayStyle( // ✅ ensures white status bar icons
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light, // Android → white
-          statusBarBrightness: Brightness.dark, // iOS → white
+
+        // ✅ Force white status bar icons
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent, // transparent background
+          statusBarIconBrightness: Brightness.light, // Android → white icons
+          statusBarBrightness: Brightness.dark, // iOS → white icons
         ),
       ),
 
-      // ✅ Material 3 TextTheme
       textTheme: TextTheme(
         displayLarge: AppTextStyles.heading,
         bodyLarge: AppTextStyles.body,
@@ -37,7 +38,6 @@ class AppTheme {
         labelLarge: AppTextStyles.button,
       ),
 
-      // ElevatedButton
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
@@ -49,13 +49,11 @@ class AppTheme {
         ),
       ),
 
-      // FAB
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.secondary,
       ),
 
-      // Input fields
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.secondary,
@@ -84,8 +82,10 @@ class AppTheme {
         titleTextStyle: AppTextStyles.heading.copyWith(
           color: AppColors.secondary,
         ),
-        iconTheme: const IconThemeData(color: AppColors.secondary),
-        systemOverlayStyle: const SystemUiOverlayStyle( // ✅ dark mode also safe
+       // iconTheme: const IconThemeData(color: AppColors.secondary),
+
+        // ✅ Keep white icons for dark mode too
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light, // Android → white
           statusBarBrightness: Brightness.dark, // iOS → white

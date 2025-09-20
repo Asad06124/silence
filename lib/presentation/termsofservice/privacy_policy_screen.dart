@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:silence/core/theme/app_colors.dart';
 
@@ -34,12 +35,18 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
           ),
         ),
         centerTitle: true,
+
+        /// 🔥 Force dark icons on white status bar
+        systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
+          statusBarColor: Colors.white, // same as AppBar bg
+          statusBarIconBrightness: Brightness.dark, // dark icons for Android
+          statusBarBrightness: Brightness.light, // dark icons for iOS
+        ),
       ),
       body: SafeArea(
         child: NotificationListener<ScrollNotification>(
           onNotification: (scroll) {
             setState(() {
-              // scroll.metrics.pixels = how much user scrolled
               lineOffset = scroll.metrics.pixels;
             });
             return true;
@@ -57,6 +64,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       "We are committed to protecting your privacy. this privacy policy explains how we collect, use, disclose, safeguard your information when you visit our website use our services, or engage with us in other ways. please read this policy carefully",
                     ),
                     SizedBox(height: 20.h),
+
                     _buildHeading("How We Use Your Information?"),
                     _buildText(
                       "We Use Your Personal Information For The Following Purposes:\n"
@@ -65,11 +73,13 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       "3. To Communicate With You, Including Sending Service–Related Updates, Marketing Communications (If You Have Consented), And Customer Support.",
                     ),
                     SizedBox(height: 20.h),
+
                     _buildHeading("Security"),
                     _buildText(
                       "We Implement Reasonable Measures To Protect Your Personal Information. However, No Method Of Transmission Over The Internet Is Completely Secure, And We Cannot Guarantee The Security Of Your Information.",
                     ),
                     SizedBox(height: 20.h),
+
                     _buildHeading("Information We Collect"),
                     _buildText(
                       "We Collect The Following Types Of Information:\n"
@@ -77,7 +87,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       "2. Usage Data: We Collect Data On How You Access And Use Our Website, Including Your IP Address, Browser Type, Device Type, And Activity On Our Site.\n"
                       "3. Cookies And Tracking Technologies: We Use Cookies And Similar Technologies To Enhance Your Experience, Analyze Usage, And Improve Our Services.",
                     ),
-                    SizedBox(height: 600.h), // just extra space to scroll
+                    SizedBox(height: 600.h), // extra space for scroll
                   ],
                 ),
               ),

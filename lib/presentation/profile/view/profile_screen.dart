@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // ✅ Needed for AnnotatedRegion
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -23,145 +24,152 @@ class ProfileScreen extends StatelessWidget {
     final avatarSize = 121.5.w;
     final avatarTopOverlap = headerHeight - (avatarSize / 2);
 
-    return Scaffold(
-      backgroundColor: AppColors.secondary,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // 🔵 Header covers status bar
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: double.infinity,
-                  height: headerHeight + MediaQuery.of(context).padding.top,
-                  color: AppColors.primary,
-                ),
-                Positioned(
-                  top: avatarTopOverlap + MediaQuery.of(context).padding.top,
-                  left: (w - avatarSize) / 2,
-                  child: Container(
-                    width: avatarSize,
-                    height: avatarSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 6.w),
-                      image: const DecorationImage(
-                        fit: BoxFit.cover,
-                        image: AssetImage('assets/images/user_profile.png'),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent, // ✅ Transparent
+        statusBarIconBrightness: Brightness.light, // ✅ White icons (Android)
+        statusBarBrightness: Brightness.dark,      // ✅ White icons (iOS)
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.secondary,
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              // 🔵 Header covers status bar
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    height: headerHeight + MediaQuery.of(context).padding.top,
+                    color: AppColors.primary,
+                  ),
+                  Positioned(
+                    top: avatarTopOverlap + MediaQuery.of(context).padding.top,
+                    left: (w - avatarSize) / 2,
+                    child: Container(
+                      width: avatarSize,
+                      height: avatarSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 6.w),
+                        image: const DecorationImage(
+                          fit: BoxFit.cover,
+                          image: AssetImage('assets/images/user_profile.png'),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            SizedBox(height: avatarSize / 2 + 12.h),
-
-            // 🟢 Name + Email
-            Text(
-              'Alex Johnson',
-              style: TextStyle(
-                fontFamily: 'DM Sans',
-                fontWeight: FontWeight.w700,
-                fontSize: 20.sp,
-                color: const Color(0xFF0F172A),
+                ],
               ),
-            ),
-            SizedBox(height: 4.h),
-            Text(
-              'alex.johnson@example.com',
-              style: TextStyle(
-                fontFamily: 'DM Sans',
-                fontWeight: FontWeight.w400,
-                fontSize: 14.sp,
-                color: const Color(0xFF6B7280),
-              ),
-            ),
-            SizedBox(height: 20.h),
+              SizedBox(height: avatarSize / 2 + 12.h),
 
-            // 🟡 First container: Edit Profile
-            _buildSection(
-              children: [
-                _buildRow(
-                  context,
-                  iconPath: svgEdit,
-                  title: 'Edit profile info',
-                  onTap: () => Navigator.pushNamed(context, '/editprofile'),
+              // 🟢 Name + Email
+              Text(
+                'Alex Johnson',
+                style: TextStyle(
+                  fontFamily: 'DM Sans',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20.sp,
+                  color: const Color(0xFF0F172A),
                 ),
-              ],
-            ),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                'alex.johnson@example.com',
+                style: TextStyle(
+                  fontFamily: 'DM Sans',
+                  fontWeight: FontWeight.w400,
+                  fontSize: 14.sp,
+                  color: const Color(0xFF6B7280),
+                ),
+              ),
+              SizedBox(height: 20.h),
 
-            SizedBox(height: 16.h),
+              // 🟡 First container: Edit Profile
+              _buildSection(
+                children: [
+                  _buildRow(
+                    context,
+                    iconPath: svgEdit,
+                    title: 'Edit profile info',
+                    onTap: () => Navigator.pushNamed(context, '/editprofile'),
+                  ),
+                ],
+              ),
 
-            // 🟠 Second container: Language, Terms, Privacy
-            _buildSection(
-              children: [
-                _buildRow(
-                  context,
-                  iconPath: svgLanguage,
-                  title: 'Language',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        onPressed: () =>
-                            Navigator.pushNamed(context, '/language'),
-                        child: Text(
-                          "English",
-                          style: TextStyle(
-                            fontFamily: 'DM Sans',
-                            fontWeight: FontWeight.w500,
-                            fontSize: 16.sp,
-                            color: AppColors.primary,
+              SizedBox(height: 16.h),
+
+              // 🟠 Second container: Language, Terms, Privacy
+              _buildSection(
+                children: [
+                  _buildRow(
+                    context,
+                    iconPath: svgLanguage,
+                    title: 'Language',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/language'),
+                          child: Text(
+                            "English",
+                            style: TextStyle(
+                              fontFamily: 'DM Sans',
+                              fontWeight: FontWeight.w500,
+                              fontSize: 16.sp,
+                              color: AppColors.primary,
+                            ),
                           ),
                         ),
-                      ),
-                      SizedBox(width: 4.w),
-                      Icon(Icons.chevron_right, color: const Color(0xFF9CA3AF)),
-                    ],
+                        SizedBox(width: 4.w),
+                        Icon(Icons.chevron_right, color: const Color(0xFF9CA3AF)),
+                      ],
+                    ),
                   ),
-                ),
-                _buildDivider(),
-                _buildRow(
-                  context,
-                  iconPath: svgTerms,
-                  title: 'Terms & Conditions',
-                  onTap: () => Navigator.pushNamed(context, '/termsofservice'),
-                ),
-                _buildDivider(),
-                _buildRow(
-                  context,
-                  iconPath: svgPrivacy,
-                  title: 'Privacy Policy',
-                  onTap: () => Navigator.pushNamed(context, '/privacypolicy'),
-                ),
-              ],
-            ),
+                  _buildDivider(),
+                  _buildRow(
+                    context,
+                    iconPath: svgTerms,
+                    title: 'Terms & Conditions',
+                    onTap: () => Navigator.pushNamed(context, '/termsofservice'),
+                  ),
+                  _buildDivider(),
+                  _buildRow(
+                    context,
+                    iconPath: svgPrivacy,
+                    title: 'Privacy Policy',
+                    onTap: () => Navigator.pushNamed(context, '/privacypolicy'),
+                  ),
+                ],
+              ),
 
-            SizedBox(height: 16.h),
+              SizedBox(height: 16.h),
 
-            // 🔴 Third container: Delete + Logout
-            _buildSection(
-              children: [
-                _buildRow(
-                  context,
-                  iconPath: svgDelete,
-                  title: 'Delete Account',
-                  titleColor: Colors.red,
-                  onTap: () => _confirmDelete(context),
-                ),
-                _buildDivider(),
-                _buildRow(
-                  context,
-                  iconPath: svgLogout,
-                  title: 'Logout Account',
-                  titleColor: AppColors.primary,
-                  onTap: () => _confirmLogout(context),
-                ),
-              ],
-            ),
-            SizedBox(height: 40.h),
-          ],
+              // 🔴 Third container: Delete + Logout
+              _buildSection(
+                children: [
+                  _buildRow(
+                    context,
+                    iconPath: svgDelete,
+                    title: 'Delete Account',
+                    titleColor: Colors.red,
+                    onTap: () => _confirmDelete(context),
+                  ),
+                  _buildDivider(),
+                  _buildRow(
+                    context,
+                    iconPath: svgLogout,
+                    title: 'Logout Account',
+                    titleColor: AppColors.primary,
+                    onTap: () => _confirmLogout(context),
+                  ),
+                ],
+              ),
+              SizedBox(height: 40.h),
+            ],
+          ),
         ),
       ),
     );

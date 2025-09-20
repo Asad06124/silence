@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -22,6 +23,15 @@ class _LanguageScreenState extends State<LanguageScreen> {
       backgroundColor: AppColors.secondary,
       appBar: AppBar(
         backgroundColor: AppColors.secondary,
+        elevation: 0,
+
+        // ✅ Fix status bar icons
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark, // Android → black icons
+          statusBarBrightness: Brightness.light,   // iOS → dark text
+        ),
+
         leading: IconButton(
           icon: SvgPicture.asset(
             'assets/icons/arrow.svg',
@@ -40,10 +50,10 @@ class _LanguageScreenState extends State<LanguageScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'DM Sans',
-                fontWeight: FontWeight.w700, // Bold
+                fontWeight: FontWeight.w700,
                 fontStyle: FontStyle.normal,
                 fontSize: 16.sp,
-                height: 1.2, // 120%
+                height: 1.2,
                 letterSpacing: 0,
                 color: AppColors.primary,
               ),
@@ -51,8 +61,6 @@ class _LanguageScreenState extends State<LanguageScreen> {
           ),
           SizedBox(width: 20.w),
         ],
-
-        elevation: 0,
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -132,7 +140,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
             SubHeadingDm16(
               language,
               align: TextAlign.center,
-              color: const Color(0xFF666666), // 👈 applied here
+              color: const Color(0xFF666666),
             ),
           ],
         ),

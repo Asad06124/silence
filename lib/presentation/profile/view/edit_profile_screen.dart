@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -12,6 +13,11 @@ class EditProfileScreen extends StatelessWidget {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark, // Android → black icons
+          statusBarBrightness: Brightness.light,   // iOS → dark text
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
@@ -40,12 +46,10 @@ class EditProfileScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 50.r,
-                   // backgroundColor: const Color(0xFF9C6ADE),
                     child: SvgPicture.asset(
                       "assets/icons/profile_avatar.svg",
                       width: 95.w,
                       height: 95.h,
-                      //color: Colors.white,
                     ),
                   ),
                   Positioned(
@@ -77,9 +81,9 @@ class EditProfileScreen extends StatelessWidget {
                   "Enter Name",
                   style: TextStyle(
                     fontFamily: "DM Sans",
-                    fontWeight: FontWeight.w500, // Medium
+                    fontWeight: FontWeight.w500,
                     fontSize: 15.sp,
-                    height: 1.0, // line-height 100%
+                    height: 1.0,
                     color: Colors.black,
                   ),
                 ),

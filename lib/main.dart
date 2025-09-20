@@ -15,11 +15,12 @@ void main() async {
     DeviceOrientation.portraitDown,
     
   ]);
-   // ✅ Set status bar style (white icons on dark/primary background)
+  
+  // ✅ Lock status bar icons to white from app start
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent, // make it blend with AppBar
-    statusBarIconBrightness: Brightness.light, // white icons for Android
-    statusBarBrightness: Brightness.dark, // white icons for iOS
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light, // Android → white
+    statusBarBrightness: Brightness.dark, // iOS → white
   ));
 
   runApp(const MyApp());
