@@ -51,7 +51,7 @@ class OnboardingScreen3 extends StatelessWidget {
                 ),
               ),
 
-              SizedBox(height: 40.h),
+              SizedBox(height: 100.h),
 
               /// Bottom Row with dots + button
               Padding(

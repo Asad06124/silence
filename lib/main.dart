@@ -63,11 +63,12 @@ class MyApp extends StatelessWidget {
 
                   // ✅ Theme setup
                   theme: AppTheme.lightTheme,
+
                   darkTheme: AppTheme.darkTheme,
                   themeMode: ThemeMode.light, // Can switch dynamically later
 
                   // ✅ Routing setup
-                  initialRoute: AppRoutes.onboarding1, // Start from splash screen
+                  initialRoute: AppRoutes.navigationbar, // Start from splash screen
                   getPages: AppPages.routes,
                 );
               },

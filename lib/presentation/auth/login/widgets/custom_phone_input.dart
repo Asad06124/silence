@@ -25,14 +25,14 @@ class CustomPhoneInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 50.h,
+      height: 70.h, // Increased height from 50.h to 70.h
       child: TextField(
         controller: controller,
         keyboardType: TextInputType.phone,
         cursorColor: AppColors.secondary,
         style: style,
         decoration: InputDecoration(
-          contentPadding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
+          contentPadding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 12.w), // Increased vertical padding
           prefixIcon: GestureDetector(
             onTap: onCountryTap,
             child: Row(
@@ -41,8 +41,8 @@ class CustomPhoneInput extends StatelessWidget {
                 SizedBox(width: 20.w),
                 SvgPicture.asset(
                   flagAsset,
-                  width: 20.w,
-                  height: 20.h,
+                  width: 24.w,
+                  height: 24.h,
                 ),
                 SizedBox(width: 8.w),
                 Text(

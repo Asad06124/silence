@@ -104,7 +104,7 @@ class _InboxScreenState extends State<InboxScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    /// Drawer button (custom, bigger size)
+                    /// Drawer button
                     Builder(
                       builder: (innerCtx) {
                         return GestureDetector(
@@ -118,7 +118,7 @@ class _InboxScreenState extends State<InboxScreen> {
                       },
                     ),
 
-                    /// Add Contact button (bigger size)
+                    /// Add Contact button 
                     GestureDetector(
                       onTap: () {
                         Get.toNamed('/contactscreen');

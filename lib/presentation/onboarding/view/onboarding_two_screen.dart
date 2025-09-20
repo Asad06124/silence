@@ -80,16 +80,21 @@ class OnboardingScreen2 extends StatelessWidget {
                     ),
 
                     /// Circular PNG Button
-                    IconButton(
-                      onPressed: () => Get.toNamed('/onboarding3'),
-                      padding: EdgeInsets.zero,
-                      icon: Image.asset(
-                        'assets/images/button.png', // same button as screen1
-                        width: 80.w,
-                        height: 80.h,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+                 IconButton(
+  onPressed: () => Get.toNamed('/onboarding3'),
+  padding: EdgeInsets.zero,
+  icon: CircleAvatar(
+    radius: 28.r, // Half of 56w/56h to create a 56x56 circle
+    backgroundColor: Colors.white,
+    child: Center(
+      child: Icon(
+        Icons.chevron_right, // Use >-like icon
+        size: 40.sp, // Adjust size to fit within the circle
+        color: AppColors.primary, // Use primary color
+      ),
+    ),
+  ),
+),
                   ],
                 ),
               ),

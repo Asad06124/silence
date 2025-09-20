@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -73,16 +74,21 @@ class OnboardingScreen1 extends StatelessWidget {
                         ),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Get.toNamed('/onboarding2'),
-                      padding: EdgeInsets.zero,
-                      icon: Image.asset(
-                        'assets/images/button.png', // <-- use your PNG path
-                        width: 80.w,
-                        height: 80.h,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+  IconButton(
+  onPressed: () => Get.toNamed('/onboarding2'),
+  padding: EdgeInsets.zero,
+  icon: CircleAvatar(
+    radius: 28.r, // Half of 56w/56h to create a 56x56 circle
+    backgroundColor: Colors.white,
+    child: Center(
+      child: Icon(
+        Icons.chevron_right, // Use >-like icon
+        size: 40.sp, // Adjust size to fit within the circle
+        color: AppColors.primary, // Use primary color
+      ),
+    ),
+  ),
+),
                   ],
                 ),
               ),

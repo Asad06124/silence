@@ -40,8 +40,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 Center(
                   child: Image.asset(
                     'assets/images/logo_silence.png',
-                    width: 200.w,
-                    height: 150.h,
+                    width: 144.w,
+                    height: 144.h,
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -94,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                SizedBox(height: 50.h),
+                SizedBox(height: 40.h),
 
                 /// Send Code Button (CustomButton)
                 Padding(
