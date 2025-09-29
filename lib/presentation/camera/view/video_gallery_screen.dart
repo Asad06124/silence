@@ -21,7 +21,7 @@ class VideoGalleryScreen extends StatelessWidget {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 9.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

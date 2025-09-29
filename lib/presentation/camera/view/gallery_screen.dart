@@ -20,7 +20,7 @@ class GalleryScreen extends StatelessWidget {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
