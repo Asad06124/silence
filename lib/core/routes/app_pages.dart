@@ -1,5 +1,6 @@
 // lib/core/routes/app_pages.dart
 import 'package:get/get.dart';
+import 'package:silence/core/bindings/app_binding.dart'; // Update to use AppBinding
 import 'package:silence/presentation/auth/create%20account/view/create_account_screen.dart';
 import 'package:silence/presentation/auth/login/view/login_screen.dart';
 import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
@@ -59,145 +60,96 @@ class AppPages {
       page: () => const OnboardingScreen3(),
       // binding: OnboardingBinding(), // Commented out for now
     ),
-    
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginScreen(),
-      // binding: AuthBinding(),
+      binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.otp,
       page: () => const OtpVerificationScreen(),
-      // binding: AuthBinding(),
+      binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.createAccount,
       page: () => const CreateAccountScreen(),
-      // binding: AuthBinding(),
-    ),//
+      binding: AppBinding(), // Use AppBinding
+    ),
     GetPage(
       name: AppRoutes.inboxscreen,
       page: () => const InboxScreen(),
-      
     ),
-
-     GetPage(
+    GetPage(
       name: AppRoutes.navigationbar,
-      page: () =>  BottomNavBarScreen(),
-      
+      page: () => BottomNavBarScreen(),
     ),
-     GetPage(
-      name: AppRoutes.contactscreen,//
-      page: () =>  ContactsScreen(),
-      
-    ),
-
     GetPage(
-      name: AppRoutes.invitecontactscreen,//ScanQrScreen
-      page: () =>  SearchContactScreen(),
-      
+      name: AppRoutes.contactscreen,
+      page: () => ContactsScreen(),
     ),
-
-     GetPage(
-      name: AppRoutes.scanqr,//
-      page: () =>  ScanQrScreen(),
-      
-    ),
-
     GetPage(
-      name: AppRoutes.chatscreen,//
-      page: () =>  ChatScreen(),
-      
+      name: AppRoutes.invitecontactscreen,
+      page: () => SearchContactScreen(),
     ),
-   GetPage(
-      name: AppRoutes.archivechat,//
-      page: () =>  ArchiveScreen(),
-      
+    GetPage(
+      name: AppRoutes.scanqr,
+      page: () => ScanQrScreen(),
     ),
-
-  GetPage(
-      name: AppRoutes.statusscreen,//CameraScreen
-      page: () =>  StatusScreen(),
-      
+    GetPage(
+      name: AppRoutes.chatscreen,
+      page: () => ChatScreen(),
     ),
-
-
-  GetPage(
-      name: AppRoutes.searchchat,//ProfileScreen
-      page: () =>  SearchChatScreen(),
-      
+    GetPage(
+      name: AppRoutes.archivechat,
+      page: () => ArchiveScreen(),
     ),
-
-  GetPage(
-      name: AppRoutes.camerascreen,//EditProfileScreen
-      page: () =>  CameraScreen(),
-      
+    GetPage(
+      name: AppRoutes.statusscreen,
+      page: () => StatusScreen(),
     ),
-
-
-  GetPage(
+    GetPage(
+      name: AppRoutes.searchchat,
+      page: () => SearchChatScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.camerascreen,
+      page: () => CameraScreen(),
+    ),
+    GetPage(
       name: AppRoutes.galleryscreen,
-      page: () =>  GalleryScreen(),
-      
+      page: () => GalleryScreen(),
     ),
-
-
-  GetPage(
-      name: AppRoutes.profilescreen,
-      page: () =>  ProfileScreen(),
-      
-    ),
-
-
-  GetPage(
-      name: AppRoutes.editprofile,//
-      page: () =>  EditProfileScreen(),
-      
-    ),
-
-  GetPage(
-      name: AppRoutes.termsofservice,//
-      page: () =>  TermsOfServiceScreen(),
-      
-    ),
-
-GetPage(
-      name: AppRoutes.privacypolicy,//
-      page: () =>  PrivacyPolicyScreen(),
-      
-    ),
-GetPage(
-      name: AppRoutes.helpandsupport,//
-      page: () =>  HelpAndSupportScreen(),
-      
-    ),
-GetPage(
-      name: AppRoutes.reviewandshare,//
-      page: () =>  ReviewAndShareScreen(),
-      
-    ),
-GetPage(
-      name: AppRoutes.videogallery,//ReviewVideoAndShareScreen
-      page: () => VideoGalleryScreen(),
-      
-    ),
-
     GetPage(
-      name: AppRoutes.reviewvideo,//
-      page: () => ReviewVideoAndShareScreen(),
-      
+      name: AppRoutes.profilescreen,
+      page: () => ProfileScreen(),
     ),
-
-
-
-
-
-
-
-
-
-
-
-
+    GetPage(
+      name: AppRoutes.editprofile,
+      page: () => EditProfileScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.termsofservice,
+      page: () => TermsOfServiceScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.privacypolicy,
+      page: () => PrivacyPolicyScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.helpandsupport,
+      page: () => HelpAndSupportScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.reviewandshare,
+      page: () => ReviewAndShareScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.videogallery,
+      page: () => VideoGalleryScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.reviewvideo,
+      page: () => ReviewVideoAndShareScreen(),
+    ),
   ];
 }

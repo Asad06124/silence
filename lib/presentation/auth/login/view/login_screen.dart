@@ -1,3 +1,4 @@
+// lib/presentation/auth/login/view/login_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -5,27 +6,18 @@ import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_text_styles.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
 import 'package:silence/presentation/auth/login/widgets/custom_phone_input.dart';
 import 'package:silence/presentation/widgets/custom_button.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _phoneController = TextEditingController();
-
-  @override
-  void dispose() {
-    _phoneController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final AuthController authController = Get.find<AuthController>();
+    final TextEditingController phoneController = TextEditingController();
+
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: LayoutBuilder(
@@ -84,12 +76,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40.w),
                   child: CustomPhoneInput(
-                    controller: _phoneController,
+                    controller: phoneController,
                     countryCode: '+1',
                     flagAsset: 'assets/icons/us_flag.svg',
+                    downArrowAsset: 'assets/icons/arrow_drop_down.svg',
                     style: const TextStyle(color: Colors.black),
                     onCountryTap: () {
                       // TODO: Open country picker
+                    },
+                    onChanged: (value) {
+                      authController.setPhoneNumber('+1$value');
                     },
                   ),
                 ),
@@ -99,10 +95,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 /// Send Code Button (CustomButton)
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40.w),
-                  child: CustomButton(
-                    text: "Send Code",
-                    onPressed: () => Get.toNamed('/otp'),
-                  ),
+                  child: Obx(() => CustomButton(
+                        text: authController.isLoading.value ? 'Sending...' : "Send Code",
+                        onPressed: () {
+                          if (!authController.isLoading.value) {
+                            authController.sendOtp();
+                          }
+                        },
+                      )),
                 ),
 
                 SizedBox(height: 50.h),

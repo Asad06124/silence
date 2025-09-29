@@ -1,0 +1,65 @@
+{
+  "project_info": {
+    "project_number": "980732855121",
+    "firebase_url": "https://silence-23762-default-rtdb.firebaseio.com",
+    "project_id": "silence-23762",
+    "storage_bucket": "silence-23762.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980732855121:android:01024683c499b0bc76c970",
+        "android_client_info": {
+          "package_name": "com.example.silence"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQfFnVPWJ5YwVkvKmUjTaGr0kxwPZNzRU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "980732855121-2bbdtp4obi9nieu0cdha3btpt0qs2r1j.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.jeuxDevelopers.SilenceApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980732855121:android:5e736ff9c8c8bacd76c970",
+        "android_client_info": {
+          "package_name": "com.jeuxdeveloper.silence"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQfFnVPWJ5YwVkvKmUjTaGr0kxwPZNzRU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "980732855121-2bbdtp4obi9nieu0cdha3btpt0qs2r1j.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.jeuxDevelopers.SilenceApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

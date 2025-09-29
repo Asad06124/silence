@@ -1,22 +1,29 @@
+// lib/main.dart
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // ✅ Required for orientation control
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'core/theme/theme.dart'; // Custom theme file
-import 'core/routes/app_pages.dart'; // Route management
-import 'core/routes/app_routes.dart'; // Route names
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'core/theme/theme.dart';
+import 'core/routes/app_pages.dart';
+import 'core/routes/app_routes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ✅ Lock orientation to portrait only
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Lock orientation to portrait only
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
-    
   ]);
-  
-  // ✅ Lock status bar icons to white from app start
+
+  // Lock status bar icons to white from app start
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light, // Android → white
@@ -43,7 +50,7 @@ class MyApp extends StatelessWidget {
             final bool isTablet = screenWidth >= 600 && screenWidth < 1100;
             final bool isDesktop = screenWidth >= 1100;
 
-            // ✅ Pick design size dynamically based on device
+            // Pick design size dynamically based on device
             late Size designSize;
             if (isDesktop) {
               designSize = isLandscape
@@ -63,20 +70,15 @@ class MyApp extends StatelessWidget {
               designSize: designSize,
               minTextAdapt: true,
               splitScreenMode: true,
-              useInheritedMediaQuery: true, // ✅ important for responsiveness
+              useInheritedMediaQuery: true,
               builder: (context, child) {
                 return GetMaterialApp(
-                  title: "Silence", // Your app name
+                  title: "Silence",
                   debugShowCheckedModeBanner: false,
-
-                  // ✅ Theme setup
                   theme: AppTheme.lightTheme,
-
                   darkTheme: AppTheme.darkTheme,
-                  themeMode: ThemeMode.light, // Can switch dynamically later
-
-                  // ✅ Routing setup
-                  initialRoute: AppRoutes.splash, // Start from splash screen
+                  themeMode: ThemeMode.light,
+                  initialRoute: AppRoutes.login,
                   getPages: AppPages.routes,
                 );
               },

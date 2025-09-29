@@ -1,3 +1,5 @@
+// lib/presentation/auth/login/widgets/custom_phone_input.dart
+import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -11,6 +13,8 @@ class CustomPhoneInput extends StatelessWidget {
   final String downArrowAsset;
   final VoidCallback? onCountryTap;
   final TextStyle? style;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<Country>? onCountrySelected; // Add callback for country selection
 
   const CustomPhoneInput({
     super.key,
@@ -20,21 +24,46 @@ class CustomPhoneInput extends StatelessWidget {
     this.downArrowAsset = 'assets/icons/arrow_drop_down.svg',
     this.onCountryTap,
     this.style,
+    this.onChanged,
+    this.onCountrySelected,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 70.h, // Increased height from 50.h to 70.h
+      height: 70.h,
       child: TextField(
         controller: controller,
         keyboardType: TextInputType.phone,
         cursorColor: AppColors.secondary,
         style: style,
+        onChanged: onChanged,
         decoration: InputDecoration(
-          contentPadding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 12.w), // Increased vertical padding
+          contentPadding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 12.w),
           prefixIcon: GestureDetector(
-            onTap: onCountryTap,
+            onTap: onCountryTap ??
+                () {
+                  showCountryPicker(
+                    context: context,
+                    showPhoneCode: true,
+                    onSelect: (Country country) {
+                      if (onCountrySelected != null) {
+                        onCountrySelected!(country);
+                      }
+                    },
+                    countryListTheme: CountryListThemeData(
+                      borderRadius: BorderRadius.circular(10.r),
+                      inputDecoration: InputDecoration(
+                        labelText: 'Search',
+                        hintText: 'Start typing to search',
+                        prefixIcon: const Icon(Icons.search),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                      ),
+                    ),
+                  );
+                },
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
