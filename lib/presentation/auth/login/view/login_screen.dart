@@ -1,4 +1,5 @@
 // lib/presentation/auth/login/view/login_screen.dart
+import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -75,19 +76,22 @@ class LoginScreen extends StatelessWidget {
                 /// Phone Input
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40.w),
-                  child: CustomPhoneInput(
-                    controller: phoneController,
-                    countryCode: '+1',
-                    flagAsset: 'assets/icons/us_flag.svg',
-                    downArrowAsset: 'assets/icons/arrow_drop_down.svg',
-                    style: const TextStyle(color: Colors.black),
-                    onCountryTap: () {
-                      // TODO: Open country picker
-                    },
-                    onChanged: (value) {
-                      authController.setPhoneNumber('+1$value');
-                    },
-                  ),
+                  child: Obx(() => CustomPhoneInput(
+                        controller: phoneController,
+                        countryCode: authController.selectedCountryCode.value,
+                        flagAsset: authController.selectedCountryFlag.value,
+                        downArrowAsset: 'assets/icons/arrow_drop_down.svg',
+                        style: const TextStyle(color: Colors.black),
+                        onCountrySelected: (Country country) {
+                          authController.setCountry(
+                            country.phoneCode,
+                            'assets/icons/${country.countryCode.toLowerCase()}_flag.svg',
+                          );
+                        },
+                        onChanged: (value) {
+                          authController.setPhoneNumber('+' + authController.selectedCountryCode.value + value);
+                        },
+                      )),
                 ),
 
                 SizedBox(height: 40.h),

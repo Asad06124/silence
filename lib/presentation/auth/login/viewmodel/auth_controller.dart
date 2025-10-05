@@ -1,7 +1,7 @@
-// lib/presentation/auth/viewmodel/auth_controller.dart (unchanged)
+// lib/presentation/auth/viewmodel/auth_controller.dart
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/services/auth_service.dart';
-
 
 class AuthController extends GetxController {
   final AuthService authService = Get.put(AuthService(), permanent: true);
@@ -9,6 +9,13 @@ class AuthController extends GetxController {
   final RxString phoneNumber = ''.obs;
   final RxList<String> otpDigits = List.generate(6, (_) => '').obs;
   final RxBool isLoading = false.obs;
+  final RxString selectedCountryCode = '1'.obs; // Default to +1
+  final RxString selectedCountryFlag = 'assets/icons/us_flag.svg'.obs; // Default flag
+
+  void setCountry(String countryCode, String flagAsset) {
+    selectedCountryCode.value = countryCode;
+    selectedCountryFlag.value = flagAsset;
+  }
 
   void setPhoneNumber(String number) {
     phoneNumber.value = number;
@@ -54,4 +61,9 @@ class AuthController extends GetxController {
       otpDigits[i] = '';
     }
   }
+  // lib/presentation/auth/viewmodel/auth_controller.dart
+Future<void> logout() async {
+  await FirebaseAuth.instance.signOut();
+  Get.offAllNamed('/login'); // Navigate to login screen
+}
 }

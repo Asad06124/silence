@@ -1,10 +1,14 @@
+// lib/presentation/auth/create_account/view/create_account_screen.dart
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
-import 'package:silence/core/theme/app_text_styles.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/auth/create%20account/viewmodel/create_Account_controller.dart';
+
 import 'package:silence/presentation/auth/signup/widgets/custom_text_field.dart';
 import 'package:silence/presentation/widgets/custom_button.dart';
 
@@ -13,7 +17,13 @@ class CreateAccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final CreateAccountController controller = Get.put(CreateAccountController());
     final TextEditingController nameController = TextEditingController();
+
+    // Bind text controller to observable
+    nameController.addListener(() {
+      controller.setName(nameController.text);
+    });
 
     return Scaffold(
       backgroundColor: AppColors.primary,
@@ -38,7 +48,7 @@ class CreateAccountScreen extends StatelessWidget {
                         'Last Simple Step',
                         color: AppColors.textPrimary,
                         align: TextAlign.start,
-                        fontSize: 25.sp, // ✅ responsive
+                        fontSize: 25.sp,
                       ),
                     ),
                   ],
@@ -55,7 +65,7 @@ class CreateAccountScreen extends StatelessWidget {
                         'Create Your Profile',
                         color: AppColors.textPrimary,
                         align: TextAlign.center,
-                        fontSize: 23.sp, // ✅ responsive
+                        fontSize: 23.sp,
                       ),
                     ],
                   ),
@@ -72,39 +82,49 @@ class CreateAccountScreen extends StatelessWidget {
                       height: 130.h,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors
-                            .primary, // Changed to primary color background
+                        color: AppColors.primary,
                         border: Border.all(
                           color: AppColors.secondary,
                           width: 5.w,
                         ),
                       ),
                       child: Center(
-                        child: SvgPicture.asset(
-                          'assets/icons/person.svg', // Replace with your person SVG path
-                          width: 123.w, // Adjust size to fit within the circle
-                          height: 123.h,
-                          fit: BoxFit.contain,
-                        ),
+                        child: Obx(() => controller.profileImage.value == null
+                            ? SvgPicture.asset(
+                                'assets/icons/person.svg',
+                                width: 123.w,
+                                height: 123.h,
+                                fit: BoxFit.contain,
+                              )
+                            : ClipOval(
+                                child: Image.file(
+                                  File(controller.profileImage.value!.path),
+                                  width: 123.w,
+                                  height: 123.h,
+                                  fit: BoxFit.cover,
+                                ),
+                              )),
                       ),
                     ),
                     Positioned(
                       bottom: 4.h,
                       right: 12.w,
-                      child: Container(
-                        width: 24.w,
-                        height: 24.h,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.add, // Simple + icon
-                            size: 22
-                                .sp, // Adjusted size to match the original SVG dimensions
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFFBFB9B9), // #BFB9B9 color
+                      child: GestureDetector(
+                        onTap: controller.pickProfileImage,
+                        child: Container(
+                          width: 24.w,
+                          height: 24.h,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.add,
+                              size: 22.sp,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFFBFB9B9),
+                            ),
                           ),
                         ),
                       ),
@@ -132,7 +152,7 @@ class CreateAccountScreen extends StatelessWidget {
                         'Add Details',
                         color: AppColors.textPrimary,
                         align: TextAlign.left,
-                        fontSize: 20.sp, // ✅ responsive
+                        fontSize: 20.sp,
                       ),
                     ),
                   ],
@@ -147,7 +167,7 @@ class CreateAccountScreen extends StatelessWidget {
                     hintText: 'Enter User Name',
                     controller: nameController,
                     keyboardType: TextInputType.name,
-                    width: double.infinity, // ✅ fills available width
+                    width: double.infinity,
                   ),
                 ),
 
@@ -156,15 +176,16 @@ class CreateAccountScreen extends StatelessWidget {
                 /// Complete Button
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 30.w),
-                  child: CustomButton(
-                    text: 'Complete',
-                    onPressed: () {
-                      // your action here
-                      Get.toNamed('/navigationbar');
-                    },
-                    backgroundColor: AppColors.textPrimary,
-                    textColor: AppColors.textDark,
-                  ),
+                  child: Obx(() => CustomButton(
+                        text: controller.isLoading.value ? 'Saving...' : 'Complete',
+                        onPressed: () {
+                          if (!controller.isLoading.value) {
+                            controller.completeProfile();
+                          }
+                        },
+                        backgroundColor: AppColors.textPrimary,
+                        textColor: AppColors.textDark,
+                      )),
                 ),
 
                 SizedBox(height: 50.h),

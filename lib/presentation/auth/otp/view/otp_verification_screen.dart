@@ -153,7 +153,21 @@ class OtpVerificationScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(8.r),
         ),
         child: Center(
-          child: Obx(() => TextField(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Display the OTP digit reactively
+              Obx(() => Text(
+                    authController.otpDigits[index].isNotEmpty
+                        ? authController.otpDigits[index]
+                        : '',
+                    style: AppTextStyles.heading.copyWith(
+                      fontSize: 20.sp,
+                      color: AppColors.textDark,
+                    ),
+                  )),
+              // TextField for input, not wrapped in Obx
+              TextField(
                 focusNode: focusNodes[index],
                 keyboardType: TextInputType.number,
                 textAlign: TextAlign.center,
@@ -186,7 +200,9 @@ class OtpVerificationScreen extends StatelessWidget {
                   border: InputBorder.none,
                   fillColor: Colors.transparent,
                 ),
-              )),
+              ),
+            ],
+          ),
         ),
       ),
     );
