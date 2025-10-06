@@ -20,52 +20,53 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Navigate after 2 seconds
-    Timer(const Duration(seconds: 2), () {
-      Get.offNamed('/language'); 
-      // 👆 This removes splash from stack and goes to onboarding1
-    });
+    _navigateBasedOnAuthState();
+  }
+
+  Future<void> _navigateBasedOnAuthState() async {
+    await Future.delayed(const Duration(seconds: 2)); // splash delay
+
+    // 🕑 Wait briefly for Firebase to restore user state
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    final FirebaseAuth auth = FirebaseAuth.instance;
+    final User? user = auth.currentUser;
+
+    if (user != null) {
+      bool isProfileCompleted = false;
+
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        isProfileCompleted = prefs.getBool('isProfileCompleted_${user.uid}') ?? false;
+      } catch (_) {
+        // fallback to Firestore if SharedPref fails
+        final docSnapshot = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        if (docSnapshot.exists) {
+          isProfileCompleted = docSnapshot.data()?['isProfileCompleted'] ?? false;
+        }
+      }
+
+      if (isProfileCompleted) {
+        // ✅ Profile completed → Go to BottomNav
+        Get.offAllNamed('/navigationbar');
+      } else {
+        // ⚠️ Not completed → Go to Complete Profile screen
+        Get.offAllNamed('/createAccount');
+      }
+    } else {
+      // 🔴 No user → Go to Login
+      Get.offAllNamed('/login');
+    }
   }
 
   @override
-  Widget build(BuildContext context) 
-  {
-    Future.delayed(const Duration(seconds: 2), () async {
-      final user = FirebaseAuth.instance.currentUser;
-      //developer.log('SplashScreen: Current user: ${user?.uid}', name: 'SplashScreen');
-      
-      if (user != null) {
-        bool isProfileCompleted = false;
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          isProfileCompleted = prefs.getBool('isProfileCompleted_${user.uid}') ?? false;
-          //developer.log('SplashScreen: isProfileCompleted from shared_preferences: $isProfileCompleted', name: 'SplashScreen');
-        } catch (e) {
-          //developer.log('SplashScreen: Error reading shared_preferences: $e', name: 'SplashScreen');
-          // Fallback to Firestore
-          final docSnapshot = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-          if (docSnapshot.exists) {
-            isProfileCompleted = docSnapshot.data()?['isProfileCompleted'] ?? false;
-           // developer.log('SplashScreen: isProfileCompleted from Firestore: $isProfileCompleted', name: 'SplashScreen');
-          }
-        }
-        
-        if (isProfileCompleted) {
-          Get.offAllNamed('/navigationbar');
-        } else {
-          Get.offAllNamed('/createAccount');
-        }
-      } else {
-        Get.offAllNamed('/login');
-      }
-    });
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: LayoutBuilder(
         builder: (context, constraints) {
           return Stack(
             children: [
-              // Logo positioned slightly down
               Padding(
                 padding: EdgeInsets.only(top: 50.h),
                 child: Center(
@@ -77,7 +78,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ),
-              // Circular Progress Indicator with dotted effect
+
               Center(
                 child: Padding(
                   padding: EdgeInsets.only(top: 600.h),
@@ -89,7 +90,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ),
-              // Version text at the bottom
+
               Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(

@@ -103,36 +103,53 @@ class OtpVerificationScreen extends StatelessWidget {
                 SizedBox(height: 50.h),
 
                 /// Didn't receive? Resend
-                Center(
-                  child: RichText(
-                    text: TextSpan(
-                      children: [
-                        TextSpan(
-                          text: "Didn’t receive code? ",
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 14.sp,
-                            color: AppColors.secondary,
-                          ),
-                        ),
-                        WidgetSpan(
-                          child: GestureDetector(
-                            onTap: () => authController.resendOtp(),
-                            child: Text(
-                              "Resend",
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFFF4AE13),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+              Center(
+  child: Obx(() {
+    final seconds = authController.resendSeconds.value;
+    return RichText(
+      text: TextSpan(
+        children: [
+          // original prefix
+          TextSpan(
+            text: "Didn’t receive code? ",
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14.sp,
+              color: AppColors.secondary,
+            ),
+          ),
+          // either show countdown text or the clickable Resend
+          if (seconds > 0)
+            TextSpan(
+              text: "Resend code in ${seconds}s",
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14.sp,
+                color: AppColors.secondary,
+              ),
+            )
+          else
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: GestureDetector(
+                onTap: () => authController.resendOtp(),
+                child: Text(
+                  "Resend",
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFFF4AE13),
                   ),
                 ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }),
+),
+
 
                 SizedBox(height: 40.h),
               ],

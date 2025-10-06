@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'core/theme/theme.dart';
 import 'core/routes/app_pages.dart';
@@ -30,11 +31,17 @@ void main() async {
     statusBarBrightness: Brightness.dark, // iOS → white
   ));
 
-  runApp(const MyApp());
+  // ✅ Check Firebase user before running app
+  final user = FirebaseAuth.instance.currentUser;
+  final initialRoute = user == null ? AppRoutes.login : AppRoutes.navigationbar; 
+  // 👆 Change AppRoutes.bottomNavBar to whatever your home screen route is
+
+  runApp(MyApp(initialRoute: initialRoute));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final String initialRoute;
+  const MyApp({super.key, required this.initialRoute});
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +85,7 @@ class MyApp extends StatelessWidget {
                   theme: AppTheme.lightTheme,
                   darkTheme: AppTheme.darkTheme,
                   themeMode: ThemeMode.light,
-                  initialRoute: AppRoutes.login,
+                  initialRoute: initialRoute, // ✅ Dynamic route based on login
                   getPages: AppPages.routes,
                 );
               },

@@ -40,64 +40,62 @@ class CustomPhoneInput extends StatelessWidget {
         onChanged: onChanged,
         decoration: InputDecoration(
           contentPadding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 12.w),
-          prefixIcon: GestureDetector(
-            onTap: onCountryTap ??
-                () {
-                  showCountryPicker(
-                    context: context,
-                    showPhoneCode: true,
-                    onSelect: (Country country) {
-                      if (onCountrySelected != null) {
-                        onCountrySelected!(country);
-                      }
-                    },
-                    countryListTheme: CountryListThemeData(
-                      borderRadius: BorderRadius.circular(10.r),
-                      inputDecoration: InputDecoration(
-                        labelText: 'Search',
-                        hintText: 'Start typing to search',
-                        prefixIcon: const Icon(Icons.search),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(width: 20.w),
-                SvgPicture.asset(
-                  flagAsset,
-                  width: 24.w,
-                  height: 24.h,
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  countryCode,
-                  style: TextStyle(
-                    fontFamily: 'Quicksand',
-                    fontWeight: FontWeight.w500,
-                    fontSize: 15.sp,
-                    height: 1.0,
-                    color: AppColors.textDark,
-                  ),
-                ),
-                SizedBox(width: 4.w),
-                SvgPicture.asset(
-                  downArrowAsset,
-                  width: 24.w,
-                  height: 24.h,
-                  colorFilter: ColorFilter.mode(
-                    AppColors.textDark,
-                    BlendMode.srcIn,
-                  ),
-                ),
-                SizedBox(width: 10.w),
-              ],
-            ),
+        prefixIcon: GestureDetector(
+  onTap: () {
+    showCountryPicker(
+      context: context,
+      showPhoneCode: true,
+      onSelect: (Country country) {
+        if (onCountrySelected != null) {
+          onCountrySelected!(country);
+        }
+      },
+      countryListTheme: CountryListThemeData(
+        borderRadius: BorderRadius.circular(10.r),
+        inputDecoration: InputDecoration(
+          labelText: 'Search',
+          hintText: 'Start typing to search',
+          prefixIcon: const Icon(Icons.search),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10.r),
           ),
+        ),
+      ),
+    );
+  },
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox(width: 15.w),
+      Text(
+        flagAsset, // Will contain emoji now (🇺🇸)
+        style: TextStyle(fontSize: 22.sp),
+      ),
+      SizedBox(width: 8.w),
+      Text(
+        '+$countryCode', // Always shows with + symbol
+        style: TextStyle(
+          fontFamily: 'Quicksand',
+          fontWeight: FontWeight.w500,
+          fontSize: 15.sp,
+          color: AppColors.textDark,
+        ),
+      ),
+      SizedBox(width: 4.w),
+      SvgPicture.asset(
+        downArrowAsset,
+        width: 20.w,
+        height: 20.h,
+        colorFilter: ColorFilter.mode(
+          AppColors.textDark,
+          BlendMode.srcIn,
+        ),
+      ),
+      SizedBox(width: 8.w),
+    ],
+  ),
+),
+
           hintText: 'Phone Number',
           hintStyle: AppTextStyles.body.copyWith(
             color: AppColors.textSecondary,

@@ -76,22 +76,29 @@ class LoginScreen extends StatelessWidget {
                 /// Phone Input
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40.w),
-                  child: Obx(() => CustomPhoneInput(
-                        controller: phoneController,
-                        countryCode: authController.selectedCountryCode.value,
-                        flagAsset: authController.selectedCountryFlag.value,
-                        downArrowAsset: 'assets/icons/arrow_drop_down.svg',
-                        style: const TextStyle(color: Colors.black),
-                        onCountrySelected: (Country country) {
-                          authController.setCountry(
-                            country.phoneCode,
-                            'assets/icons/${country.countryCode.toLowerCase()}_flag.svg',
-                          );
-                        },
-                        onChanged: (value) {
-                          authController.setPhoneNumber('+' + authController.selectedCountryCode.value + value);
-                        },
-                      )),
+                  child: Obx(
+                    () => CustomPhoneInput(
+                      controller: phoneController,
+                      countryCode: authController.selectedCountryCode.value,
+                      flagAsset: authController.selectedCountryFlag.value,
+                      downArrowAsset: 'assets/icons/arrow_drop_down.svg',
+                      style: const TextStyle(color: Colors.black),
+                      onCountrySelected: (Country country) {
+                        authController.setCountry(
+                          country.phoneCode,
+                          country.flagEmoji, // <-- Use emoji instead of asset
+                        );
+                      },
+
+                      onChanged: (value) {
+                        authController.setPhoneNumber(
+                          '+' +
+                              authController.selectedCountryCode.value +
+                              value,
+                        );
+                      },
+                    ),
+                  ),
                 ),
 
                 SizedBox(height: 40.h),
@@ -99,14 +106,18 @@ class LoginScreen extends StatelessWidget {
                 /// Send Code Button (CustomButton)
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40.w),
-                  child: Obx(() => CustomButton(
-                        text: authController.isLoading.value ? 'Sending...' : "Send Code",
-                        onPressed: () {
-                          if (!authController.isLoading.value) {
-                            authController.sendOtp();
-                          }
-                        },
-                      )),
+                  child: Obx(
+                    () => CustomButton(
+                      text: authController.isLoading.value
+                          ? 'Sending...'
+                          : "Send Code",
+                      onPressed: () {
+                        if (!authController.isLoading.value) {
+                          authController.sendOtp();
+                        }
+                      },
+                    ),
+                  ),
                 ),
 
                 SizedBox(height: 50.h),

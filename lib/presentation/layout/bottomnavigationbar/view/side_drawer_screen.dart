@@ -4,12 +4,15 @@ import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/layout/bottomnavigationbar/viewmodel/drawer_controller.dart';
 
 class SideDrawerScreen extends StatelessWidget {
   const SideDrawerScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final drawerController = Get.put(DrawerControllerX(), permanent: false);
+
     return Drawer(
       width: 300.w,
       backgroundColor: AppColors.secondary,
@@ -31,7 +34,7 @@ class SideDrawerScreen extends StatelessWidget {
                 alignment: AlignmentDirectional.topStart,
                 height: 214.h,
                 width: 335.w,
-                padding: EdgeInsets.only(top: 20.h, left: 16.w, right: 16.w), // Move content down internally
+                padding: EdgeInsets.only(top: 20.h, left: 16.w, right: 16.w),
                 margin: EdgeInsets.only(bottom: 10.h),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
@@ -52,14 +55,14 @@ class SideDrawerScreen extends StatelessWidget {
                       ),
                       child: ClipOval(
                         child: Image.asset(
-                          'assets/images/user_profile.png', // Placeholder image path
+                          'assets/images/user_profile.png',
                           fit: BoxFit.cover,
                           width: 60.w,
                           height: 60.h,
                           errorBuilder: (context, error, stackTrace) {
                             return Center(
                               child: Text(
-                                'JD', // Fallback if image fails
+                                'JD',
                                 style: TextStyle(
                                   fontSize: 20.sp,
                                   fontWeight: FontWeight.bold,
@@ -103,10 +106,7 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/help.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(
-                    AppColors.primary,
-                    BlendMode.srcIn,
-                  ),
+                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -115,11 +115,8 @@ class SideDrawerScreen extends StatelessWidget {
                     SubHeadingDm16('Help & Support', color: AppColors.textDark),
                   ],
                 ),
-                onTap: () => Get.toNamed('/helpandsupport'),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 1.h,
-                ),
+                onTap: drawerController.goToHelpSupport,
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
               ),
 
               /// Archive
@@ -128,10 +125,7 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/archive.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(
-                    AppColors.primary,
-                    BlendMode.srcIn,
-                  ),
+                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -140,11 +134,8 @@ class SideDrawerScreen extends StatelessWidget {
                     SubHeadingDm16('Archive', color: AppColors.textDark),
                   ],
                 ),
-                onTap: () => Get.toNamed('/archivechat'),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 1.h,
-                ),
+                onTap: drawerController.goToArchive,
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
               ),
 
               /// Rate on Play Store
@@ -153,26 +144,17 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/rate.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(
-                    AppColors.primary,
-                    BlendMode.srcIn,
-                  ),
+                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const SizedBox(width: 0),
-                    SubHeadingDm16(
-                      'Rate on Play Store',
-                      color: AppColors.textDark,
-                    ),
+                    SubHeadingDm16('Rate on Play Store', color: AppColors.textDark),
                   ],
                 ),
-                onTap: () {},
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 1.h,
-                ),
+                onTap: drawerController.rateOnPlayStore,
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
               ),
 
               const Divider(height: 1, thickness: 1, color: Color(0x1A000000)),
@@ -183,10 +165,7 @@ class SideDrawerScreen extends StatelessWidget {
                   'assets/icons/logout.svg',
                   width: 24.w,
                   height: 24.h,
-                  colorFilter: ColorFilter.mode(
-                    AppColors.primary,
-                    BlendMode.srcIn,
-                  ),
+                  colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
                 title: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -195,11 +174,8 @@ class SideDrawerScreen extends StatelessWidget {
                     SubHeadingDm16('Logout', color: AppColors.textDark),
                   ],
                 ),
-                onTap: () => Get.offAllNamed('/login'),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 10.h,
-                ),
+                onTap: drawerController.logout,
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               ),
             ],
           ),
