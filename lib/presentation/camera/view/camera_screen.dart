@@ -1,14 +1,18 @@
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
+import 'package:silence/presentation/camera/view/viewmodel/camera_controller.dart';
 
 class CameraScreen extends StatelessWidget {
   const CameraScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final AppCameraController controller = Get.put(AppCameraController());
+
     return Scaffold(
       body: Column(
         children: [
@@ -17,51 +21,42 @@ class CameraScreen extends StatelessWidget {
             width: double.infinity,
             height: 130.h,
             color: AppColors.primary,
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: 20.w,
-                top: 60.h,
-              ), // Move text to right and down
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Take The Photo', // Placeholder text, adjust as per your UI
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+            padding: EdgeInsets.only(left: 20.w, top: 60.h),
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Take The Photo',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
-          // Middle and Bottom Section (Combined with Background)
+
+          // Camera preview section
           Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage(
-                    'assets/images/camera_background.png',
-                  ), // Replace with your background image
-                  fit: BoxFit.cover,
-                ),
-              ),
-              child: Stack(
+            child: Obx(() {
+              if (!controller.isCameraInitialized.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              return Stack(
+                fit: StackFit.expand,
                 children: [
-                  // Camera Rotate Icon (Top-Right)
+                  // Camera live preview
+                  CameraPreview(controller.cameraController!),
+
+                  // Switch camera
                   Positioned(
                     top: 10.h,
                     right: 25.w,
                     child: GestureDetector(
-                      onTap: () {
-                        // Add camera rotate logic here
-                      },
+                      onTap: controller.switchCamera,
                       child: CircleAvatar(
                         radius: 22.r,
                         backgroundColor: Colors.white,
                         child: SvgPicture.asset(
-                          'assets/icons/cameraswitch.svg', // Replace with your camera SVG
+                          'assets/icons/cameraswitch.svg',
                           width: 36.w,
                           height: 36.h,
                           color: AppColors.primary,
@@ -69,58 +64,39 @@ class CameraScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Image Selection Icon (Bottom-Left) - Updated to gallery_icon.svg and navigation
+
+                  // Gallery icon
                   Positioned(
                     left: 40.w,
                     bottom: 35.h,
                     child: GestureDetector(
-                      onTap: () {
-                        Get.toNamed('/galleryscreen');
-                      },
-                      child: Container(
-                        width: 36.w,
-                        height: 36.h,
-                        // decoration: BoxDecoration(
-                        //   border: Border.all(width: 2.w, color: Colors.grey),
-                        //   borderRadius: BorderRadius.circular(8.r),
-                        // ),
-                        child: Center(
-                          child: SvgPicture.asset(
-                            'assets/icons/gallery_icon.svg', // Updated to gallery_icon.svg
-                            width: 40.w,
-                            height: 40.h,
-                          ),
-                        ),
+                      onTap: controller.pickFromGallery,
+                      child: SvgPicture.asset(
+                        'assets/icons/gallery_icon.svg',
+                        width: 40.w,
+                        height: 40.h,
                       ),
                     ),
                   ),
-                  // Click Button (Middle-Bottom, Centered) - Replaced with SVG icon and navigation to VideoReviewScreen
+
+                  // Capture button
                   Positioned(
-                    left:
-                        (MediaQuery.of(context).size.width - 65.w) /
-                        2, // Adjusted for SVG size
+                    left: (MediaQuery.of(context).size.width - 65.w) / 2,
                     bottom: 20.h,
                     child: GestureDetector(
-                      onTap: () {
-                        Get.toNamed(
-                          '/videogallery',
-                        ); // Navigate to VideoReviewScreen
-                      },
+                      onTap: controller.capturePhoto,
                       child: SvgPicture.asset(
-                        'assets/icons/camera_capture.svg', // Replace with your camera capture SVG
+                        'assets/icons/camera_capture.svg',
                         width: 65.w,
                         height: 65.h,
-                        color: Colors.white, // Match original button color
+                        color: Colors.white,
                       ),
                     ),
                   ),
                 ],
-              ),
-            ),
+              );
+            }),
           ),
-
-          // Bottom Text
-          
         ],
       ),
     );

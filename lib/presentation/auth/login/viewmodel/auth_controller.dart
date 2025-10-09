@@ -31,70 +31,51 @@ class AuthController extends GetxController {
   }
 
   void setPhoneNumber(String number) {
-    // Normalize input: remove spaces, dashes, non-digit characters except leading '+'
     String cleanedNumber = number.replaceAll(RegExp(r'[\s-]+'), '').replaceAll(RegExp(r'[^+\d]'), '');
-    developer.log('Raw input number: $number, cleaned: $cleanedNumber', name: 'AuthController');
-    
-    // Ensure the number starts with the correct country code
     if (!cleanedNumber.startsWith('+')) {
       cleanedNumber = '+' + selectedCountryCode.value + cleanedNumber;
     } else if (!cleanedNumber.startsWith('+${selectedCountryCode.value}')) {
-      // Replace incorrect country code with the selected one
       cleanedNumber = '+' + selectedCountryCode.value + cleanedNumber.replaceAll(RegExp(r'^\+\d+'), '');
     }
     phoneNumber.value = cleanedNumber;
-    developer.log('Phone number set: $cleanedNumber', name: 'AuthController');
+  }
+bool _validatePhoneNumber(String number) {
+  if (number.isEmpty) {
+    Get.snackbar('Error', 'Please enter a phone number');
+    return false;
   }
 
-  bool _validatePhoneNumber(String number) {
-    if (number.isEmpty) {
-      Get.snackbar('Error', 'Please enter a phone number', duration: const Duration(seconds: 5));
-      developer.log('Validation failed: empty phone number', name: 'AuthController');
-      return false;
-    }
+  final countryCode = selectedCountryCode.value;
+  final expectedLength = _countryPhoneLength[countryCode] ?? 10;
 
-    // Extract digits after the country code using the selected country code
-    String countryCode = selectedCountryCode.value;
-    String regexPattern = r'^\+' + RegExp.escape(countryCode);
-    String digits = number.replaceAll(RegExp(regexPattern), '');
-    developer.log('Validating: number=$number, countryCode=$countryCode, regex=$regexPattern, digits=$digits', name: 'AuthController');
+  // Extract only digits (remove + and non-numeric chars)
+  String digitsOnly = number.replaceAll(RegExp(r'[^0-9]'), '');
 
-    int? expectedLength = _countryPhoneLength[countryCode];
-    if (expectedLength == null) {
-      Get.snackbar('Error', 'Unsupported country code: +$countryCode', duration: const Duration(seconds: 5));
-      developer.log('Validation failed: unsupported country code +$countryCode', name: 'AuthController');
-      return false;
-    }
-
-    if (digits.length != expectedLength) {
-      Get.snackbar('Error', 'Phone number must be $expectedLength digits for +$countryCode', duration: const Duration(seconds: 5));
-      developer.log('Validation failed: digits.length=${digits.length}, expected=$expectedLength', name: 'AuthController');
-      return false;
-    }
-
-    if (!RegExp(r'^\d+$').hasMatch(digits)) {
-      Get.snackbar('Error', 'Phone number must contain only digits', duration: const Duration(seconds: 5));
-      developer.log('Validation failed: non-digit characters in $digits', name: 'AuthController');
-      return false;
-    }
-
-    developer.log('Validation passed: $number', name: 'AuthController');
-    return true;
+  // Remove the country code digits only once from the start (if present)
+  if (digitsOnly.startsWith(countryCode)) {
+    digitsOnly = digitsOnly.substring(countryCode.length);
   }
+
+  if (digitsOnly.length != expectedLength) {
+    Get.snackbar('Error', 'Phone number must be $expectedLength digits for +$countryCode');
+    return false;
+  }
+
+  return true;
+}
+
 
   Future<void> sendOtp() async {
-    if (!_validatePhoneNumber(phoneNumber.value)) {
-      return;
-    }
+    if (!_validatePhoneNumber(phoneNumber.value)) return;
 
     isLoading.value = true;
     try {
+      clearOtp(); // clear any previous OTP before sending new
       await authService.sendOtp(phoneNumber.value);
       startResendTimer();
       developer.log('OTP sent for: ${phoneNumber.value}', name: 'AuthController');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to send OTP: $e', duration: const Duration(seconds: 5));
-      developer.log('Error sending OTP: $e', name: 'AuthController');
+      Get.snackbar('Error', 'Failed to send OTP: $e');
     } finally {
       isLoading.value = false;
     }
@@ -102,19 +83,15 @@ class AuthController extends GetxController {
 
   Future<void> resendOtp() async {
     if (resendSeconds.value > 0) return;
-    if (!_validatePhoneNumber(phoneNumber.value)) {
-      return;
-    }
+    if (!_validatePhoneNumber(phoneNumber.value)) return;
 
     isLoading.value = true;
     try {
       await authService.resendOtp(phoneNumber.value);
       startResendTimer();
-      Get.snackbar('Success', 'OTP resent successfully', duration: const Duration(seconds: 5));
-      developer.log('OTP resent for: ${phoneNumber.value}', name: 'AuthController');
+      Get.snackbar('Success', 'OTP resent successfully');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to resend OTP: $e', duration: const Duration(seconds: 5));
-      developer.log('Error resending OTP: $e', name: 'AuthController');
+      Get.snackbar('Error', 'Failed to resend OTP: $e');
     } finally {
       isLoading.value = false;
     }
@@ -133,16 +110,13 @@ class AuthController extends GetxController {
   }
 
   void setOtpDigit(int index, String value) {
-    if (index >= 0 && index < otpDigits.length) {
-      otpDigits[index] = value;
-      developer.log('OTP digit set: index=$index, value=$value', name: 'AuthController');
-    }
+    if (index >= 0 && index < otpDigits.length) otpDigits[index] = value;
   }
 
   Future<void> verifyOtp() async {
     final otp = otpDigits.join();
     if (otp.length != 6) {
-      Get.snackbar('Error', 'Please enter a 6-digit OTP', duration: const Duration(seconds: 5));
+      Get.snackbar('Error', 'Please enter a 6-digit OTP');
       return;
     }
 
@@ -151,8 +125,7 @@ class AuthController extends GetxController {
       await authService.verifyOtp(otp);
       developer.log('OTP verified successfully', name: 'AuthController');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to verify OTP: $e', duration: const Duration(seconds: 5));
-      developer.log('Error verifying OTP: $e', name: 'AuthController');
+      Get.snackbar('Error', 'Failed to verify OTP: $e');
     } finally {
       isLoading.value = false;
     }
@@ -162,13 +135,24 @@ class AuthController extends GetxController {
     for (int i = 0; i < 6; i++) {
       otpDigits[i] = '';
     }
-    developer.log('OTP cleared', name: 'AuthController');
+  }
+
+  /// ✅ Completely reset controller data
+  void resetState() {
+    phoneNumber.value = '';
+    clearOtp();
+    resendSeconds.value = 0;
+    selectedCountryCode.value = '1';
+    selectedCountryFlag.value = '🇺🇸';
+    isLoading.value = false;
+    developer.log('AuthController reset', name: 'AuthController');
   }
 
   Future<void> logout() async {
     await FirebaseAuth.instance.signOut();
+    resetState(); // clear old data
     Get.offAllNamed('/login');
-    developer.log('User logged out', name: 'AuthController');
+    developer.log('User logged out and state cleared', name: 'AuthController');
   }
 
   @override

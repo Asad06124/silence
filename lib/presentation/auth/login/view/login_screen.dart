@@ -17,6 +17,10 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuthController authController = Get.find<AuthController>();
+
+// Reset data each time LoginScreen rebuilds
+authController.resetState();
+
     final TextEditingController phoneController = TextEditingController();
 
     return Scaffold(
