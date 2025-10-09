@@ -1,15 +1,20 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/camera/view/viewmodel/review_and_share_controller.dart';
+
 
 class ReviewAndShareScreen extends StatelessWidget {
   const ReviewAndShareScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.find<ReviewAndShareController>();
+
     return Scaffold(
       backgroundColor: AppColors.secondary,
       body: Column(
@@ -26,14 +31,13 @@ class ReviewAndShareScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    // Back icon
                     Padding(
                       padding: EdgeInsets.only(top: 10.h),
                       child: Row(
                         children: [
                           IconButton(
                             icon: SvgPicture.asset(
-                              'assets/icons/close_icon.svg', // Placeholder for cross SVG
+                              'assets/icons/close_icon.svg',
                               colorFilter: const ColorFilter.mode(
                                 Colors.white,
                                 BlendMode.srcIn,
@@ -41,12 +45,11 @@ class ReviewAndShareScreen extends StatelessWidget {
                               width: 16.sp,
                               height: 16.sp,
                             ),
-                            onPressed: () => Get.back(),
+                            onPressed: () => controller.retakePhoto(),
                           ),
                         ],
                       ),
                     ),
-                    // Title
                     Padding(
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: SubHeadingDm16(
@@ -63,39 +66,49 @@ class ReviewAndShareScreen extends StatelessWidget {
 
           // Image Container
           Expanded(
-            child: Image.asset(
-              'assets/images/review_image.png',
-              fit: BoxFit.cover,
-              width: double.infinity,
-              errorBuilder: (context, error, stackTrace) {
+            child: Obx(() {
+              final imageFile = controller.capturedImage.value;
+              if (imageFile == null) {
                 return Center(
                   child: Text(
-                    'Review Image Not Found',
+                    'No Image Captured',
                     style: TextStyle(fontSize: 16.sp, color: Colors.black),
                   ),
                 );
-              },
-            ),
+              }
+              return Image.file(
+                imageFile,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                errorBuilder: (context, error, stackTrace) {
+                  return Center(
+                    child: Text(
+                      'Error loading image',
+                      style: TextStyle(fontSize: 16.sp, color: Colors.black),
+                    ),
+                  );
+                },
+              );
+            }),
           ),
 
-          // Bottom Icons Row with increased spacing
+          // Bottom Icons Row
           Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: 60.w, // Increased horizontal padding
-              vertical: 30.h, // Increased vertical padding
+              horizontal: 60.w,
+              vertical: 30.h,
             ),
             child: Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween, // Distributes space between
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // Left Cross Icon
                 GestureDetector(
-                  onTap: () {},
+                  onTap: controller.retakePhoto,
                   child: CircleAvatar(
                     radius: 30.r,
                     backgroundColor: const Color(0xFFF21707),
                     child: SvgPicture.asset(
-                      'assets/icons/close_icon.svg', // Placeholder for cross SVG
+                      'assets/icons/close_icon.svg',
                       colorFilter: const ColorFilter.mode(
                         Colors.white,
                         BlendMode.srcIn,
@@ -107,12 +120,12 @@ class ReviewAndShareScreen extends StatelessWidget {
                 ),
                 // Right Tick Icon
                 GestureDetector(
-                  onTap: () {},
+                  onTap: controller.confirmPhoto,
                   child: CircleAvatar(
                     radius: 30.r,
                     backgroundColor: AppColors.primary,
                     child: SvgPicture.asset(
-                      'assets/icons/tick_icon.svg', // Placeholder for tick SVG
+                      'assets/icons/tick_icon.svg',
                       colorFilter: const ColorFilter.mode(
                         Colors.white,
                         BlendMode.srcIn,

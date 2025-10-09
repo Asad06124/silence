@@ -1,96 +1,108 @@
 import 'dart:io';
+
 import 'package:camera/camera.dart';
 import 'package:get/get.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:silence/presentation/camera/view/review_and_share_screen.dart';
+import 'package:silence/presentation/camera/view/viewmodel/review_and_share_controller.dart';
 
 class AppCameraController extends GetxController {
+  final isCameraInitialized = false.obs;
   CameraController? cameraController;
-  List<CameraDescription> cameras = [];
-  RxBool isCameraInitialized = false.obs;
+  List<CameraDescription>? cameras;
   int selectedCameraIndex = 0;
-
-  final ImagePicker _picker = ImagePicker();
 
   @override
   void onInit() {
     super.onInit();
-    _initializeCamera();
+    _initCamera();
   }
 
-  Future<void> _initializeCamera() async {
+  Future<void> _initCamera() async {
     try {
-      // Request camera permission
-      final status = await Permission.camera.request();
-      if (!status.isGranted) {
-        Get.snackbar('Permission Denied', 'Camera permission is required.');
+      // Ask for permission
+      final cameraPermission = await Permission.camera.request();
+      if (!cameraPermission.isGranted) {
+        Get.snackbar('Permission Denied', 'Camera permission is required');
         return;
       }
 
       cameras = await availableCameras();
-      if (cameras.isEmpty) {
-        Get.snackbar('Error', 'No camera found');
+      if (cameras == null || cameras!.isEmpty) {
+        Get.snackbar('Camera Error', 'No camera found on device');
         return;
       }
 
+      // Initialize the selected camera
       cameraController = CameraController(
-        cameras[selectedCameraIndex],
-        ResolutionPreset.medium,
+        cameras![selectedCameraIndex],
+        ResolutionPreset.high,
         enableAudio: false,
       );
 
       await cameraController!.initialize();
       isCameraInitialized.value = true;
     } catch (e) {
-      Get.snackbar('Error', 'Error initializing camera: $e');
+      isCameraInitialized.value = false;
+      Get.snackbar('Error initializing camera', e.toString());
     }
   }
 
-  /// Switch front/back camera
+  /// 🔄 Safely switch front/back cameras
   Future<void> switchCamera() async {
-    if (cameras.isEmpty) return;
-
-    selectedCameraIndex = (selectedCameraIndex + 1) % cameras.length;
-
-    await cameraController?.dispose();
-    cameraController = CameraController(
-      cameras[selectedCameraIndex],
-      ResolutionPreset.medium,
-      enableAudio: false,
-    );
-
-    await cameraController!.initialize();
-    isCameraInitialized.value = true;
-  }
-
-  /// Capture a photo
-  Future<void> capturePhoto() async {
-    if (!cameraController!.value.isInitialized) return;
-
-    try {
-      final XFile image = await cameraController!.takePicture();
-      Get.snackbar('Photo Captured', 'Saved to: ${image.path}');
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to capture photo: $e');
-    }
-  }
-
-  /// Pick image from gallery
-  Future<void> pickFromGallery() async {
-    final status = await Permission.photos.request();
-    if (!status.isGranted) {
-      Get.snackbar('Permission Denied', 'Gallery access required.');
+    if (cameras == null || cameras!.length < 2) {
+      Get.snackbar('Info', 'Only one camera available');
       return;
     }
 
     try {
-      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-      if (image != null) {
-        Get.snackbar('Image Selected', 'Path: ${image.path}');
-      }
+      isCameraInitialized.value = false;
+
+      // Dispose safely and wait before re-initializing
+      await cameraController?.dispose();
+
+      selectedCameraIndex =
+          (selectedCameraIndex + 1) % cameras!.length; // toggle
+
+      cameraController = CameraController(
+        cameras![selectedCameraIndex],
+        ResolutionPreset.high,
+        enableAudio: false,
+      );
+
+      await cameraController!.initialize();
+
+      // Delay a bit before showing to avoid surface crash
+      await Future.delayed(const Duration(milliseconds: 300));
+
+      isCameraInitialized.value = true;
     } catch (e) {
-      Get.snackbar('Error', 'Failed to pick image: $e');
+      Get.snackbar('Error', 'Failed to switch camera: $e');
+      isCameraInitialized.value = false;
     }
+  }
+
+  Future<void> capturePhoto() async {
+  if (!(cameraController?.value.isInitialized ?? false)) return;
+
+  try {
+    final XFile image = await cameraController!.takePicture();
+
+    // Pass image to review screen controller
+    final reviewController = Get.put(ReviewAndShareController());
+    reviewController.setCapturedImage(File(image.path));
+
+    // Navigate to review & share screen
+    Get.to(() => const ReviewAndShareScreen());
+  } catch (e) {
+    Get.snackbar('Error', 'Failed to capture photo: $e');
+  }
+}
+
+
+  /// 🖼️ Pick from gallery (for now, simple placeholder)
+  Future<void> pickFromGallery() async {
+    Get.snackbar('Info', 'Gallery feature coming soon');
   }
 
   @override
