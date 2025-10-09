@@ -1,14 +1,12 @@
 // lib/presentation/auth/create_account/view/create_account_screen.dart
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
-import 'package:silence/presentation/auth/create%20account/viewmodel/create_Account_controller.dart';
-
+import 'package:silence/presentation/auth/create account/viewmodel/create_Account_controller.dart';
 import 'package:silence/presentation/auth/signup/widgets/custom_text_field.dart';
 import 'package:silence/presentation/widgets/custom_button.dart';
 
@@ -20,7 +18,15 @@ class CreateAccountScreen extends StatelessWidget {
     final CreateAccountController controller = Get.put(CreateAccountController());
     final TextEditingController nameController = TextEditingController();
 
-    // Bind text controller to observable
+    // Load existing user data once the widget is built
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await controller.loadExistingUserData();
+      if (controller.name.value.isNotEmpty) {
+        nameController.text = controller.name.value;
+      }
+    });
+
+    // Bind text controller updates to observable name
     nameController.addListener(() {
       controller.setName(nameController.text);
     });
@@ -39,11 +45,7 @@ class CreateAccountScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: EdgeInsets.only(
-                        top: 20.h,
-                        right: 20.w,
-                        left: 20.w,
-                      ),
+                      padding: EdgeInsets.only(top: 20.h, right: 20.w, left: 20.w),
                       child: HeadingText(
                         'Last Simple Step',
                         color: AppColors.textPrimary,
@@ -74,63 +76,79 @@ class CreateAccountScreen extends StatelessWidget {
                 SizedBox(height: 10.h),
 
                 /// Profile Picture Placeholder
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 130.w,
-                      height: 130.h,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.primary,
-                        border: Border.all(
-                          color: AppColors.secondary,
-                          width: 5.w,
-                        ),
+                Obx(() {
+                  final hasLocalImage = controller.profileImage.value != null;
+                  final hasNetworkImage = controller.profileImageUrl.value.isNotEmpty;
+
+                  Widget imageWidget;
+                  if (hasLocalImage) {
+                    imageWidget = ClipOval(
+                      child: Image.file(
+                        File(controller.profileImage.value!.path),
+                        width: 123.w,
+                        height: 123.h,
+                        fit: BoxFit.cover,
                       ),
-                      child: Center(
-                        child: Obx(() => controller.profileImage.value == null
-                            ? SvgPicture.asset(
-                                'assets/icons/person.svg',
-                                width: 123.w,
-                                height: 123.h,
-                                fit: BoxFit.contain,
-                              )
-                            : ClipOval(
-                                child: Image.file(
-                                  File(controller.profileImage.value!.path),
-                                  width: 123.w,
-                                  height: 123.h,
-                                  fit: BoxFit.cover,
-                                ),
-                              )),
+                    );
+                  } else if (hasNetworkImage) {
+                    imageWidget = ClipOval(
+                      child: Image.network(
+                        controller.profileImageUrl.value,
+                        width: 123.w,
+                        height: 123.h,
+                        fit: BoxFit.cover,
                       ),
-                    ),
-                    Positioned(
-                      bottom: 4.h,
-                      right: 12.w,
-                      child: GestureDetector(
-                        onTap: controller.pickProfileImage,
-                        child: Container(
-                          width: 24.w,
-                          height: 24.h,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
+                    );
+                  } else {
+                    imageWidget = SvgPicture.asset(
+                      'assets/icons/person.svg',
+                      width: 123.w,
+                      height: 123.h,
+                      fit: BoxFit.contain,
+                    );
+                  }
+
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 130.w,
+                        height: 130.h,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.primary,
+                          border: Border.all(
+                            color: AppColors.secondary,
+                            width: 5.w,
                           ),
-                          child: Center(
-                            child: Icon(
-                              Icons.add,
-                              size: 22.sp,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFFBFB9B9),
+                        ),
+                        child: Center(child: imageWidget),
+                      ),
+                      Positioned(
+                        bottom: 4.h,
+                        right: 12.w,
+                        child: GestureDetector(
+                          onTap: controller.pickProfileImage,
+                          child: Container(
+                            width: 24.w,
+                            height: 24.h,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Icon(
+                                Icons.add,
+                                size: 22.sp,
+                                color: Color(0xFFBFB9B9),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                }),
 
                 SizedBox(height: 10.h),
 
@@ -176,16 +194,18 @@ class CreateAccountScreen extends StatelessWidget {
                 /// Complete Button
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 30.w),
-                  child: Obx(() => CustomButton(
-                        text: controller.isLoading.value ? 'Saving...' : 'Complete',
-                        onPressed: () {
-                          if (!controller.isLoading.value) {
-                            controller.completeProfile();
-                          }
-                        },
-                        backgroundColor: AppColors.textPrimary,
-                        textColor: AppColors.textDark,
-                      )),
+                  child: Obx(
+                    () => CustomButton(
+                      text: controller.isLoading.value ? 'Saving...' : 'Complete',
+                      onPressed: controller.isLoading.value
+                          ? () {}
+                          : () {
+                              controller.completeProfile();
+                            },
+                      backgroundColor: AppColors.textPrimary,
+                      textColor: AppColors.textDark,
+                    ),
+                  ),
                 ),
 
                 SizedBox(height: 50.h),

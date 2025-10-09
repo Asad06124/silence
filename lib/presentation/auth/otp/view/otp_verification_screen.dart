@@ -20,142 +20,154 @@ class OtpVerificationScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.primary,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 50.h),
+      body: Stack(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 50.h),
 
-                /// Back Icon
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 15.w),
-                  child: IconButton(
-                    icon: SvgPicture.asset(
-                      'assets/icons/arrow.svg',
-                      width: 28.w,
-                      height: 28.h,
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
+                    /// Back Icon
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 15.w),
+                      child: IconButton(
+                        icon: SvgPicture.asset(
+                          'assets/icons/arrow.svg',
+                          width: 28.w,
+                          height: 28.h,
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        onPressed: () => Get.back(),
                       ),
                     ),
-                    onPressed: () => Get.back(),
-                  ),
+
+                    /// Title
+                    SizedBox(height: 40.h),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 30.w),
+                      child: HeadingText(
+                        fontSize: 24.sp,
+                        'Phone Verification',
+                        align: TextAlign.left,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+
+                    SizedBox(height: 10.h),
+
+                    /// Subtitle
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 30.w),
+                      child: BodyText(
+                        fontSize: 16.sp,
+                        'Enter the verification code we just sent on your Phone Number ${authController.phoneNumber.value}.',
+                        align: TextAlign.left,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+
+                    SizedBox(height: 40.h),
+
+                    /// OTP Input Fields (6 digits)
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: List.generate(
+                          6,
+                          (index) => _buildOtpField(index, context, authController, otpFocusNodes),
+                        ),
+                      ),
+                    ),
+
+                    SizedBox(height: 60.h),
+
+                    /// Verify Button (CustomButton)
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 40.w),
+                      child: Obx(() => CustomButton(
+                            text: authController.isLoading.value ? 'Verifying...' : 'Verify',
+                            onPressed: () {
+                              if (!authController.isLoading.value) {
+                                authController.verifyOtp();
+                              }
+                            },
+                            textColor: AppColors.textDark,
+                          )),
+                    ),
+
+                    SizedBox(height: 50.h),
+
+                    /// Didn't receive? Resend
+                    Center(
+                      child: Obx(() {
+                        final seconds = authController.resendSeconds.value;
+                        return RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: "Didn’t receive code? ",
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 14.sp,
+                                  color: AppColors.secondary,
+                                ),
+                              ),
+                              if (seconds > 0)
+                                TextSpan(
+                                  text: "Resend code in ${seconds}s",
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 14.sp,
+                                    color: AppColors.secondary,
+                                  ),
+                                )
+                              else
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: GestureDetector(
+                                    onTap: () => authController.resendOtp(),
+                                    child: Text(
+                                      "Resend",
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFF4AE13),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+
+                    SizedBox(height: 40.h),
+                  ],
                 ),
-
-                /// Title
-                SizedBox(height: 40.h),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 30.w),
-                  child: HeadingText(
-                    fontSize: 24.sp,
-                    'Phone Verification',
-                    align: TextAlign.left,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-
-                SizedBox(height: 10.h),
-
-                /// Subtitle
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 30.w),
-                  child: BodyText(
-                    fontSize: 16.sp,
-                    'Enter the verification code we just sent on your Phone Number ${authController.phoneNumber.value}.',
-                    align: TextAlign.left,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-
-                SizedBox(height: 40.h),
-
-                /// OTP Input Fields (6 digits)
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: List.generate(
-                      6,
-                      (index) => _buildOtpField(index, context, authController, otpFocusNodes),
+              );
+            },
+          ),
+          // Loading Overlay
+          Obx(() => authController.isLoading.value
+              ? Container(
+                  color: AppColors.primary.withOpacity(0.7),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.secondary),
                     ),
                   ),
-                ),
-
-                SizedBox(height: 60.h),
-
-                /// Verify Button (CustomButton)
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 40.w),
-                  child: Obx(() => CustomButton(
-                        text: authController.isLoading.value ? 'Verifying...' : "Verify",
-                        onPressed: () {
-                          if (!authController.isLoading.value) {
-                            authController.verifyOtp();
-                          }
-                        },
-                        textColor: AppColors.textDark,
-                      )),
-                ),
-
-                SizedBox(height: 50.h),
-
-                /// Didn't receive? Resend
-              Center(
-  child: Obx(() {
-    final seconds = authController.resendSeconds.value;
-    return RichText(
-      text: TextSpan(
-        children: [
-          // original prefix
-          TextSpan(
-            text: "Didn’t receive code? ",
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14.sp,
-              color: AppColors.secondary,
-            ),
-          ),
-          // either show countdown text or the clickable Resend
-          if (seconds > 0)
-            TextSpan(
-              text: "Resend code in ${seconds}s",
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14.sp,
-                color: AppColors.secondary,
-              ),
-            )
-          else
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: GestureDetector(
-                onTap: () => authController.resendOtp(),
-                child: Text(
-                  "Resend",
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFFF4AE13),
-                  ),
-                ),
-              ),
-            ),
+                )
+              : const SizedBox.shrink()),
         ],
-      ),
-    );
-  }),
-),
-
-
-                SizedBox(height: 40.h),
-              ],
-            ),
-          );
-        },
       ),
     );
   }
@@ -183,7 +195,7 @@ class OtpVerificationScreen extends StatelessWidget {
                       color: AppColors.textDark,
                     ),
                   )),
-              // TextField for input, not wrapped in Obx
+              // TextField for input
               TextField(
                 focusNode: focusNodes[index],
                 keyboardType: TextInputType.number,
