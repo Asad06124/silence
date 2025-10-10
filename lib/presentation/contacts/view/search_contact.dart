@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
-
+import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
+import 'package:silence/presentation/widgets/loading_indicator.dart';
 
 class SearchContactScreen extends StatefulWidget {
   const SearchContactScreen({super.key});
@@ -14,48 +16,13 @@ class SearchContactScreen extends StatefulWidget {
 
 class _SearchContactScreenState extends State<SearchContactScreen> {
   final TextEditingController _searchController = TextEditingController();
-
-  final List<Map<String, dynamic>> _contacts = [
-  {
-    "name": "Alex Johnson",
-    "phone": "+1 (555) 123-4567",
-    "initials": "AJ",
-    "bgColor": Colors.purple,
-  },
-  {
-    "name": "Sarah Chen",
-    "phone": "+1 (555) 987-6543",
-    "imageUrl": "assets/images/user_profile.png", // ✅ local asset
-  },
-  {
-    "name": "Mike Rodriguez",
-    "phone": "+1 (555) 456-7890",
-    "imageUrl": "assets/images/user_profile.png", // ✅ local asset
-  },
-  {
-    "name": "Jane Doe",
-    "phone": "+1 (555) 321-9876",
-    "initials": "JD",
-    "bgColor": Colors.blue,
-  },
-];
-
-  List<Map<String, dynamic>> _filteredContacts = [];
+  final InviteController controller = Get.put(InviteController());
 
   @override
   void initState() {
     super.initState();
-    _filteredContacts = _contacts;
-    _searchController.addListener(_filterContacts);
-  }
-
-  void _filterContacts() {
-    final query = _searchController.text.toLowerCase();
-    setState(() {
-      _filteredContacts = _contacts.where((contact) {
-        final name = contact["name"].toString().toLowerCase();
-        return name.contains(query);
-      }).toList();
+    _searchController.addListener(() {
+      controller.searchQuery.value = _searchController.text;
     });
   }
 
@@ -71,7 +38,7 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
       backgroundColor: AppColors.secondary,
       body: Column(
         children: [
-          /// ✅ Fixed header at top
+          /// 🔹 Header same as contact screen
           ClipRRect(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
             child: Container(
@@ -81,27 +48,23 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    /// ✅ Direct HeaderWidget used
                     const HeaderWidget(),
-
-                    /// Search bar
+                    /// 🔹 Search bar identical to contacts screen
                     Container(
+                      color: AppColors.primary,
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
                       child: Container(
                         height: 50.h,
                         decoration: BoxDecoration(
-                          color: const Color(0x33FFFFFF), // ✅ White @ 20%
+                          color: const Color(0x33FFFFFF),
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: 12.w),
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.search,
-                                color: Colors.white,
-                                size: 20.sp,
-                              ),
+                              Icon(Icons.search,
+                                  color: Colors.white, size: 20.sp),
                               SizedBox(width: 8.w),
                               Expanded(
                                 child: TextField(
@@ -115,15 +78,12 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                                     ),
                                     border: InputBorder.none,
                                     filled: true,
-                                    fillColor:
-                                        Colors.transparent, // handled by parent
-                                    contentPadding: EdgeInsets.symmetric(
-                                      vertical: 12.h,
-                                    ),
+                                    fillColor: Colors.transparent,
+                                    contentPadding:
+                                        EdgeInsets.symmetric(vertical: 12.h),
                                   ),
                                 ),
                               ),
-                              SizedBox(width: 12.w),
                             ],
                           ),
                         ),
@@ -136,90 +96,81 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
             ),
           ),
 
-          /// ✅ Contact list
+          /// 🔹 Contacts List Section
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Row(
-                  //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  //   children: [
-                  //     HeadingText(
-                  //       "Search Results",
-                  //       color: AppColors.textDark,
-                  //       fontSize: 18.sp,
-                  //       isBold: true,
-                  //     ),
-                  //     BodyText(
-                  //       "${_filteredContacts.length} contacts",
-                  //       color: AppColors.textSecondary,
-                  //       fontSize: 16.sp,
-                  //     ),
-                  //   ],
-                  // ),
-                  SizedBox(height: 16.h),
+            child: Obx(() {
+              // ✅ Smooth loading indicator (fade animation)
+             if (controller.isLoading.value) {
+  return const Center(child: AppLoader());
+}
 
-                  ..._filteredContacts.map(
-                    (contact) => ContactTile(
-                      imageUrl: contact["imageUrl"],
-                      initials: contact["initials"],
-                      bgColor: contact["bgColor"],
-                      name: contact["name"],
-                      phone: contact["phone"],
+
+              final contacts = controller.filteredContacts;
+
+              if (contacts.isEmpty) {
+                return Center(
+                  child: Text(
+                    "No contacts found",
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 16.sp,
                     ),
                   ),
-                ],
-              ),
-            ),
+                );
+              }
+
+              /// ✅ Use ListView.builder for smooth scrolling
+              return ListView.builder(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                physics: const BouncingScrollPhysics(),
+                itemCount: contacts.length,
+                itemBuilder: (context, index) {
+                  final c = contacts[index];
+                  return ContactTile(
+                    imageUrl: c.imageUrl,
+                    initials: c.initials,
+                    bgColor: AppColors.primary,
+                    name: c.name,
+                    phone: c.phoneNumber,
+                    onInviteTap: () => controller.invite(c),
+                  );
+                },
+              );
+            }),
           ),
         ],
       ),
     );
   }
 }
+
+/// 🔹 Header Widget
 class HeaderWidget extends StatelessWidget {
   final String? title;
   final VoidCallback? onBackPressed;
 
-  const HeaderWidget({
-    super.key,
-    this.title,
-    this.onBackPressed,
-  });
+  const HeaderWidget({super.key, this.title, this.onBackPressed});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.primary,
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 12.h),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: MainAxisAlignment.start, // 👈 force items to start
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.only(left: 1.w), // 👈 little left padding
-            child: IconButton(
-              icon: Icon(
-                Icons.arrow_back,
-                color: Colors.white,
-                size: 28.sp,
-              ),
-              onPressed: onBackPressed ?? () => Navigator.pop(context),
-            ),
+          IconButton(
+            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
+            onPressed: onBackPressed ?? () => Navigator.pop(context),
           ),
           if (title != null && title!.isNotEmpty)
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(left: 8.w),
-                child: HeadingText(
-                  isBold: true,
-                  align: TextAlign.start,
-                  title!,
-                  color: Colors.white,
-                  fontSize: 28.sp,
-                ),
+              child: HeadingText(
+                isBold: true,
+                align: TextAlign.start,
+                title!,
+                color: Colors.white,
+                fontSize: 28.sp,
               ),
             ),
         ],
@@ -228,15 +179,14 @@ class HeaderWidget extends StatelessWidget {
   }
 }
 
-
-
-// Contact Tile
+/// 🔹 Contact Tile
 class ContactTile extends StatelessWidget {
   final String? imageUrl;
   final String? initials;
   final Color? bgColor;
   final String name;
   final String phone;
+  final VoidCallback? onInviteTap;
 
   const ContactTile({
     super.key,
@@ -245,29 +195,28 @@ class ContactTile extends StatelessWidget {
     this.bgColor,
     required this.name,
     required this.phone,
+    this.onInviteTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bool hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-       decoration: BoxDecoration(
-  color: const Color(0xF2F8F8F8), // ✅ #F8F8F8 with 95% opacity
-  borderRadius: BorderRadius.circular(14.r),
-  border: Border.all(
-    color: const Color(0x4DFFFFFF), // ✅ White @ 30% opacity
-    width: 1.1, // ✅ 1.1px
-  ),
-),
+      decoration: BoxDecoration(
+        color: const Color(0xF2F8F8F8),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: const Color(0x4DFFFFFF), width: 1.1),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          /// Avatar
-          imageUrl != null
+          hasImage
               ? CircleAvatar(
                   radius: 25.r,
-                  backgroundImage: AssetImage(imageUrl!),
+                  backgroundImage: NetworkImage(imageUrl!),
                 )
               : CircleAvatar(
                   radius: 25.r,
@@ -282,27 +231,24 @@ class ContactTile extends StatelessWidget {
                   ),
                 ),
           SizedBox(width: 14.w),
-
-          /// Contact Info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  name.isNotEmpty ? name : "No Name",
+                  name,
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontWeight: FontWeight.w600,
                     fontSize: 17.53.sp,
-                    color: Color(0xFF1F2937),
+                    color: const Color(0xFF1F2937),
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  phone.isNotEmpty ? phone : "No Phone",
+                  phone,
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 14.sp,
@@ -313,13 +259,8 @@ class ContactTile extends StatelessWidget {
               ],
             ),
           ),
-
-          /// Action Icon (Replaced with Rectangular Invite Button)
-          /// Action Icon (Invite button with SVG only, no background)
           GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(context, '/invitecontactscreen');
-            },
+            onTap: onInviteTap,
             child: SvgPicture.asset(
               'assets/icons/invite_icon.svg',
               height: 31.h,
@@ -332,5 +273,3 @@ class ContactTile extends StatelessWidget {
     );
   }
 }
-
-

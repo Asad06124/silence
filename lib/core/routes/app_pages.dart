@@ -28,6 +28,7 @@ import 'package:silence/presentation/language/view/language_screen.dart';
 import 'package:silence/presentation/status/view/status_screen.dart';
 import 'package:silence/presentation/termsofservice/privacy_policy_screen.dart';
 import 'package:silence/presentation/termsofservice/terms_of_service_screen.dart';
+import 'package:silence/presentation/widgets/loading_indicator.dart';
 
 import 'app_routes.dart';
 
@@ -63,17 +64,17 @@ class AppPages {
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginScreen(),
-     // binding: AppBinding(), // Use AppBinding
+      binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.otp,
       page: () => const OtpVerificationScreen(),
-     // binding: AppBinding(), // Use AppBinding
+      binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.createAccount,
       page: () => const CreateAccountScreen(),
-      //binding: AppBinding(), // Use AppBinding
+      binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.inboxscreen,
@@ -151,5 +152,12 @@ class AppPages {
       name: AppRoutes.reviewvideo,
       page: () => ReviewVideoAndShareScreen(),
     ),
+ GetPage(
+      name: AppRoutes.loadingindicator,
+      page: () => AppLoader(),
+    ),
+
+
+
   ];
 }

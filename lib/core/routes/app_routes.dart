@@ -15,10 +15,10 @@ abstract class AppRoutes {
   static const navigationbar = '/navigationbar';
   static const contactscreen = '/contactscreen';
 
-  static const invitecontactscreen = '/invitecontactscreen';
-  static const scanqr = '/scanqr';
-    static const chatscreen = '/chatscreen';
-  static const archivechat = '/archivechat';
+ static const invitecontactscreen = '/invitecontactscreen';
+ static const scanqr = '/scanqr';
+static const chatscreen = '/chatscreen';
+static const archivechat = '/archivechat';
 static const statusscreen = '/statusscreen';
 static const searchchat = '/searchchat';
 static const camerascreen = '/camerascreen';
@@ -34,7 +34,8 @@ static const helpandsupport = '/helpandsupport';
 static const reviewandshare = '/reviewandshare';
 
 static const videogallery = '/videogallery';
-static const reviewvideo = '/reviewvideo';
+static const reviewvideo = '/reviewvideo'; //loadingindicator
+static const loadingindicator = '/loadingindicator';
 
   //
 }

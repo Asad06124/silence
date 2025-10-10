@@ -1,11 +1,11 @@
+// lib/presentation/contacts/view/contacts_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
-
-// Your existing HeaderWidget, ContactTile, and other widgets...
+import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
 
 class HeaderWidget extends StatelessWidget {
   final String? title;
@@ -48,6 +48,7 @@ class ContactTile extends StatelessWidget {
   final Color? bgColor;
   final String name;
   final String phone;
+  final VoidCallback? onChatTap;
 
   const ContactTile({
     super.key,
@@ -56,30 +57,39 @@ class ContactTile extends StatelessWidget {
     this.bgColor,
     required this.name,
     required this.phone,
+    this.onChatTap,
   });
+
+  ImageProvider<Object> _imageProvider(String path) {
+    if (path.startsWith('http')) {
+      return NetworkImage(path);
+    } else {
+      return AssetImage(path);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final bool hasImage = imageUrl != null && imageUrl!.isNotEmpty;
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       decoration: BoxDecoration(
-        color: const Color(0xF2F8F8F8), // ✅ #F8F8F8 with 95% opacity
+        color: const Color(0xF2F8F8F8),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: const Color(0x4DFFFFFF), // ✅ White @ 30% opacity
-          width: 1.1, // ✅ 1.1px
+          color: const Color(0x4DFFFFFF),
+          width: 1.1,
         ),
       ),
-
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          /// Avatar
-          imageUrl != null
+          /// Avatar (Asset or Network depending on provided path)
+          hasImage
               ? CircleAvatar(
                   radius: 25.r,
-                  backgroundImage: AssetImage(imageUrl!),
+                  backgroundImage: _imageProvider(imageUrl!),
                 )
               : CircleAvatar(
                   radius: 25.r,
@@ -125,14 +135,19 @@ class ContactTile extends StatelessWidget {
               ],
             ),
           ),
-          CircleAvatar(
-            radius: 25.r,
-            backgroundColor: AppColors.primary.withOpacity(0.1),
-            child: SvgPicture.asset(
-              'assets/icons/chat_button.svg',
-              height: 50.h,
-              width: 50.w,
-              fit: BoxFit.contain,
+
+          /// Chat action
+          GestureDetector(
+            onTap: onChatTap,
+            child: CircleAvatar(
+              radius: 25.r,
+              backgroundColor: AppColors.primary.withOpacity(0.1),
+              child: SvgPicture.asset(
+                'assets/icons/chat_button.svg',
+                height: 50.h,
+                width: 50.w,
+                fit: BoxFit.contain,
+              ),
             ),
           ),
         ],
@@ -150,6 +165,16 @@ class ContactsScreen extends StatefulWidget {
 
 class _ContactsScreenState extends State<ContactsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ContactsController controller = Get.put(ContactsController());
+
+  @override
+  void initState() {
+    super.initState();
+    // propagate text changes to controller
+    _searchController.addListener(() {
+      controller.searchQuery.value = _searchController.text;
+    });
+  }
 
   @override
   void dispose() {
@@ -160,12 +185,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset:
-          true, // ⭐ Set to true to allow the body to resize
+      resizeToAvoidBottomInset: true,
       backgroundColor: AppColors.secondary,
       body: Column(
         children: [
-          // ⭐ Header section fixed at the top
+          // ⭐ Header section fixed at the top (kept EXACT as original)
           ClipRRect(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
             child: Container(
@@ -210,8 +234,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                     ),
                                     border: InputBorder.none,
                                     filled: true,
-                                    fillColor:
-                                        Colors.transparent, // handled by parent
+                                    fillColor: Colors.transparent,
                                     contentPadding: EdgeInsets.symmetric(
                                       vertical: 12.h,
                                     ),
@@ -234,119 +257,112 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
           // ⭐ Scrollable content section
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  /// Import + Scan QR
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r),
+            child: Obx(() {
+              if (controller.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              final contacts = controller.filteredContacts;
+
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    /// Import + Scan QR
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: controller.importContacts,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10.r),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 14.h),
+                              minimumSize: Size(140.w, 0),
                             ),
-                            padding: EdgeInsets.symmetric(vertical: 14.h),
-                            minimumSize: Size(140.w, 0),
-                          ),
-                          icon: Icon(
-                            Icons.download,
-                            color: Colors.white,
-                            size: 18.sp,
-                          ),
-                          label: Text(
-                            "Import",
-                            style: TextStyle(
+                            icon: Icon(
+                              Icons.download,
                               color: Colors.white,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
+                              size: 18.sp,
+                            ),
+                            label: Text(
+                              "Import",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => Get.toNamed('/scanqr'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => Get.toNamed('/scanqr'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10.r),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 14.h),
+                              minimumSize: Size(140.w, 0),
                             ),
-                            padding: EdgeInsets.symmetric(vertical: 14.h),
-                            minimumSize: Size(140.w, 0),
-                          ),
-                          icon: Icon(
-                            Icons.qr_code,
-                            color: Colors.white,
-                            size: 18.sp,
-                          ),
-                          label: Text(
-                            "Scan QR",
-                            style: TextStyle(
+                            icon: Icon(
+                              Icons.qr_code,
                               color: Colors.white,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
+                              size: 18.sp,
+                            ),
+                            label: Text(
+                              "Scan QR",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 24.h),
+                      ],
+                    ),
+                    SizedBox(height: 24.h),
 
-                  /// Recent Contacts Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      HeadingText(
-                        "Recent Contacts",
-                        color: AppColors.textDark,
-                        fontSize: 18.sp,
-                        isBold: true,
-                      ),
-                      BodyText(
-                        "4 contacts",
-                        color: AppColors.textSecondary,
-                        fontSize: 16.sp,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16.h),
+                    /// Recent Contacts Header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        HeadingText(
+                          "Recent Contacts",
+                          color: AppColors.textDark,
+                          fontSize: 18.sp,
+                          isBold: true,
+                        ),
+                        BodyText(
+                          "${contacts.length} contacts",
+                          color: AppColors.textSecondary,
+                          fontSize: 16.sp,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 16.h),
 
-                  /// Contact List
-                  ContactTile(
-                    initials: "AJ",
-                    bgColor: AppColors.primary,
-                    name: "Alex Johnson",
-                    phone: "+1 (555) 123-4567",
-                  ),
-                  ContactTile(
-                    imageUrl:
-                        "assets/images/user_profile.png", // ✅ local asset image
-                    name: "Sarah Chen",
-                    phone: "+1 (555) 987-6543",
-                  ),
-                  ContactTile(
-                    imageUrl:
-                        "assets/images/user_profile.png", // ✅ another local asset
-                    name: "Mike Rodriguez",
-                    phone: "+1 (555) 456-7890",
-                  ),
-
-                  ContactTile(
-                    initials: "JD",
-                    bgColor: Colors.blue,
-                    name: "Jane Doe",
-                    phone: "+1 (555) 321-9876",
-                  ),
-                ],
-              ),
-            ),
+                    /// Contact List
+                    ...contacts.map(
+                      (c) => ContactTile(
+                        imageUrl: c.imageUrl,
+                        initials: c.initials,
+                        bgColor: AppColors.primary,
+                        name: c.name,
+                        phone: c.phoneNumber,
+                        onChatTap: () => controller.startChat(c),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
           ),
         ],
       ),

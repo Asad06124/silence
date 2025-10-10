@@ -6,6 +6,8 @@ import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
+import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
 import 'firebase_options.dart';
 import 'core/theme/theme.dart';
 import 'core/routes/app_pages.dart';
@@ -13,6 +15,8 @@ import 'core/routes/app_routes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+// Get.put(ContactsController(), permanent: true);
+// Get.put(InviteController(), permanent: true);
 
   // Initialize Firebase
   await Firebase.initializeApp(
