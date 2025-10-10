@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/camera/view/camera_screen.dart';
 import 'package:silence/presentation/chat/inbox_screen.dart'; // Renamed to a generic path
-import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
+import 'package:silence/presentation/layout/layoutchat/inbox/view/inbox_screen.dart';
 import 'package:silence/presentation/profile/view/profile_screen.dart';
 
 // Controller for Bottom Navigation

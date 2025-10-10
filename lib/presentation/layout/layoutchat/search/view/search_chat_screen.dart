@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
-import 'package:silence/presentation/layout/layoutchat/inbox_screen.dart';
+import 'package:silence/presentation/layout/layoutchat/inbox/view/inbox_screen.dart';
 
 /// ✅ Username List Item
 class UsernameListItem extends StatelessWidget {

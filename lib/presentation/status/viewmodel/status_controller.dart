@@ -1,3 +1,4 @@
+// lib/presentation/status/viewmodel/status_controller.dart
 import 'dart:async';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -15,7 +16,6 @@ class StatusModel {
   final String mediaUrl;
   final String mediaType; // 'image' or 'video'
   final Timestamp createdAt;
-  final Timestamp expiresAt;
 
   StatusModel({
     required this.id,
@@ -25,7 +25,6 @@ class StatusModel {
     required this.mediaUrl,
     required this.mediaType,
     required this.createdAt,
-    required this.expiresAt,
   });
 
   factory StatusModel.fromDoc(DocumentSnapshot doc) {
@@ -38,7 +37,6 @@ class StatusModel {
       mediaUrl: data['mediaUrl'] ?? '',
       mediaType: data['mediaType'] ?? 'image',
       createdAt: data['createdAt'] ?? Timestamp.now(),
-      expiresAt: data['expiresAt'] ?? Timestamp.now(),
     );
   }
 
@@ -50,7 +48,6 @@ class StatusModel {
         'mediaUrl': mediaUrl,
         'mediaType': mediaType,
         'createdAt': createdAt.millisecondsSinceEpoch,
-        'expiresAt': expiresAt.millisecondsSinceEpoch,
       };
 
   factory StatusModel.fromJson(Map<String, dynamic> json) => StatusModel(
@@ -61,7 +58,6 @@ class StatusModel {
         mediaUrl: json['mediaUrl'] ?? '',
         mediaType: json['mediaType'] ?? 'image',
         createdAt: Timestamp.fromMillisecondsSinceEpoch(json['createdAt']),
-        expiresAt: Timestamp.fromMillisecondsSinceEpoch(json['expiresAt']),
       );
 }
 
@@ -69,56 +65,73 @@ class StatusController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseStorage _storage = FirebaseStorage.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final box = GetStorage(); // local storage
+  final box = GetStorage();
 
-  final RxList<StatusModel> statuses = <StatusModel>[].obs;
-  final RxInt currentIndex = 0.obs;
+  // Flat list (all active statuses in last 24h) kept for caching/reference
+  final RxList<StatusModel> flatStatuses = <StatusModel>[].obs;
+
+  // Grouped statuses by user: represents story groups; each inner list is one user's statuses
+  final RxList<List<StatusModel>> groupedStatuses = <List<StatusModel>>[].obs;
+
+  // indices: userGroupIndex (outer) and itemIndex (inner)
+  final RxInt groupIndex = 0.obs;
+  final RxInt itemIndex = 0.obs;
+
+  // loading states
   final RxBool isUploading = false.obs;
   final RxBool isLoading = false.obs;
 
+  // video controller for the current item
   VideoPlayerController? videoController;
   final RxBool isVideoInitialized = false.obs;
 
   final String statusesCollection = 'statuses';
-  final int storyTTLHours = 24;
+  final int storyTTLHours = 24; // hours to keep a status active
 
   StreamSubscription<QuerySnapshot>? _statusSubscription;
+  Timer? _imageTimer; // auto-advance timer for images
+
+  // image display duration in seconds (configurable)
+  final int imageDisplaySeconds = 5;
 
   @override
   void onInit() {
     super.onInit();
-    _loadCachedStatuses(); // Load from local cache immediately
-    _startListeningToActiveStatuses(); // then start realtime updates
+    _loadCachedStatuses();
+    _startListeningToActiveStatuses();
   }
 
   @override
   void onClose() {
+    _cancelImageTimer();
     _disposeVideo();
     _statusSubscription?.cancel();
     super.onClose();
   }
 
-  /// Load locally cached statuses first for fast UI
+  // ---------- CACHING ----------
   void _loadCachedStatuses() {
     final cached = box.read<List>('cached_statuses');
     if (cached != null) {
       try {
-        final list = cached.map((e) => StatusModel.fromJson(Map<String, dynamic>.from(e))).toList();
-        statuses.assignAll(list);
-        if (statuses.isNotEmpty) {
-          _maybeInitVideoForCurrent();
-        }
+        final list = cached
+            .map((e) => StatusModel.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+        flatStatuses.assignAll(list);
+        _regroupAndApply(list);
       } catch (_) {}
     }
   }
 
-  /// Save list to cache
   void _cacheStatuses(List<StatusModel> list) {
     final jsonList = list.map((s) => s.toJson()).toList();
     box.write('cached_statuses', jsonList);
   }
 
-  /// Upload file (image or video) to Firebase Storage and create Firestore status document
+
+  
+
+  // ---------- UPLOAD ----------
   Future<void> publishStatus(File mediaFile, String mediaType, {String? optionalText}) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -129,7 +142,6 @@ class StatusController extends GetxController {
     isUploading.value = true;
     try {
       final timestamp = DateTime.now();
-      final expiresAt = timestamp.add(Duration(hours: storyTTLHours));
       final path = 'statuses/${user.uid}/${timestamp.millisecondsSinceEpoch}_${mediaFile.path.split('/').last}';
       final ref = _storage.ref().child(path);
 
@@ -156,7 +168,6 @@ class StatusController extends GetxController {
         'mediaType': mediaType,
         'text': optionalText ?? '',
         'createdAt': Timestamp.fromDate(timestamp),
-        'expiresAt': Timestamp.fromDate(expiresAt),
       });
 
       Get.snackbar('Success', 'Status uploaded');
@@ -167,60 +178,208 @@ class StatusController extends GetxController {
     }
   }
 
-  /// Real-time listener + caching
+  // ---------- REALTIME LISTENING & GROUPING ----------
   void _startListeningToActiveStatuses() {
-    final now = Timestamp.fromDate(DateTime.now());
     isLoading.value = true;
 
+    // Listen to all statuses ordered by createdAt; we'll filter by last 24h locally and group by user
     _statusSubscription = _firestore
         .collection(statusesCollection)
-        .where('expiresAt', isGreaterThan: now)
         .orderBy('createdAt', descending: false)
         .snapshots()
         .listen((snapshot) {
-      final list = snapshot.docs.map((d) => StatusModel.fromDoc(d)).toList();
-      statuses.assignAll(list);
-      _cacheStatuses(list); // ✅ save to local cache
-      isLoading.value = false;
+      final now = DateTime.now();
 
-      if (currentIndex.value >= statuses.length) currentIndex.value = 0;
-      _maybeInitVideoForCurrent();
+      final list = snapshot.docs
+          .map((d) => StatusModel.fromDoc(d))
+          .where((status) {
+            final created = status.createdAt.toDate();
+            return now.difference(created).inHours < storyTTLHours;
+          })
+          .toList();
+
+      flatStatuses.assignAll(list);
+
+      // cache
+      _cacheStatuses(list);
+
+      // regroup by user and set default indices
+      _regroupAndApply(list);
+
+      isLoading.value = false;
     }, onError: (err) {
       isLoading.value = false;
       Get.snackbar('Error', 'Failed to load statuses: $err');
     });
   }
 
-  Future<void> _maybeInitVideoForCurrent() async {
+  void _regroupAndApply(List<StatusModel> list) {
+    // Group statuses by userId preserving order (createdAt ascending)
+    final Map<String, List<StatusModel>> map = {};
+    for (final s in list) {
+      map.putIfAbsent(s.userId, () => []).add(s);
+    }
+
+    final grouped = map.values.toList();
+
+    groupedStatuses.assignAll(grouped);
+
+    // If current indices are out-of-range after update, clamp them
+    if (groupIndex.value >= groupedStatuses.length) groupIndex.value = 0;
+    if (groupedStatuses.isEmpty) {
+      itemIndex.value = 0;
+    } else {
+      final currentGroup = groupedStatuses[groupIndex.value];
+      if (itemIndex.value >= currentGroup.length) itemIndex.value = 0;
+    }
+
+    // init media for the currently selected item
+    _maybeInitMediaForCurrent();
+  }
+
+  // ---------- MEDIA (video/image) HANDLING ----------
+  Future<void> _maybeInitMediaForCurrent() async {
+    _cancelImageTimer();
     _disposeVideo();
-    if (statuses.isEmpty) return;
-    final current = statuses[currentIndex.value];
+
+    if (groupedStatuses.isEmpty) return;
+
+    final currentGroup = groupedStatuses[groupIndex.value];
+    if (currentGroup.isEmpty) return;
+
+    final current = currentGroup[itemIndex.value];
+
     if (current.mediaType == 'video') {
       try {
         isVideoInitialized.value = false;
         videoController = VideoPlayerController.network(current.mediaUrl);
         await videoController!.initialize();
-        videoController!.setLooping(true);
-        await videoController!.play();
+        videoController!.setLooping(false); // play once; when finished we move to next
+        videoController!.play();
         isVideoInitialized.value = true;
+
+        // advance when video ends
+        videoController!.addListener(_videoListener);
       } catch (e) {
+        isVideoInitialized.value = false;
         Get.snackbar('Error', 'Video load failed: $e');
       }
+    } else {
+      // image: start auto-advance timer
+      _imageTimer = Timer(Duration(seconds: imageDisplaySeconds), () {
+        next(); // auto-advance after display time
+      });
+    }
+  }
+
+  void _videoListener() {
+    if (videoController == null) return;
+    final controller = videoController!;
+    if (!controller.value.isInitialized) return;
+    // If video finished playing, advance to next
+    if (controller.value.position >= controller.value.duration && !controller.value.isPlaying) {
+      // stop listening and advance
+      controller.removeListener(_videoListener);
+      next();
     }
   }
 
   void _disposeVideo() {
     try {
-      videoController?.pause();
-      videoController?.dispose();
-      videoController = null;
-      isVideoInitialized.value = false;
+      if (videoController != null) {
+        try {
+          videoController!.removeListener(_videoListener);
+        } catch (_) {}
+        videoController!.pause();
+        videoController!.dispose();
+      }
     } catch (_) {}
+    videoController = null;
+    isVideoInitialized.value = false;
   }
 
-  Future<void> setCurrentIndex(int i) async {
-    if (i < 0 || i >= statuses.length) return;
-    currentIndex.value = i;
-    await _maybeInitVideoForCurrent();
+  void _cancelImageTimer() {
+    if (_imageTimer != null) {
+      _imageTimer!.cancel();
+      _imageTimer = null;
+    }
+  }
+
+  
+
+  // ---------- NAVIGATION: next / previous ----------
+  /// Move to next item (inside same group). If last item in group -> go to next group.
+  Future<void> next() async {
+    _cancelImageTimer();
+    _disposeVideo();
+
+    if (groupedStatuses.isEmpty) return;
+
+    final currentGroup = groupedStatuses[groupIndex.value];
+    if (itemIndex.value < currentGroup.length - 1) {
+      itemIndex.value++;
+    } else {
+      // move to next group
+      if (groupIndex.value < groupedStatuses.length - 1) {
+        groupIndex.value++;
+        itemIndex.value = 0;
+      } else {
+        // reached very end — close screen by default (like stories)
+        Get.back();
+        return;
+      }
+    }
+    await _maybeInitMediaForCurrent();
+  }
+
+  /// Move to previous item. If at first item in group -> move to previous group's last item.
+  Future<void> previous() async {
+    _cancelImageTimer();
+    _disposeVideo();
+
+    if (groupedStatuses.isEmpty) return;
+
+    if (itemIndex.value > 0) {
+      itemIndex.value--;
+    } else {
+      if (groupIndex.value > 0) {
+        groupIndex.value--;
+        final previousGroup = groupedStatuses[groupIndex.value];
+        itemIndex.value = previousGroup.length - 1;
+      } else {
+        // at very first item — maybe close or do nothing
+        // we'll just stay at first
+        itemIndex.value = 0;
+      }
+    }
+    await _maybeInitMediaForCurrent();
+  }
+
+
+
+  // helper: go to specific group & item (used when tapping user strip etc)
+  Future<void> goTo(int gIndex, int iIndex) async {
+    if (gIndex < 0 || gIndex >= groupedStatuses.length) return;
+    final group = groupedStatuses[gIndex];
+    if (iIndex < 0 || iIndex >= group.length) return;
+    _cancelImageTimer();
+    _disposeVideo();
+    groupIndex.value = gIndex;
+    itemIndex.value = iIndex;
+    await _maybeInitMediaForCurrent();
+  }
+
+  // optional: get current group length (used by UI)
+  int currentGroupLength() {
+    if (groupedStatuses.isEmpty) return 0;
+    return groupedStatuses[groupIndex.value].length;
+  }
+
+  // optional: convenience to get current StatusModel
+  StatusModel? currentStatus() {
+    if (groupedStatuses.isEmpty) return null;
+    final group = groupedStatuses[groupIndex.value];
+    if (group.isEmpty) return null;
+    return group[itemIndex.value];
   }
 }

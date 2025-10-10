@@ -1,3 +1,4 @@
+// lib/presentation/status/view/status_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -19,12 +20,15 @@ class _StatusScreenState extends State<StatusScreen> {
   @override
   void initState() {
     super.initState();
-    // optionally fetch once if you don't want real-time: controller.fetchActiveStatusesOnce();
+    // controller starts listening in onInit
   }
 
   @override
   void dispose() {
-    Get.delete<StatusController>();
+    // keep controller lifecycle as you prefer; we remove it here to free resources
+    try {
+      Get.delete<StatusController>();
+    } catch (_) {}
     super.dispose();
   }
 
@@ -37,7 +41,7 @@ class _StatusScreenState extends State<StatusScreen> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (controller.statuses.isEmpty) {
+        if (controller.groupedStatuses.isEmpty) {
           return const Center(
             child: Text(
               'No active statuses',
@@ -46,8 +50,12 @@ class _StatusScreenState extends State<StatusScreen> {
           );
         }
 
-        final current = controller.statuses[controller.currentIndex.value];
+        final groupIndex = controller.groupIndex.value;
+        final itemIndex = controller.itemIndex.value;
+        final currentGroup = controller.groupedStatuses[groupIndex];
+        final current = currentGroup[itemIndex];
 
+        // choose media widget
         Widget mediaWidget;
         if (current.mediaType == 'video' && controller.isVideoInitialized.value && controller.videoController != null) {
           mediaWidget = SizedBox.expand(
@@ -66,44 +74,58 @@ class _StatusScreenState extends State<StatusScreen> {
             child: Image.network(
               current.mediaUrl,
               fit: BoxFit.cover,
+              loadingBuilder: (ctx, child, progress) {
+                if (progress == null) return child;
+                return const Center(child: CircularProgressIndicator());
+              },
               errorBuilder: (_, __, ___) => const Center(child: Text('Failed to load', style: TextStyle(color: Colors.white))),
             ),
           );
         }
 
-        return Stack(
-          children: [
-            // Full-screen media (image/video)
-            Positioned.fill(child: mediaWidget),
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) {
+            final w = MediaQuery.of(context).size.width;
+            final dx = details.globalPosition.dx;
+            // left half -> previous; right half -> next
+            if (dx < w * 0.4) {
+              controller.previous();
+            } else {
+              controller.next();
+            }
+          },
+          child: Stack(
+            children: [
+              Positioned.fill(child: mediaWidget),
 
-            // Overlay
-            Positioned.fill(
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black26,
-                      Colors.transparent,
-                      Colors.transparent,
-                      Colors.black38,
-                    ],
+              // subtle gradient overlay
+              Positioned.fill(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black26,
+                        Colors.transparent,
+                        Colors.transparent,
+                        Colors.black38,
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            // Progress indicators
-            Positioned(
-              top: 50.h,
-              left: 20.w,
-              right: 20.w,
-              child: Row(
-                children: List.generate(
-                  controller.statuses.length,
-                  (index) {
-                    final isFilled = index <= controller.currentIndex.value;
+              // progress indicators for current group
+              Positioned(
+                top: 50.h,
+                left: 20.w,
+                right: 20.w,
+                child: Row(
+                  children: List.generate(currentGroup.length, (index) {
+                    final isFilled = index < itemIndex;
+                    final isActive = index == itemIndex;
                     return Expanded(
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 2.w),
@@ -113,98 +135,81 @@ class _StatusScreenState extends State<StatusScreen> {
                             color: isFilled ? const Color(0xFFE5E7EB) : const Color(0xFFE5E7EB).withOpacity(0.4),
                             borderRadius: BorderRadius.circular(100.r),
                           ),
+                          // active indicator overlay (progress) could be added later
                         ),
                       ),
                     );
-                  },
+                  }),
                 ),
               ),
-            ),
 
-            // Top user info
-            Positioned(
-              top: 80.h,
-              left: 10.w,
-              right: 10.w,
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
-                    onPressed: () => Get.back(),
-                  ),
-                  SizedBox(width: 2.w),
-                  CircleAvatar(
-                    radius: 24.r,
-                    backgroundImage: current.userAvatar.isNotEmpty ? NetworkImage(current.userAvatar) as ImageProvider : const AssetImage('assets/images/user_profile.png'),
-                    backgroundColor: AppColors.primary.withOpacity(0.5),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(current.userName, style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.bold)),
-                        Text(
-                          _formatTimeAgo(current.createdAt.toDate()),
-                          style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14.sp),
-                        ),
-                      ],
+              // top bar: back + avatar + name + time
+              Positioned(
+                top: 80.h,
+                left: 10.w,
+                right: 10.w,
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+                      onPressed: () => Get.back(),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.more_vert, color: Colors.white, size: 28),
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-            ),
-
-            // Bottom story text
-            Positioned(
-              left: 20.w,
-              right: 20.w,
-              bottom: 120.h,
-              child: Text(
-                '', // you can add a 'text' field and display: current.text
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w500,
-                  fontSize: 18.sp,
-                  height: 31.59 / 20.31,
-                  color: Colors.white,
+                    SizedBox(width: 2.w),
+                    CircleAvatar(
+                      radius: 24.r,
+                      backgroundImage: current.userAvatar.isNotEmpty ? NetworkImage(current.userAvatar) as ImageProvider : const AssetImage('assets/images/user_profile.png'),
+                      backgroundColor: AppColors.primary.withOpacity(0.5),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(current.userName, style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.bold)),
+                          Text(
+                            _formatTimeAgo(current.createdAt.toDate()),
+                            style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14.sp),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.more_vert, color: Colors.white, size: 28),
+                      onPressed: () {},
+                    ),
+                  ],
                 ),
-                textAlign: TextAlign.start,
               ),
-            ),
 
-            // Bottom action icons
-            Positioned(
-              right: 20.w,
-              bottom: 40.h,
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 32.r,
-                    backgroundColor: const Color(0x33000000),
-                    child: SvgPicture.asset('assets/icons/like_button.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 28.h, width: 28.w),
-                  ),
-                  SizedBox(width: 10.w),
-                  CircleAvatar(
-                    radius: 32.r,
-                    backgroundColor: const Color(0x33000000),
-                    child: SvgPicture.asset('assets/icons/left_share.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 25.h, width: 25.w),
-                  ),
-                  SizedBox(width: 10.w),
-                  CircleAvatar(
-                    radius: 32.r,
-                    backgroundColor: const Color(0x33000000),
-                    child: SvgPicture.asset('assets/icons/right_share.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 25.h, width: 25.w),
-                  ),
-                ],
+              // bottom actions (like, share) unchanged
+              Positioned(
+                right: 20.w,
+                bottom: 40.h,
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 32.r,
+                      backgroundColor: const Color(0x33000000),
+                      child: SvgPicture.asset('assets/icons/like_button.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 28.h, width: 28.w),
+                    ),
+                    SizedBox(width: 10.w),
+                    CircleAvatar(
+                      radius: 32.r,
+                      backgroundColor: const Color(0x33000000),
+                      child: SvgPicture.asset('assets/icons/left_share.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 25.h, width: 25.w),
+                    ),
+                    SizedBox(width: 10.w),
+                    CircleAvatar(
+                      radius: 32.r,
+                      backgroundColor: const Color(0x33000000),
+                      child: SvgPicture.asset('assets/icons/right_share.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 25.h, width: 25.w),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       }),
     );
@@ -219,7 +224,6 @@ class _StatusScreenState extends State<StatusScreen> {
   }
 }
 
-/// Simple wrapper to use VideoPlayerController in a widget tree
 class VideoPlayerWidget extends StatefulWidget {
   final VideoPlayerController controller;
   const VideoPlayerWidget(this.controller, {super.key});
