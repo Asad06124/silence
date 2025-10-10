@@ -63,17 +63,17 @@ class AppPages {
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginScreen(),
-      binding: AppBinding(), // Use AppBinding
+     // binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.otp,
       page: () => const OtpVerificationScreen(),
-      binding: AppBinding(), // Use AppBinding
+     // binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.createAccount,
       page: () => const CreateAccountScreen(),
-      binding: AppBinding(), // Use AppBinding
+      //binding: AppBinding(), // Use AppBinding
     ),
     GetPage(
       name: AppRoutes.inboxscreen,

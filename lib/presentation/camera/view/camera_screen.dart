@@ -11,12 +11,13 @@ class CameraScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppCameraController controller = Get.put(AppCameraController());
+    // Get controller via Get.find() because it's provided by Binding
+     final AppCameraController controller =
+        Get.put(AppCameraController(), permanent: true);
 
     return Scaffold(
       body: Column(
         children: [
-          // Header
           Container(
             width: double.infinity,
             height: 130.h,
@@ -32,8 +33,6 @@ class CameraScreen extends StatelessWidget {
               ),
             ),
           ),
-
-          // Camera preview section
           Expanded(
             child: Obx(() {
               if (!controller.isCameraInitialized.value) {
@@ -43,10 +42,7 @@ class CameraScreen extends StatelessWidget {
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Camera live preview
                   CameraPreview(controller.cameraController!),
-
-                  // Switch camera
                   Positioned(
                     top: 10.h,
                     right: 25.w,
@@ -64,8 +60,6 @@ class CameraScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-
-                  // Gallery icon
                   Positioned(
                     left: 40.w,
                     bottom: 35.h,
@@ -78,19 +72,70 @@ class CameraScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-
-                  // Capture button
+                  // Recording indicator
+                  Obx(() {
+                    if (!controller.isRecording.value) return const SizedBox.shrink();
+                    return Positioned(
+                      top: 20.h,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 12.w,
+                            height: 12.w,
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Text(
+                            "${controller.recordingDuration.value}s",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  // Capture/record button
                   Positioned(
-                    left: (MediaQuery.of(context).size.width - 65.w) / 2,
+                    left: (MediaQuery.of(context).size.width - 80.w) / 2,
                     bottom: 20.h,
                     child: GestureDetector(
                       onTap: controller.capturePhoto,
-                      child: SvgPicture.asset(
-                        'assets/icons/camera_capture.svg',
-                        width: 65.w,
-                        height: 65.h,
-                        color: Colors.white,
-                      ),
+                      onLongPress: controller.startVideoRecording,
+                      onLongPressUp: controller.stopVideoRecording,
+                      behavior: HitTestBehavior.opaque,
+                      child: Obx(() => AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: controller.isRecording.value ? 85.w : 70.w,
+                            height: controller.isRecording.value ? 85.w : 70.w,
+                            decoration: BoxDecoration(
+                              color: controller.isRecording.value
+                                  ? Colors.red.withOpacity(0.8)
+                                  : Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.7),
+                                width: 3,
+                              ),
+                            ),
+                            child: Icon(
+                              controller.isRecording.value
+                                  ? Icons.stop
+                                  : Icons.camera_alt,
+                              color: controller.isRecording.value
+                                  ? Colors.white
+                                  : AppColors.primary,
+                              size: 32.w,
+                            ),
+                          )),
                     ),
                   ),
                 ],

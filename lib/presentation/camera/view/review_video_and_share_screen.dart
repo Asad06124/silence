@@ -1,15 +1,20 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:video_player/video_player.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/presentation/camera/view/viewmodel/review_video_and_share_controller.dart';
 
 class ReviewVideoAndShareScreen extends StatelessWidget {
   const ReviewVideoAndShareScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.put(ReviewVideoAndShareController());
+
     return Scaffold(
       backgroundColor: AppColors.secondary,
       body: Column(
@@ -24,16 +29,14 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 16.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    // Back icon
                     Padding(
                       padding: EdgeInsets.only(top: 10.h),
                       child: Row(
                         children: [
                           IconButton(
                             icon: SvgPicture.asset(
-                              'assets/icons/close_icon.svg', // Placeholder for cross SVG
+                              'assets/icons/close_icon.svg',
                               colorFilter: const ColorFilter.mode(
                                 Colors.white,
                                 BlendMode.srcIn,
@@ -46,7 +49,6 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    // Title
                     Padding(
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: SubHeadingDm16(
@@ -61,60 +63,61 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
             ),
           ),
 
-          // Image Container with SVG overlay
+          // 🔹 Video Preview Area (replaces image)
           SizedBox(
             height: 500.h,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 10.h),
-              child: Stack(
+            child: Obx(() {
+              if (controller.isVideoInitialized.isFalse ||
+                  controller.capturedVideo.value == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              return Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
-                    'assets/images/review_image.png',
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Center(
-                        child: Text(
-                          'Review Video Image Not Found',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            color: Colors.black,
-                          ),
-                        ),
-                      );
-                    },
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8.r),
+                    child: VideoPlayer(controller.videoPlayerController!),
                   ),
-                  Center(
-                    child: SvgPicture.asset(
-                      'assets/icons/play_icon.svg',
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
+                  // Play / pause overlay
+                  GestureDetector(
+                    onTap: () {
+                      if (controller.videoPlayerController!.value.isPlaying) {
+                        controller.videoPlayerController!.pause();
+                      } else {
+                        controller.videoPlayerController!.play();
+                      }
+                    },
+                    child: Center(
+                      child: SvgPicture.asset(
+                        controller.videoPlayerController!.value.isPlaying
+                            ? 'assets/icons/pause_icon.svg'
+                            : 'assets/icons/play_icon.svg',
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                        width: 60.sp,
+                        height: 60.sp,
                       ),
-                      width: 60.sp,
-                      height: 60.sp,
                     ),
                   ),
                 ],
-              ),
-            ),
+              );
+            }),
           ),
 
           SizedBox(height: 18.h),
 
-          // Video Duration Bar with corrected layout
+          // Progress bar (static visual from your UI)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 74.w),
             child: SizedBox(
-              height:
-                  32.h, // Expanded height to hold text and bar without clipping
+              height: 32.h,
               width: 394.w,
               child: Stack(
-                clipBehavior:
-                    Clip.none, // Allows children to overflow the parent
+                clipBehavior: Clip.none,
                 children: [
-                  // Progress Bar
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(
@@ -126,11 +129,10 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Played portion
                   Align(
                     alignment: Alignment.bottomLeft,
                     child: Container(
-                      width: 147.w, // 50% played as an example
+                      width: 147.w,
                       height: 8.h,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(4.r),
@@ -138,10 +140,9 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Current Time
                   Positioned(
                     left: 0,
-                    bottom: 12.h, // Positioned above the bar
+                    bottom: 12.h,
                     child: Text(
                       '00:15',
                       style: TextStyle(
@@ -151,10 +152,9 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Total Time
                   Positioned(
                     right: 0,
-                    bottom: 12.h, // Positioned above the bar
+                    bottom: 12.h,
                     child: Text(
                       '01:30',
                       style: TextStyle(
@@ -164,12 +164,8 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // The moving dot
                   Positioned(
-                    left:
-                        147.w -
-                        (16.w /
-                            2), // Position at end of played portion, centered
+                    left: 147.w - (16.w / 2),
                     bottom: -2.9,
                     child: Container(
                       width: 16.w,
@@ -189,15 +185,14 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
             ),
           ),
 
-          // Bottom Icons Row with increased spacing
+          // Bottom Icons
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 50.w, vertical: 30.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Left Cross Icon
                 GestureDetector(
-                  onTap: () {},
+                  onTap: controller.retakeVideo,
                   child: CircleAvatar(
                     radius: 30.r,
                     backgroundColor: const Color(0xFFF21707),
@@ -212,10 +207,9 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Right Tick Icon
                 GestureDetector(
                   onTap: () {
-                    //Get.toNamed('/videogallery');
+                    Get.snackbar('Video', 'Video confirmed for sharing!');
                   },
                   child: CircleAvatar(
                     radius: 30.r,

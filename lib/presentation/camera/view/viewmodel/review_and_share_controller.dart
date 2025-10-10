@@ -4,21 +4,21 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:silence/core/services/status_service.dart';
+
 
 class ReviewAndShareController extends GetxController {
   final Rx<File?> capturedImage = Rx<File?>(null);
+  final StatusService _statusService = StatusService();
 
-  /// Set image file from camera
   void setCapturedImage(File file) {
     capturedImage.value = file;
   }
 
-  /// Retake photo — go back to camera screen
   void retakePhoto() {
     Get.back();
   }
 
-  /// Save photo to gallery using image_gallery_saver_plus
   Future<void> confirmPhoto() async {
     try {
       final image = capturedImage.value;
@@ -27,21 +27,13 @@ class ReviewAndShareController extends GetxController {
         return;
       }
 
-      // Request permissions (camera + photos)
       final storagePermission = await Permission.photos.request();
       if (!storagePermission.isGranted) {
-        Get.snackbar(
-          'Permission Denied',
-          'Gallery permission is required to save image.',
-          snackPosition: SnackPosition.BOTTOM,
-        );
+        Get.snackbar('Permission Denied', 'Gallery permission is required.');
         return;
       }
 
-      // Read bytes from the file
       final Uint8List bytes = await image.readAsBytes();
-
-      // Save image to gallery
       final result = await ImageGallerySaverPlus.saveImage(
         bytes,
         quality: 100,
@@ -49,24 +41,14 @@ class ReviewAndShareController extends GetxController {
       );
 
       if (result['isSuccess'] == true) {
-        Get.snackbar(
-          'Success',
-          'Photo saved to gallery successfully!',
-          snackPosition: SnackPosition.BOTTOM,
-        );
+        // ✅ Upload to Firebase as status
+        await _statusService.uploadStatus(image, 'image');
+        Get.snackbar('Success', 'Photo saved and uploaded as status!');
       } else {
-        Get.snackbar(
-          'Error',
-          'Failed to save photo.',
-          snackPosition: SnackPosition.BOTTOM,
-        );
+        Get.snackbar('Error', 'Failed to save photo.');
       }
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to save image: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      Get.snackbar('Error', 'Failed: $e');
     }
   }
 }

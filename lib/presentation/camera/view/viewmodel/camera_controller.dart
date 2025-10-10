@@ -1,15 +1,24 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:camera/camera.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:silence/presentation/camera/view/review_and_share_screen.dart';
+import 'package:silence/presentation/camera/view/review_video_and_share_screen.dart';
 import 'package:silence/presentation/camera/view/viewmodel/review_and_share_controller.dart';
+import 'package:silence/presentation/camera/view/viewmodel/review_video_and_share_controller.dart';
 
 class AppCameraController extends GetxController {
   final isCameraInitialized = false.obs;
+  final isRecording = false.obs;
+  final recordingDuration = 0.obs; // seconds elapsed for video recording
+
   CameraController? cameraController;
   List<CameraDescription>? cameras;
   int selectedCameraIndex = 0;
+
+  Timer? _timer;
 
   @override
   void onInit() {
@@ -20,11 +29,11 @@ class AppCameraController extends GetxController {
   /// Initialize camera and request permissions
   Future<void> _initCamera() async {
     try {
-      // Request camera permission
       final cameraPermission = await Permission.camera.request();
+      final micPermission = await Permission.microphone.request();
 
-      if (!cameraPermission.isGranted) {
-        Get.snackbar('Permission Denied', 'Camera permission is required');
+      if (!cameraPermission.isGranted || !micPermission.isGranted) {
+        Get.snackbar('Permission Denied', 'Camera and microphone permissions are required');
         return;
       }
 
@@ -37,7 +46,7 @@ class AppCameraController extends GetxController {
       cameraController = CameraController(
         cameras![selectedCameraIndex],
         ResolutionPreset.high,
-        enableAudio: false,
+        enableAudio: true,
       );
 
       await cameraController!.initialize();
@@ -64,7 +73,7 @@ class AppCameraController extends GetxController {
       cameraController = CameraController(
         cameras![selectedCameraIndex],
         ResolutionPreset.high,
-        enableAudio: false,
+        enableAudio: true,
       );
 
       await cameraController!.initialize();
@@ -77,32 +86,101 @@ class AppCameraController extends GetxController {
     }
   }
 
-  /// Capture photo and go to review screen
+  /// 📸 Capture photo on single tap
   Future<void> capturePhoto() async {
     if (!(cameraController?.value.isInitialized ?? false)) return;
+    if (isRecording.value) return; // avoid conflict while recording
 
     try {
       final XFile image = await cameraController!.takePicture();
 
-      // Pass image to review controller
       final reviewController = Get.put(ReviewAndShareController());
       reviewController.setCapturedImage(File(image.path));
 
-      // Navigate to Review & Share screen
       Get.to(() => const ReviewAndShareScreen());
     } catch (e) {
       Get.snackbar('Error', 'Failed to capture photo: $e');
     }
   }
 
-  /// Placeholder for gallery
+  /// 🎥 Start recording on long press hold
+  Future<void> startVideoRecording() async {
+    if (!(cameraController?.value.isInitialized ?? false)) return;
+    if (isRecording.value) return;
+
+    try {
+      await cameraController!.startVideoRecording();
+      isRecording.value = true;
+      recordingDuration.value = 0;
+
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        recordingDuration.value++;
+      });
+    } catch (e) {
+      isRecording.value = false;
+      Get.snackbar('Error', 'Failed to start recording: $e');
+    }
+  }
+
+  /// 🛑 Stop recording on release
+  Future<void> stopVideoRecording() async {
+    if (!isRecording.value) return;
+
+    try {
+      final XFile video = await cameraController!.stopVideoRecording();
+      _timer?.cancel();
+      isRecording.value = false;
+
+      final videoController = Get.put(ReviewVideoAndShareController());
+      videoController.setCapturedVideo(File(video.path));
+
+      Get.to(() => const ReviewVideoAndShareScreen());
+    } catch (e) {
+      isRecording.value = false;
+      _timer?.cancel();
+      Get.snackbar('Error', 'Failed to stop recording: $e');
+    }
+  }
+
+  /// 🖼 Pick image or video from gallery (shows both)
   Future<void> pickFromGallery() async {
-    Get.snackbar('Info', 'Gallery picker coming soon');
+    try {
+      final storagePermission = await Permission.photos.request();
+      if (!storagePermission.isGranted) {
+        Get.snackbar('Permission Denied', 'Gallery access is required');
+        return;
+      }
+
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.media, // allows both images & videos
+        allowMultiple: false,
+      );
+
+      if (result == null || result.files.isEmpty) return;
+
+      final file = File(result.files.single.path!);
+      final ext = result.files.single.extension?.toLowerCase();
+
+      final isVideo = ['mp4', 'mov', 'avi', 'mkv'].contains(ext);
+
+      if (isVideo) {
+        final videoController = Get.put(ReviewVideoAndShareController());
+        videoController.setCapturedVideo(file);
+        Get.to(() => const ReviewVideoAndShareScreen());
+      } else {
+        final reviewController = Get.put(ReviewAndShareController());
+        reviewController.setCapturedImage(file);
+        Get.to(() => const ReviewAndShareScreen());
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to pick from gallery: $e');
+    }
   }
 
   @override
   void onClose() {
     cameraController?.dispose();
+    _timer?.cancel();
     super.onClose();
   }
 }

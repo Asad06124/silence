@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
-import 'package:silence/core/theme/app_colors.dart'; // Assuming GetX for navigation, can be replaced with standard Navigator
-
-// Define your AppColors. If they are already defined in app_colors.dart, you can remove this.
-// class AppColors {
-
-//   static const Color lightGreyBackground = Color(0xFFE5E7EB); // For the progress indicators
-// }
+import 'package:silence/core/theme/app_colors.dart';
+import 'package:silence/presentation/status/viewmodel/status_controller.dart';
+import 'package:video_player/video_player.dart';
 
 class StatusScreen extends StatefulWidget {
   const StatusScreen({super.key});
@@ -18,239 +14,242 @@ class StatusScreen extends StatefulWidget {
 }
 
 class _StatusScreenState extends State<StatusScreen> {
-  // Example data for multiple statuses
-  final int _numStatuses = 3;
-  int _currentStatusIndex = 0; // Currently viewing the first status
+  final StatusController controller = Get.put(StatusController());
+
+  @override
+  void initState() {
+    super.initState();
+    // optionally fetch once if you don't want real-time: controller.fetchActiveStatusesOnce();
+  }
+
+  @override
+  void dispose() {
+    Get.delete<StatusController>();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black, // Background behind the status image
-      body: Stack(
-        children: [
-          // 1. Full-screen Status Image/Video
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/mountains.png', // Replace with your actual status image path
-              fit: BoxFit.cover,
-            ),
-          ),
+      backgroundColor: Colors.black,
+      body: Obx(() {
+        if (controller.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-          // Dark overlay for text readability (optional, but helps with light backgrounds)
-          Positioned.fill(
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black26, // Top subtle dark
-                    Colors.transparent,
-                    Colors.transparent,
-                    Colors.black38, // Bottom darker for text
-                  ],
-                ),
+        if (controller.statuses.isEmpty) {
+          return const Center(
+            child: Text(
+              'No active statuses',
+              style: TextStyle(color: Colors.white),
+            ),
+          );
+        }
+
+        final current = controller.statuses[controller.currentIndex.value];
+
+        Widget mediaWidget;
+        if (current.mediaType == 'video' && controller.isVideoInitialized.value && controller.videoController != null) {
+          mediaWidget = SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: SizedBox(
+                width: controller.videoController!.value.size.width,
+                height: controller.videoController!.value.size.height,
+                child: VideoPlayerWidget(controller.videoController!),
               ),
             ),
-          ),
-
-          // 2. Status Progress Indicators
-          Positioned(
-            top: 50.h, // Adjusted for status bar and a bit of padding
-            left: 20.w,
-            right: 20.w,
-            child: Row(
-              children: List.generate(_numStatuses, (index) {
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.w,
-                    ), // Space between lines
-                    child: _StatusProgressIndicator(
-                      isFilled:
-                          index <=
-                          _currentStatusIndex, // Fill if it's current or already seen
-                    ),
-                  ),
-                );
-              }),
+          );
+        } else {
+          mediaWidget = Positioned.fill(
+            child: Image.network(
+              current.mediaUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const Center(child: Text('Failed to load', style: TextStyle(color: Colors.white))),
             ),
-          ),
+          );
+        }
 
-          // 3. Top User Info Bar
-          Positioned(
-            top: 80.h, // Below progress indicators
-            left: 10.w,
-            right: 10.w,
-            child: Row(
-              children: [
-                // Back Icon
-                IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                  onPressed: () {
-                    // Handle back action
-                    Get.back(); // Using GetX back, replace with Navigator.pop(context) if not using GetX
-                  },
-                ),
-                SizedBox(width: 2.w),
+        return Stack(
+          children: [
+            // Full-screen media (image/video)
+            Positioned.fill(child: mediaWidget),
 
-                // Circular Avatar
-                CircleAvatar(
-                  radius: 24.r,
-                  backgroundImage: const AssetImage(
-                    'assets/images/user_profile.png',
-                  ), // User's avatar
-                  backgroundColor: AppColors.primary.withOpacity(
-                    0.5,
-                  ), // Fallback color
-                ),
-                SizedBox(width: 12.w),
-
-                // Name and Time
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Alex Johnson',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '25 minutes ago', // Dynamic time
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
-                          fontSize: 14.sp,
-                        ),
-                      ),
+            // Overlay
+            Positioned.fill(
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black26,
+                      Colors.transparent,
+                      Colors.transparent,
+                      Colors.black38,
                     ],
                   ),
                 ),
+              ),
+            ),
 
-                // Three Dot Icon
-                IconButton(
-                  icon: const Icon(
-                    Icons.more_vert,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                  onPressed: () {
-                    // Handle more options
+            // Progress indicators
+            Positioned(
+              top: 50.h,
+              left: 20.w,
+              right: 20.w,
+              child: Row(
+                children: List.generate(
+                  controller.statuses.length,
+                  (index) {
+                    final isFilled = index <= controller.currentIndex.value;
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2.w),
+                        child: Container(
+                          height: 4.h,
+                          decoration: BoxDecoration(
+                            color: isFilled ? const Color(0xFFE5E7EB) : const Color(0xFFE5E7EB).withOpacity(0.4),
+                            borderRadius: BorderRadius.circular(100.r),
+                          ),
+                        ),
+                      ),
+                    );
                   },
                 ),
-              ],
-            ),
-          ),
-
-          // 4. Story Text at the Bottom
-          Positioned(
-            left: 20.w,
-            right: 20.w,
-            bottom: 120.h, // Above the action icons
-            child: Text(
-              'Amazing sunset from my weekend hike! 🌄', // Dynamic story text
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w500,
-                fontSize: 18.sp,
-                height: 31.59 / 20.31, // Calculate line-height from px values
-                color: Colors.white,
-                // leading-trim: NONE is not a direct Flutter property, handled by height
-                // letter-spacing: 0% is default
               ),
-              textAlign: TextAlign.start,
             ),
-          ),
 
-          // 5. Bottom Action Icons
-      // 5. Bottom Action Icons
-Positioned(
-  right: 20.w,
-  bottom: 40.h,
-  child: Row(
-    children: [
-      // Heart Icon (now with a circular background)
-      CircleAvatar(
-        radius: 32.r, // Adjust radius to match the others
-        backgroundColor: const Color(0x33000000), // Apply the specified color
-        child: SvgPicture.asset(
-          'assets/icons/like_button.svg',
-          colorFilter: const ColorFilter.mode(
-            Colors.white,
-            BlendMode.srcIn,
-          ),
-          height: 28.h,
-          width: 28.w,
-        ),
-      ),
-      SizedBox(width: 10.w),
+            // Top user info
+            Positioned(
+              top: 80.h,
+              left: 10.w,
+              right: 10.w,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+                    onPressed: () => Get.back(),
+                  ),
+                  SizedBox(width: 2.w),
+                  CircleAvatar(
+                    radius: 24.r,
+                    backgroundImage: current.userAvatar.isNotEmpty ? NetworkImage(current.userAvatar) as ImageProvider : const AssetImage('assets/images/user_profile.png'),
+                    backgroundColor: AppColors.primary.withOpacity(0.5),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(current.userName, style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.bold)),
+                        Text(
+                          _formatTimeAgo(current.createdAt.toDate()),
+                          style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14.sp),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.more_vert, color: Colors.white, size: 28),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
 
-      // Reply Icon
-      CircleAvatar(
-        radius: 32.r,
-        backgroundColor: const Color(0x33000000),
-        child: SvgPicture.asset(
-          'assets/icons/left_share.svg',
-          colorFilter: const ColorFilter.mode(
-            Colors.white,
-            BlendMode.srcIn,
-          ),
-          height: 25.h,
-          width: 25.w,
-        ),
-      ),
-      SizedBox(width: 10.w),
+            // Bottom story text
+            Positioned(
+              left: 20.w,
+              right: 20.w,
+              bottom: 120.h,
+              child: Text(
+                '', // you can add a 'text' field and display: current.text
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w500,
+                  fontSize: 18.sp,
+                  height: 31.59 / 20.31,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.start,
+              ),
+            ),
 
-      // Share Icon
-      CircleAvatar(
-        radius: 32.r,
-        backgroundColor: const Color(0x33000000),
-        child: SvgPicture.asset(
-          'assets/icons/right_share.svg',
-          colorFilter: const ColorFilter.mode(
-            Colors.white,
-            BlendMode.srcIn,
-          ),
-          height: 25.h,
-          width: 25.w,
-        ),
-      ),
-    ],
-  ),
-),
-        ],
-      ),
+            // Bottom action icons
+            Positioned(
+              right: 20.w,
+              bottom: 40.h,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 32.r,
+                    backgroundColor: const Color(0x33000000),
+                    child: SvgPicture.asset('assets/icons/like_button.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 28.h, width: 28.w),
+                  ),
+                  SizedBox(width: 10.w),
+                  CircleAvatar(
+                    radius: 32.r,
+                    backgroundColor: const Color(0x33000000),
+                    child: SvgPicture.asset('assets/icons/left_share.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 25.h, width: 25.w),
+                  ),
+                  SizedBox(width: 10.w),
+                  CircleAvatar(
+                    radius: 32.r,
+                    backgroundColor: const Color(0x33000000),
+                    child: SvgPicture.asset('assets/icons/right_share.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn), height: 25.h, width: 25.w),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      }),
     );
+  }
+
+  String _formatTimeAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} minutes ago';
+    if (diff.inHours < 24) return '${diff.inHours} hours ago';
+    return '${diff.inDays} days ago';
   }
 }
 
-// Custom widget for the status progress indicators
-class _StatusProgressIndicator extends StatelessWidget {
-  final bool isFilled;
+/// Simple wrapper to use VideoPlayerController in a widget tree
+class VideoPlayerWidget extends StatefulWidget {
+  final VideoPlayerController controller;
+  const VideoPlayerWidget(this.controller, {super.key});
 
-  const _StatusProgressIndicator({required this.isFilled});
+  @override
+  State<VideoPlayerWidget> createState() => _VideoPlayerWidgetState();
+}
+
+class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_listener);
+  }
+
+  void _listener() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_listener);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 134.62660217285156.w, // Using .w for responsive width
-      height: 4.512820720672607.h, // Using .h for responsive height
-      decoration: BoxDecoration(
-        color: isFilled
-            ? const Color(0xFFE5E7EB)
-            : const Color(0xFFE5E7EB).withOpacity(0.4),
-        borderRadius: BorderRadius.circular(
-          11280.92.r,
-        ), // Very high radius for pill shape
-      ),
-    );
+    if (!widget.controller.value.isInitialized) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return AspectRatio(aspectRatio: widget.controller.value.aspectRatio, child: VideoPlayer(widget.controller));
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:get_storage/get_storage.dart';
 import 'firebase_options.dart';
 import 'core/theme/theme.dart';
 import 'core/routes/app_pages.dart';
@@ -35,7 +36,8 @@ void main() async {
   final user = FirebaseAuth.instance.currentUser;
   final initialRoute = user == null ? AppRoutes.login : AppRoutes.navigationbar; 
   // 👆 Change AppRoutes.bottomNavBar to whatever your home screen route is
-
+WidgetsFlutterBinding.ensureInitialized();
+  await GetStorage.init();
   runApp(MyApp(initialRoute: initialRoute));
 }
 
