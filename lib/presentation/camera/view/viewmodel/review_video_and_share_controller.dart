@@ -6,16 +6,15 @@ import 'package:video_player/video_player.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-
 class ReviewVideoAndShareController extends GetxController {
   final Rx<File?> capturedVideo = Rx<File?>(null);
   VideoPlayerController? videoPlayerController;
   final isVideoInitialized = false.obs;
   final StatusService _statusService = StatusService();
 
-  void setCapturedVideo(File file) {
+  void setCapturedVideo(File file) async {
     capturedVideo.value = file;
-    _initializeMedia(file);
+    await _initializeMedia(file);
   }
 
   Future<void> _initializeMedia(File file) async {
@@ -23,7 +22,6 @@ class ReviewVideoAndShareController extends GetxController {
       isVideoInitialized.value = false;
       return;
     }
-
     try {
       videoPlayerController = VideoPlayerController.file(file);
       await videoPlayerController!.initialize();
@@ -48,14 +46,14 @@ class ReviewVideoAndShareController extends GetxController {
       return;
     }
 
-    final isVideo = _isVideoFile(file.path);
-
     try {
       final permission = await Permission.photos.request();
       if (!permission.isGranted) {
         Get.snackbar('Permission Denied', 'Gallery permission required');
         return;
       }
+
+      final isVideo = _isVideoFile(file.path);
 
       if (isVideo) {
         final result = await ImageGallerySaverPlus.saveFile(
@@ -64,7 +62,7 @@ class ReviewVideoAndShareController extends GetxController {
         );
         if (result['isSuccess'] == true) {
           await _statusService.uploadStatus(file, 'video');
-          Get.snackbar('Success', 'Video saved and uploaded as status!');
+          Get.snackbar('Success', 'Video saved & uploaded as status!');
         } else {
           Get.snackbar('Error', 'Failed to save video.');
         }
@@ -77,13 +75,15 @@ class ReviewVideoAndShareController extends GetxController {
         );
         if (result['isSuccess'] == true) {
           await _statusService.uploadStatus(file, 'image');
-          Get.snackbar('Success', 'Photo saved and uploaded as status!');
+          Get.snackbar('Success', 'Image saved & uploaded as status!');
         } else {
           Get.snackbar('Error', 'Failed to save image.');
         }
       }
     } catch (e) {
       Get.snackbar('Error', 'Failed to save media: $e');
+    } finally {
+      _disposeVideoPlayer();
     }
   }
 

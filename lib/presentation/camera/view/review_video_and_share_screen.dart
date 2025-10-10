@@ -15,6 +15,12 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.put(ReviewVideoAndShareController());
 
+    // ✅ Load the captured file (passed via Get.arguments)
+    final file = Get.arguments as File?;
+    if (file != null) {
+      controller.setCapturedVideo(file);
+    }
+
     return Scaffold(
       backgroundColor: AppColors.secondary,
       body: Column(
@@ -44,7 +50,9 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                               width: 16.sp,
                               height: 16.sp,
                             ),
-                            onPressed: () => Get.back(),
+                            onPressed: () {
+                              controller.retakeVideo();
+                            },
                           ),
                         ],
                       ),
@@ -63,9 +71,8 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
             ),
           ),
 
-          // 🔹 Video Preview Area (replaces image)
-          SizedBox(
-            height: 500.h,
+          // 🔹 Video Preview Area
+          Expanded(
             child: Obx(() {
               if (controller.isVideoInitialized.isFalse ||
                   controller.capturedVideo.value == null) {
@@ -77,9 +84,12 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8.r),
-                    child: VideoPlayer(controller.videoPlayerController!),
+                    child: AspectRatio(
+                      aspectRatio:
+                          controller.videoPlayerController!.value.aspectRatio,
+                      child: VideoPlayer(controller.videoPlayerController!),
+                    ),
                   ),
-                  // Play / pause overlay
                   GestureDetector(
                     onTap: () {
                       if (controller.videoPlayerController!.value.isPlaying) {
@@ -107,83 +117,7 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
             }),
           ),
 
-          SizedBox(height: 18.h),
-
-          // Progress bar (static visual from your UI)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 74.w),
-            child: SizedBox(
-              height: 32.h,
-              width: 394.w,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      width: double.infinity,
-                      height: 8.h,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4.r),
-                        color: const Color(0xFFC2ABEF),
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Container(
-                      width: 147.w,
-                      height: 8.h,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4.r),
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    bottom: 12.h,
-                    child: Text(
-                      '00:15',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 12.h,
-                    child: Text(
-                      '01:30',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 147.w - (16.w / 2),
-                    bottom: -2.9,
-                    child: Container(
-                      width: 16.w,
-                      height: 16.h,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC4C4C4),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.secondary,
-                          width: 2.w,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          SizedBox(height: 20.h),
 
           // Bottom Icons
           Padding(
@@ -208,8 +142,10 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () {
-                    Get.snackbar('Video', 'Video confirmed for sharing!');
+                  // ✅ Confirm video: Save to gallery + upload to Firestore
+                  onTap: () async {
+                    await controller.confirmMedia();
+                    Get.back(); // Close screen after successful upload
                   },
                   child: CircleAvatar(
                     radius: 30.r,
