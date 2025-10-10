@@ -5,14 +5,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
-import 'package:silence/presentation/profile/viewmodel/profile_controller.dart';
+import 'package:silence/presentation/profile/viewmodel/edit_profile_controller.dart';
 
 class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final ProfileController controller = Get.find<ProfileController>();
+    // Initialize EditProfileController
+    final EditProfileController controller = Get.put(EditProfileController());
 
     return Scaffold(
       backgroundColor: Colors.white,
