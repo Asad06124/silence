@@ -1,37 +1,38 @@
-// lib/presentation/contacts/viewmodel/contact_controller.dart
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:silence/core/repositories/contact_repository.dart';
+import 'package:silence/core/services/chat/chat_service.dart';
 import 'package:silence/presentation/contacts/model/contact_model.dart';
+import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 
 class ContactsController extends GetxController {
   final ContactRepository _repo = ContactRepository();
+  final ChatService _chatService = ChatService();
+  final FirebaseAuth _auth = FirebaseAuth.instance;
   final GetStorage _box = GetStorage();
 
   final RxList<ContactModel> contacts = <ContactModel>[].obs;
   final RxBool isLoading = false.obs;
   final RxString searchQuery = ''.obs;
 
-  // caching keys
   static const _kCachedRegistered = 'cached_contacts_registered';
   static const _kCachedAt = 'cached_contacts_at';
 
   @override
   void onInit() {
     super.onInit();
-
-    // show cached data immediately (if any)
     _loadCached();
 
-    // debounce the search to avoid rebuild spikes
-    debounce(searchQuery, (_) {
-      // trigger UI updates by touching contacts (filtered getter handles)
-      contacts.refresh();
-    }, time: const Duration(milliseconds: 300));
+    debounce(
+      searchQuery,
+      (_) => contacts.refresh(),
+      time: const Duration(milliseconds: 300),
+    );
 
-    // load fresh from repo after first frame to keep UI snappy
     WidgetsBinding.instance.addPostFrameCallback((_) {
       loadContacts();
     });
@@ -42,7 +43,9 @@ class ContactsController extends GetxController {
       final raw = _box.read(_kCachedRegistered);
       if (raw != null && raw is String && raw.isNotEmpty) {
         final List decoded = jsonDecode(raw) as List;
-        final list = decoded.map((e) => ContactModel.fromJson(Map<String, dynamic>.from(e))).toList();
+        final list = decoded
+            .map((e) => ContactModel.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
         contacts.assignAll(list);
       }
     } catch (_) {
@@ -61,12 +64,18 @@ class ContactsController extends GetxController {
   Future<void> importContacts() async {
     try {
       isLoading.value = true;
-      // If you use contacts_service or platform integration, call it here.
-      // For now call loadContacts (which fetches fresh repo data).
       await loadContacts();
-      Get.snackbar('Contacts Imported', 'Your contacts have been refreshed.', snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'Contacts Imported',
+        'Your contacts have been refreshed.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
     } catch (e) {
-      Get.snackbar('Error', 'Failed to import contacts: $e', snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'Error',
+        'Failed to import contacts: $e',
+        snackPosition: SnackPosition.BOTTOM,
+      );
     } finally {
       isLoading.value = false;
     }
@@ -78,18 +87,19 @@ class ContactsController extends GetxController {
       final data = await _repo.getContactsSplit();
       final registered = data['registered'] ?? <ContactModel>[];
       contacts.assignAll(registered);
-
-      // cache for subsequent fast loads
       await _saveCache(registered);
     } catch (e) {
-      // optionally show snackbar
-      // Get.snackbar('Error', 'Failed to load contacts: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to load contacts: $e',
+        snackPosition: SnackPosition.BOTTOM,
+      );
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// filtered list used by UI
+  /// Filtered contacts for UI
   List<ContactModel> get filteredContacts {
     if (searchQuery.value.trim().isEmpty) return contacts;
     final q = searchQuery.value.trim().toLowerCase();
@@ -100,8 +110,74 @@ class ContactsController extends GetxController {
     }).toList();
   }
 
-  void startChat(ContactModel contact) {
-    // your routing logic — send contact as argument
-    Get.toNamed('/chatscreen', arguments: contact);
+  /// ✅ Start chat safely
+  Future<void> startChat(ContactModel contact) async {
+    try {
+      isLoading.value = true;
+
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) {
+        Get.snackbar('Error', 'No logged-in user found.',
+            snackPosition: SnackPosition.BOTTOM);
+        return;
+      }
+
+      final currentUid = currentUser.uid;
+      final otherUid = await _getUserIdByPhone(contact.phoneNumber);
+
+      if (otherUid == null || otherUid.isEmpty) {
+        Get.snackbar('Error', 'User not found in app.',
+            snackPosition: SnackPosition.BOTTOM);
+        return;
+      }
+
+      // Deterministic chatId
+      final chatId = _chatService.getChatId(currentUid, otherUid);
+      if (chatId.isEmpty) {
+        Get.snackbar('Error', 'Failed to create chat ID.',
+            snackPosition: SnackPosition.BOTTOM);
+        return;
+      }
+
+      // ✅ Ensure chat exists
+      await _chatService.ensureChatExists(chatId, [currentUid, otherUid]);
+
+      // 🔍 Debugging log (optional)
+      debugPrint("✅ Starting chat: chatId=$chatId, users=[$currentUid, $otherUid]");
+
+      // ✅ Navigate to Chat Screen with proper arguments
+      Get.toNamed(
+        '/chatscreen',
+        arguments: {
+          'chatId': chatId,
+          'contact': contact,
+          'participants': [currentUid, otherUid],
+        },
+      );
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Failed to start chat: $e',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Helper to fetch Firestore user ID by phone number
+  Future<String?> _getUserIdByPhone(String phone) async {
+    try {
+      final query = await FirebaseFirestore.instance
+          .collection('users')
+          .where('phoneNumber', isEqualTo: phone)
+          .limit(1)
+          .get();
+      if (query.docs.isEmpty) return null;
+      return query.docs.first.id;
+    } catch (e) {
+      debugPrint("🔥 Error getting user by phone: $e");
+      return null;
+    }
   }
 }

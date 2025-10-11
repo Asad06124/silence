@@ -1,8 +1,11 @@
+// lib/presentation/chat/chat_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:silence/core/theme/app_colors.dart';
+import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
 import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
 
 class ChatScreen extends StatelessWidget {
@@ -10,131 +13,139 @@ class ChatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    
+    // Expect `otherUid` to be passed via Get.arguments as a String
+    final args = Get.arguments as Map<String, dynamic>? ?? {};
+    final otherUid = args['otherUid'] as String? ?? '';
+
+    final ChatController controller = Get.put(ChatController(otherUid: otherUid));
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
         children: [
           /// HEADER
-          Container(
-            width: double.infinity,
-            height: 110.h,
-            padding: EdgeInsets.only(
-              left: 16.w,
-              right: 16.w,
-              top: 39.h,
-              bottom: 12.h,
-            ),
-            decoration: BoxDecoration(color: AppColors.primary),
-            child: Row(
-              children: [
-                /// Back Button
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Icon(
-                    Icons.arrow_back,
-                    color: Colors.white,
-                    size: 24.sp,
+          Obx(() {
+            final other = controller.otherUser.value;
+            return Container(
+              width: double.infinity,
+              height: 110.h,
+              padding: EdgeInsets.only(
+                left: 16.w,
+                right: 16.w,
+                top: 39.h,
+                bottom: 12.h,
+              ),
+              decoration: BoxDecoration(color: AppColors.primary),
+              child: Row(
+                children: [
+                  /// Back Button
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Icon(
+                      Icons.arrow_back,
+                      color: Colors.white,
+                      size: 24.sp,
+                    ),
                   ),
-                ),
-                SizedBox(width: 12.w),
+                  SizedBox(width: 12.w),
 
-                /// Avatar with online dot
-                Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 22.r,
-                      backgroundImage: AssetImage(
-                        "assets/images/user_profile.png",
+                  /// Avatar with online dot
+                  Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 22.r,
+                        backgroundImage: other?.avatarUrl != null
+                            ? NetworkImage(other!.avatarUrl!)
+                            : const AssetImage("assets/images/user_profile.png") as ImageProvider,
                       ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: EdgeInsets.all(2.w),
-                        decoration: BoxDecoration(
+                      if (other?.isOnline == true)
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            padding: EdgeInsets.all(2.w),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: CircleAvatar(
+                              radius: 8.r,
+                              backgroundColor: const Color(0xFF4ADE80),
+                              child: SvgPicture.asset(
+                                "assets/icons/hand_icon.svg",
+                                color: Colors.white,
+                                width: 10.w,
+                                height: 10.h,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(width: 12.w),
+
+                  /// Name + Status
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        other?.name ?? 'User',
+                        style: GoogleFonts.poppins(
+                          fontSize: 17.82.sp,
+                          fontWeight: FontWeight.w700,
                           color: Colors.white,
-                          shape: BoxShape.circle,
                         ),
-                        child: CircleAvatar(
-                          radius: 8.r,
-                          backgroundColor: Color(0xFF4ADE80),
-                          child: SvgPicture.asset(
+                      ),
+                      SizedBox(height: 7.w),
+                      Row(
+                        children: [
+                          SvgPicture.asset(
                             "assets/icons/hand_icon.svg",
-                            color: Colors.white,
-                            width: 10.w,
-                            height: 10.h,
+                            width: 12.w,
+                            height: 12.h,
+                            color: other?.isOnline == true ? const Color(0xFF86EFAC) : const Color(0xFFBDBDBD),
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(width: 12.w),
-
-                /// Name + Status
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "Sergey A.",
-                      style: GoogleFonts.poppins(
-                        fontSize: 17.82.sp, // keeping your exact size
-                        fontWeight: FontWeight.w700, // Bold
-                        fontStyle: FontStyle.normal,
-                        height: 1.0, // line-height: 100%
-                        letterSpacing: 0, // letter-spacing: 0%
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 7.w),
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          "assets/icons/hand_icon.svg",
-                          width: 12.w,
-                          height: 12.h,
-                          color: Color(0xFF86EFAC),
-                        ),
-                        SizedBox(width: 4.w),
-
-                        Text(
-                          "Online",
-                          style: GoogleFonts.poppins(
-                            fontSize: 13.36.sp, // exact font size
-                            fontWeight: FontWeight.w500, // Medium
-                            fontStyle: FontStyle.normal,
-                            height: 1.0, // line-height: 100%
-                            letterSpacing: 0, // no spacing
-                            color: const Color(0xFF86EFAC), // green
+                          SizedBox(width: 4.w),
+                          Text(
+                            other == null
+                                ? 'Loading...'
+                                : (other.isOnline
+                                    ? 'Online'
+                                    : (other.lastSeen != null
+                                        ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
+                                        : 'Offline')),
+                            style: GoogleFonts.poppins(
+                              fontSize: 13.36.sp,
+                              fontWeight: FontWeight.w500,
+                              color: other?.isOnline == true ? const Color(0xFF86EFAC) : const Color(0xFFD1D5DB),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
 
-          /// DATE CENTER
+          /// DATE CENTER (static for now)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 12.h),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
               decoration: BoxDecoration(
-                color: Color(0xFFE5E7EB),
+                color: const Color(0xFFE5E7EB),
                 borderRadius: BorderRadius.circular(20.r),
               ),
               child: Text(
-                "Today, August 19",
+                "Today, ${_humanReadableDate(DateTime.now())}",
                 style: TextStyle(
                   fontFamily: "Poppins",
                   fontWeight: FontWeight.w400,
                   fontSize: 13.84.sp,
-                  color: Color(0xFF6B7280),
+                  color: const Color(0xFF6B7280),
                 ),
               ),
             ),
@@ -142,37 +153,36 @@ class ChatScreen extends StatelessWidget {
 
           /// CHAT LIST
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ReceiverTile(
-                    name: "Sergey",
-                    message: "Hi Sergey! How about this project?",
-                    time: "12:24 PM",
-                  ),
-                  SenderTile(
-                    name: "Ella",
-                    message:
-                        "Hi there! 👋\nI will report to you as soon as possible.",
-                    time: "12:25 PM",
-                    isSeen: false, // Example: Not seen
-                  ),
-                  ReceiverTile(
-                    name: "Sergey",
-                    message: "Sound good! 🔥",
-                    time: "12:28 PM",
-                  ),
-                  SenderTile(
-                    name: "Ella",
-                    message: "Okay! thanks Rahman!",
-                    time: "12:30 PM",
-                    isSeen: true, // Example: Seen
-                  ),
-                ],
-              ),
-            ),
+            child: Obx(() {
+              final messages = controller.messages;
+              if (messages.isEmpty) {
+                return const Center(child: Text('No messages yet'));
+              }
+
+              // use ListView for smooth scroll and reverse property to keep bottom
+              return ListView.builder(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                itemCount: messages.length,
+                itemBuilder: (context, index) {
+                  final m = messages[index];
+                 if (m.senderId == controller.currentUid)
+ {
+                    return SenderTile(
+                      name: 'You',
+                      message: m.text,
+                      time: _formatTime(m.timestamp),
+                      isSeen: m.isRead,
+                    );
+                  } else {
+                    return ReceiverTile(
+                      name: controller.otherUser.value?.name ?? 'User',
+                      message: m.text,
+                      time: _formatTime(m.timestamp),
+                    );
+                  }
+                },
+              );
+            }),
           ),
 
           /// BOTTOM BAR
@@ -180,13 +190,16 @@ class ChatScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 22.h),
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF3E8FF))),
+              border: Border(top: BorderSide(color: const Color(0xFFF3E8FF))),
             ),
             child: Row(
               children: [
-                /// + Button
+                /// + Button (TODO: file picker)
                 GestureDetector(
-                  onTap: () {},
+                  onTap: () {
+                    // TODO: implement media picker and upload + send as message
+                    Get.snackbar('Attach', 'Media / attachments coming soon');
+                  },
                   child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
                 ),
                 SizedBox(width: 10.w),
@@ -199,13 +212,14 @@ class ChatScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(1000.r),
-                      border: Border.all(color: Color(0xFFF3E8FF), width: 1.15),
+                      border: Border.all(color: const Color(0xFFF3E8FF), width: 1.15),
                     ),
                     child: Row(
                       children: [
                         Expanded(
                           child: TextField(
-                            decoration: InputDecoration(
+                            controller: controller.inputController,
+                            decoration: const InputDecoration(
                               hintText: "Type your message...",
                               border: InputBorder.none,
                             ),
@@ -232,14 +246,19 @@ class ChatScreen extends StatelessWidget {
                 ),
                 SizedBox(width: 10.w),
 
-                /// Send button placeholder (use your svg here)
-                CircleAvatar(
-                  radius: 20.r,
-                  backgroundColor: AppColors.primary,
-                  child: SvgPicture.asset(
-                    "assets/icons/send_icon.svg",
-                    width: 20.w,
-                    height: 20.h,
+                /// Send button
+                GestureDetector(
+                  onTap: () {
+                    controller.sendTextMessage();
+                  },
+                  child: CircleAvatar(
+                    radius: 20.r,
+                    backgroundColor: AppColors.primary,
+                    child: SvgPicture.asset(
+                      "assets/icons/send_icon.svg",
+                      width: 20.w,
+                      height: 20.h,
+                    ),
                   ),
                 ),
               ],
@@ -248,6 +267,41 @@ class ChatScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _formatTime(DateTime t) {
+    final hour = t.hour;
+    final minute = t.minute.toString().padLeft(2, '0');
+    final suffix = hour >= 12 ? 'PM' : 'AM';
+    final h = hour % 12 == 0 ? 12 : hour % 12;
+    return '$h:$minute $suffix';
+  }
+
+  static String _formatLastSeen(DateTime d) {
+    final now = DateTime.now();
+    final diff = now.difference(d);
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+
+  static String _humanReadableDate(DateTime d) {
+    // simple month day
+    final months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ];
+    return '${months[d.month - 1]} ${d.day}';
   }
 }
 
@@ -299,11 +353,10 @@ class ReceiverTile extends StatelessWidget {
                     name,
                     style: TextStyle(
                       fontFamily: "Poppins",
-                      fontWeight: FontWeight.w500, // Medium
+                      fontWeight: FontWeight.w500,
                       fontSize: 13.84.sp,
                       color: AppColors.primary,
                       height: 1.0,
-                      letterSpacing: 0,
                     ),
                   ),
                 ],
@@ -313,11 +366,10 @@ class ReceiverTile extends StatelessWidget {
                 message,
                 style: TextStyle(
                   fontFamily: "Poppins",
-                  fontWeight: FontWeight.w400, // Regular
+                  fontWeight: FontWeight.w400,
                   fontSize: 16.15.sp,
                   color: Colors.black,
                   height: 1.0,
-                  letterSpacing: 0,
                 ),
               ),
             ],
@@ -342,14 +394,14 @@ class SenderTile extends StatelessWidget {
   final String name;
   final String message;
   final String time;
-  final bool isSeen; // Added to track if message is seen
+  final bool isSeen;
 
   const SenderTile({
     super.key,
     required this.name,
     required this.message,
     required this.time,
-    this.isSeen = false, // Default to not seen
+    this.isSeen = false,
   });
 
   @override
@@ -387,11 +439,10 @@ class SenderTile extends StatelessWidget {
                       name,
                       style: TextStyle(
                         fontFamily: "Poppins",
-                        fontWeight: FontWeight.w500, // Medium
+                        fontWeight: FontWeight.w500,
                         fontSize: 13.84.sp,
                         color: Colors.white,
                         height: 1.0,
-                        letterSpacing: 0,
                       ),
                     ),
                   ],
@@ -401,11 +452,10 @@ class SenderTile extends StatelessWidget {
                   message,
                   style: TextStyle(
                     fontFamily: "Poppins",
-                    fontWeight: FontWeight.w400, // Regular
+                    fontWeight: FontWeight.w400,
                     fontSize: 16.15.sp,
                     color: Colors.white,
                     height: 1.0,
-                    letterSpacing: 0,
                   ),
                 ),
               ],
@@ -423,17 +473,14 @@ class SenderTile extends StatelessWidget {
                 style: TextStyle(fontSize: 10.sp, color: Colors.grey),
               ),
               SizedBox(width: 4.w),
-
-              // ✅ Bold formal tick icons
               Icon(
                 isSeen ? Icons.done_all_rounded : Icons.done_rounded,
-                size: 16.sp, // slightly bigger for bold look
+                size: 16.sp,
                 color: isSeen ? AppColors.primary : Colors.grey,
               ),
             ],
           ),
         ),
-
         SizedBox(height: 12.h),
       ],
     );
