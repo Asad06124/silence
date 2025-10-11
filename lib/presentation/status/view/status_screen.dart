@@ -157,7 +157,7 @@ class _StatusScreenState extends State<StatusScreen> {
                     SizedBox(width: 2.w),
                     CircleAvatar(
                       radius: 24.r,
-                      backgroundImage: current.userAvatar.isNotEmpty ? NetworkImage(current.userAvatar) as ImageProvider : const AssetImage('assets/images/user_profile.png'),
+                      backgroundImage: current.profileImage.isNotEmpty ? NetworkImage(current.profileImage) as ImageProvider : const AssetImage('assets/images/user_profile.png'),
                       backgroundColor: AppColors.primary.withOpacity(0.5),
                     ),
                     SizedBox(width: 12.w),

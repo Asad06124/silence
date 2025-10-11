@@ -1,4 +1,6 @@
 // lib/presentation/layout/layoutchat/view/inbox_screen.dart
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,13 +11,23 @@ import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/drawer/side_drawer_screen.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/side_drawer_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
+import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 
 class InboxScreen extends StatelessWidget {
   const InboxScreen({super.key});
 
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour >= 5 && hour < 12) return 'Good Morning!';
+    if (hour >= 12 && hour < 17) return 'Good Afternoon!';
+    if (hour >= 17 && hour < 21) return 'Good Evening!';
+    return 'Good Night!';
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(InboxController());
+    final statusController = Get.put(StatusController());
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -32,17 +44,12 @@ class InboxScreen extends StatelessWidget {
           }
 
           final chats = controller.chats;
+
           return Column(
             children: [
-              // 🟦 Your header untouched
-              _buildHeader(context),
-
+              _buildHeader(context, controller),
               SizedBox(height: 15.h),
-
-              // 🟦 Status avatars untouched
-              _buildStatusRow(),
-
-              // 🟩 Chat list (now dynamic)
+              _buildStatusRow(statusController),
               Expanded(
                 child: ListView.builder(
                   padding: EdgeInsets.only(top: 10.h),
@@ -56,6 +63,8 @@ class InboxScreen extends StatelessWidget {
 
                     final user = controller.userProfiles[otherId];
                     final name = user?.name ?? 'Unknown';
+                    final avatar =
+                        user?.profileImage ?? 'assets/images/user_profile.png';
                     final message = chat.lastMessage ?? '';
                     final time = chat.lastMessageTimeString;
                     final unreadCount = chat.unreadCountFor(
@@ -65,9 +74,7 @@ class InboxScreen extends StatelessWidget {
 
                     return ChatItem(
                       isOnline: user?.isOnline ?? false,
-                      avatarPath:
-                          user?.avatarUrl ??
-                          'assets/images/user_profile.png', // ✅ fixed
+                      avatarPath: avatar,
                       name: name,
                       message: isTyping ? 'Typing...' : message,
                       time: time,
@@ -90,7 +97,11 @@ class InboxScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, InboxController controller) {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    final greeting = _getGreeting();
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -144,13 +155,37 @@ class InboxScreen extends StatelessWidget {
           ),
           SizedBox(height: 16.h),
           BodyText(
-            'Good Morning!',
+            greeting,
             color: AppColors.textPrimary,
             style: TextStyle(fontSize: 20.sp),
           ),
           Row(
             children: [
-              SubHeadingDm16('Marvin McKinney', color: AppColors.textPrimary),
+              FutureBuilder<DocumentSnapshot>(
+                future: FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(currentUser!.uid)
+                    .get(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return SubHeadingDm16(
+                      'Loading...',
+                      color: AppColors.textPrimary,
+                    );
+                  }
+
+                  if (!snapshot.hasData || !snapshot.data!.exists) {
+                    return SubHeadingDm16('User', color: AppColors.textPrimary);
+                  }
+
+                  final userData =
+                      snapshot.data!.data() as Map<String, dynamic>;
+                  final name = userData['name'] ?? 'User';
+
+                  return SubHeadingDm16(name, color: AppColors.textPrimary);
+                },
+              ),
+
               const Spacer(),
               Padding(
                 padding: const EdgeInsets.only(right: 10.0, bottom: 4.0),
@@ -170,43 +205,62 @@ class InboxScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusRow() {
-    return SizedBox(
-      height: 100.h,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
-        itemCount: 8,
-        itemBuilder: (context, index) {
-          return Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10.w),
-            child: Column(
-              children: [
-                GestureDetector(
-                  onTap: () => Get.toNamed('/statusscreen'),
-                  child: OnlineAvatar(
-                    avatarPath: 'assets/images/user_profile.png',
-                    isOnline: index % 2 == 0,
-                    radius: 30,
-                    hasUnseenStatus: index % 3 == 0,
-                    hasSeenStatus: index % 3 != 0,
+  Widget _buildStatusRow(StatusController controller) {
+    return Obx(() {
+      if (controller.groupedStatuses.isEmpty) {
+        return const SizedBox.shrink();
+      }
+
+      return SizedBox(
+        height: 100.h,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 10.w),
+          itemCount: controller.groupedStatuses.length,
+          itemBuilder: (context, index) {
+            final group = controller.groupedStatuses[index];
+            final user = group.first;
+            final hasUnseen =
+                true.obs; // replace with logic when seen tracking added
+
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w),
+              child: Column(
+                children: [
+                  GestureDetector(
+                    onTap: () async {
+                      await controller.goTo(index, 0);
+                      Get.toNamed('/statusscreen');
+                      hasUnseen.value = false; // mark seen
+                    },
+                    child: Obx(
+                      () => OnlineAvatar(
+                        avatarPath: user.profileImage.isNotEmpty
+                            ? user.profileImage
+                            : 'assets/images/user_profile.png',
+                        radius: 30,
+                        hasUnseenStatus: hasUnseen.value,
+                        hasSeenStatus: !hasUnseen.value,
+                      ),
+                    ),
                   ),
-                ),
-                SizedBox(height: 5.h),
-                SubHeadingDm16(
-                  'Name $index',
-                  fontSize: 15.sp,
-                  color: const Color(0xFF1A202C),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+                  SizedBox(height: 5.h),
+                  SubHeadingDm16(
+                    user.userName,
+                    fontSize: 15.sp,
+                    color: const Color(0xFF1A202C),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    });
   }
 }
 
+// 🟦 Avatar widget stays the same
 class OnlineAvatar extends StatelessWidget {
   final String avatarPath;
   final double radius;
@@ -225,39 +279,23 @@ class OnlineAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final imageProvider = avatarPath.startsWith('http')
+        ? NetworkImage(avatarPath)
+        : AssetImage(avatarPath) as ImageProvider;
+
     return Container(
-      decoration: hasUnseenStatus
-          ? BoxDecoration(
-              border: Border.all(color: AppColors.primary, width: 1.w),
-              shape: BoxShape.circle,
-            )
-          : hasSeenStatus
-          ? BoxDecoration(
-              border: Border.all(color: const Color(0xFFD1D5DB), width: 1.w),
-              shape: BoxShape.circle,
-            )
-          : null,
-      child: Stack(
-        alignment: Alignment.bottomRight,
-        clipBehavior: Clip.none,
-        children: [
-          CircleAvatar(radius: radius, backgroundImage: AssetImage(avatarPath)),
-          if (isOnline)
-            Positioned(
-              right: -2.w,
-              bottom: -2.h,
-              child: Container(
-                width: 16.w,
-                height: 16.h,
-                decoration: BoxDecoration(
-                  color: Colors.green,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.secondary, width: 2.w),
-                ),
-              ),
-            ),
-        ],
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: hasUnseenStatus
+              ? AppColors.primary
+              : hasSeenStatus
+              ? const Color(0xFFD1D5DB)
+              : Colors.transparent,
+          width: 2.w,
+        ),
       ),
+      child: CircleAvatar(radius: radius, backgroundImage: imageProvider),
     );
   }
 }

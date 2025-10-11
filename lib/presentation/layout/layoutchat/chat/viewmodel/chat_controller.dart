@@ -1,5 +1,4 @@
 // lib/presentation/chat/viewmodel/chat_controller.dart
-
 import 'dart:async';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
@@ -10,21 +9,18 @@ import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 
 class ChatController extends GetxController {
   final ChatRepository _repo = ChatRepository();
-
   String get currentUid => _repo.currentUid;
-
-  final String otherUid; // Passed from Get.toNamed or Get.arguments
+  final String otherUid;
 
   ChatController({required this.otherUid});
 
-  // UI reactive variables
   final RxList<MessageModel> messages = <MessageModel>[].obs;
   final RxBool isLoading = false.obs;
   final Rxn<AppUser> otherUser = Rxn<AppUser>();
 
   final TextEditingController inputController = TextEditingController();
+  final ScrollController scrollController = ScrollController();
 
-  // Stream subscriptions (instead of late final streams)
   StreamSubscription<List<MessageModel>>? _messagesSub;
   StreamSubscription<AppUser>? _otherUserSub;
 
@@ -40,28 +36,42 @@ class ChatController extends GetxController {
       return;
     }
 
-    // Ensure chat document exists before subscribing
     await _repo.ensureChatWith(otherUid);
 
-    // Cancel previous subs if re-init
     await _messagesSub?.cancel();
     await _otherUserSub?.cancel();
 
-    // Listen to messages
-    _messagesSub = _repo.messagesStream(otherUid).listen((list) {
+    _messagesSub = _repo.messagesStream(otherUid).listen((list) async {
+      // Reverse to show from oldest -> newest
       messages.assignAll(list.reversed.toList());
       _repo.markRead(otherUid);
+
+      // Auto-scroll to bottom on new message
+      await Future.delayed(const Duration(milliseconds: 100));
+      scrollToBottom();
     });
 
-    // Listen to user data
     _otherUserSub = _repo.otherUserStream(otherUid).listen((u) {
       otherUser.value = u;
     });
   }
 
+  void scrollToBottom() {
+    if (!scrollController.hasClients) return;
+    scrollController.animateTo(
+      scrollController.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
   Future<void> sendTextMessage() async {
     final text = inputController.text.trim();
     if (text.isEmpty) return;
+
+    // Close keyboard
+    FocusManager.instance.primaryFocus?.unfocus();
+
     inputController.clear();
 
     final optimistic = MessageModel(
@@ -74,6 +84,7 @@ class ChatController extends GetxController {
     );
 
     messages.add(optimistic);
+    scrollToBottom();
 
     try {
       await _repo.sendText(otherUid, text);
@@ -87,6 +98,7 @@ class ChatController extends GetxController {
     _messagesSub?.cancel();
     _otherUserSub?.cancel();
     inputController.dispose();
+    scrollController.dispose();
     super.onClose();
   }
 }

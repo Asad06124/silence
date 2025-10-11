@@ -17,7 +17,9 @@ class ChatScreen extends StatelessWidget {
     final args = Get.arguments as Map<String, dynamic>? ?? {};
     final otherUid = args['otherUid'] as String? ?? '';
 
-    final ChatController controller = Get.put(ChatController(otherUid: otherUid));
+    final ChatController controller = Get.put(
+      ChatController(otherUid: otherUid),
+    );
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -53,11 +55,15 @@ class ChatScreen extends StatelessWidget {
                   Stack(
                     children: [
                       CircleAvatar(
-                        radius: 22.r,
-                        backgroundImage: other?.avatarUrl != null
-                            ? NetworkImage(other!.avatarUrl!)
-                            : const AssetImage("assets/images/user_profile.png") as ImageProvider,
+                        radius: 22.r,//
+                        backgroundImage:
+                            (other?.profileImage != null &&
+                                other!.profileImage!.isNotEmpty)
+                            ? NetworkImage(other.profileImage!)
+                            : const AssetImage("assets/images/user_profile.png")
+                                  as ImageProvider,
                       ),
+
                       if (other?.isOnline == true)
                         Positioned(
                           bottom: 0,
@@ -104,23 +110,29 @@ class ChatScreen extends StatelessWidget {
                             "assets/icons/hand_icon.svg",
                             width: 12.w,
                             height: 12.h,
-                            color: other?.isOnline == true ? const Color(0xFF86EFAC) : const Color(0xFFBDBDBD),
+                            color: other?.isOnline == true
+                                ? const Color(0xFF86EFAC)
+                                : const Color(0xFFBDBDBD),
                           ),
                           SizedBox(width: 4.w),
                           Text(
                             other == null
                                 ? 'Loading...'
                                 : (other.isOnline
-                                    ? 'Online'
-                                    : (other.lastSeen != null
-                                        ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
-                                        : 'Offline')),
-                            style: GoogleFonts.poppins(
+                                      ? 'Online'
+                                      : (other.lastSeen != null
+                                            ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
+                                            : 'Offline')),
+                                            style: GoogleFonts.poppins(
                               fontSize: 13.36.sp,
                               fontWeight: FontWeight.w500,
-                              color: other?.isOnline == true ? const Color(0xFF86EFAC) : const Color(0xFFD1D5DB),
-                            ),
-                          ),
+                              color: other?.isOnline == true
+                                  ? const Color(0xFF86EFAC)
+                                  : const Color(0xFFD1D5DB),
+                            ),),
+                          
+
+                      
                         ],
                       ),
                     ],
@@ -159,14 +171,13 @@ class ChatScreen extends StatelessWidget {
                 return const Center(child: Text('No messages yet'));
               }
 
-              // use ListView for smooth scroll and reverse property to keep bottom
               return ListView.builder(
+                controller: controller.scrollController,
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 itemCount: messages.length,
                 itemBuilder: (context, index) {
                   final m = messages[index];
-                 if (m.senderId == controller.currentUid)
- {
+                  if (m.senderId == controller.currentUid) {
                     return SenderTile(
                       name: 'You',
                       message: m.text,
@@ -212,7 +223,10 @@ class ChatScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(1000.r),
-                      border: Border.all(color: const Color(0xFFF3E8FF), width: 1.15),
+                      border: Border.all(
+                        color: const Color(0xFFF3E8FF),
+                        width: 1.15,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -299,7 +313,7 @@ class ChatScreen extends StatelessWidget {
       'September',
       'October',
       'November',
-      'December'
+      'December',
     ];
     return '${months[d.month - 1]} ${d.day}';
   }

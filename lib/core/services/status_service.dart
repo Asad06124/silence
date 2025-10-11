@@ -31,11 +31,24 @@ class StatusService {
     final user = _auth.currentUser;
     if (user == null) throw Exception('User not logged in');
 
+    // Fetch user profile info
+    final userDoc =
+        await _firestore.collection('users').doc(user.uid).get();
+
+    final userData = userDoc.data() ?? {};
+
+    final userName =
+        userData['name'] ?? user.displayName ?? 'User';
+    final userAvatar =
+        userData['avatarUrl'] ?? user.photoURL ?? '';
+
     final docRef = _firestore.collection('statuses').doc();
 
     await docRef.set({
       'id': docRef.id,
       'userId': user.uid,
+      'userName': userName,
+      'userAvatar': userAvatar,
       'mediaUrl': mediaUrl,
       'mediaType': mediaType,
       'createdAt': FieldValue.serverTimestamp(),

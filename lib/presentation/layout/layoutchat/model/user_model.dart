@@ -4,14 +4,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class AppUser {
   final String uid;
   final String name;
-  final String? avatarUrl;
+  final String? profileImage;
   final bool isOnline;
   final DateTime? lastSeen;
 
   AppUser({
     required this.uid,
     required this.name,
-    this.avatarUrl,
+    this.profileImage,
     this.isOnline = false,
     this.lastSeen,
   });
@@ -21,7 +21,7 @@ class AppUser {
     return AppUser(
       uid: doc.id,
       name: data['name'] ?? '',
-      avatarUrl: data['avatarUrl'] as String?,
+      profileImage: data['profileImage'] as String?,
       isOnline: data['isOnline'] == true,
       lastSeen: data['lastSeen'] != null
           ? (data['lastSeen'] as Timestamp).toDate()
@@ -31,7 +31,7 @@ class AppUser {
 
   Map<String, dynamic> toJson() => {
         'name': name,
-        'avatarUrl': avatarUrl,
+        'profileImage': profileImage,
         'isOnline': isOnline,
         'lastSeen': lastSeen != null ? Timestamp.fromDate(lastSeen!) : null,
       };

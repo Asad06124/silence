@@ -12,7 +12,7 @@ class StatusModel {
   final String id;
   final String userId;
   final String userName;
-  final String userAvatar;
+  final String profileImage;
   final String mediaUrl;
   final String mediaType; // 'image' or 'video'
   final Timestamp createdAt;
@@ -21,7 +21,7 @@ class StatusModel {
     required this.id,
     required this.userId,
     required this.userName,
-    required this.userAvatar,
+    required this.profileImage,
     required this.mediaUrl,
     required this.mediaType,
     required this.createdAt,
@@ -33,7 +33,7 @@ class StatusModel {
       id: doc.id,
       userId: data['userId'] ?? '',
       userName: data['userName'] ?? '',
-      userAvatar: data['userAvatar'] ?? '',
+      profileImage: data['profileImage'] ?? '',
       mediaUrl: data['mediaUrl'] ?? '',
       mediaType: data['mediaType'] ?? 'image',
       createdAt: data['createdAt'] ?? Timestamp.now(),
@@ -44,7 +44,7 @@ class StatusModel {
         'id': id,
         'userId': userId,
         'userName': userName,
-        'userAvatar': userAvatar,
+        'profileImage': profileImage,
         'mediaUrl': mediaUrl,
         'mediaType': mediaType,
         'createdAt': createdAt.millisecondsSinceEpoch,
@@ -54,7 +54,7 @@ class StatusModel {
         id: json['id'] ?? '',
         userId: json['userId'] ?? '',
         userName: json['userName'] ?? '',
-        userAvatar: json['userAvatar'] ?? '',
+        profileImage: json['profileImage'] ?? '',
         mediaUrl: json['mediaUrl'] ?? '',
         mediaType: json['mediaType'] ?? 'image',
         createdAt: Timestamp.fromMillisecondsSinceEpoch(json['createdAt']),
