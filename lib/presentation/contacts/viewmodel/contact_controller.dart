@@ -7,7 +7,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:silence/core/repositories/contact_repository.dart';
 import 'package:silence/core/services/chat/chat_service.dart';
 import 'package:silence/presentation/contacts/model/contact_model.dart';
-import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 
 class ContactsController extends GetxController {
   final ContactRepository _repo = ContactRepository();
@@ -48,9 +47,7 @@ class ContactsController extends GetxController {
             .toList();
         contacts.assignAll(list);
       }
-    } catch (_) {
-      // ignore cache errors
-    }
+    } catch (_) {}
   }
 
   Future<void> _saveCache(List<ContactModel> list) async {
@@ -99,7 +96,6 @@ class ContactsController extends GetxController {
     }
   }
 
-  /// Filtered contacts for UI
   List<ContactModel> get filteredContacts {
     if (searchQuery.value.trim().isEmpty) return contacts;
     final q = searchQuery.value.trim().toLowerCase();
@@ -110,7 +106,6 @@ class ContactsController extends GetxController {
     }).toList();
   }
 
-  /// ✅ Start chat safely
   Future<void> startChat(ContactModel contact) async {
     try {
       isLoading.value = true;
@@ -131,7 +126,6 @@ class ContactsController extends GetxController {
         return;
       }
 
-      // Deterministic chatId
       final chatId = _chatService.getChatId(currentUid, otherUid);
       if (chatId.isEmpty) {
         Get.snackbar('Error', 'Failed to create chat ID.',
@@ -139,13 +133,8 @@ class ContactsController extends GetxController {
         return;
       }
 
-      // ✅ Ensure chat exists
       await _chatService.ensureChatExists(chatId, [currentUid, otherUid]);
 
-      // 🔍 Debugging log (optional)
-      debugPrint("✅ Starting chat: chatId=$chatId, users=[$currentUid, $otherUid]");
-
-      // ✅ Navigate to Chat Screen with proper arguments
       Get.toNamed(
         '/chatscreen',
         arguments: {
@@ -155,17 +144,13 @@ class ContactsController extends GetxController {
         },
       );
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to start chat: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      Get.snackbar('Error', 'Failed to start chat: $e',
+          snackPosition: SnackPosition.BOTTOM);
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// Helper to fetch Firestore user ID by phone number
   Future<String?> _getUserIdByPhone(String phone) async {
     try {
       final query = await FirebaseFirestore.instance

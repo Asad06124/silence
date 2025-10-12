@@ -77,10 +77,7 @@ class ContactTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xF2F8F8F8),
         borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: const Color(0x4DFFFFFF),
-          width: 1.1,
-        ),
+        border: Border.all(color: const Color(0x4DFFFFFF), width: 1.1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -166,8 +163,6 @@ class ContactsScreen extends StatefulWidget {
 class _ContactsScreenState extends State<ContactsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ContactsController controller = Get.find<ContactsController>();
-
-
 
   @override
   void initState() {
