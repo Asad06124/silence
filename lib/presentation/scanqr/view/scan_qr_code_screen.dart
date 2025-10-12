@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -40,26 +41,41 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+  statusBarColor: Theme.of(context).primaryColor, // Primary color for top bar
+  statusBarIconBrightness: Brightness.light, // Light icons for contrast
+));
+
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            ClipRRect(
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(30.r),
-                bottomRight: Radius.circular(30.r),
-              ),
-              child: Container(
-                width: double.infinity,
-                color: AppColors.primary,
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 20.h),
+      body: Column(
+        children: [
+          /// ✅ Header (replicated exactly from static screen)
+          ClipRRect(
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(30.r),
+              bottomRight: Radius.circular(30.r),
+            ),
+            child: Container(
+              width: double.infinity,
+              color: AppColors.primary,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 20.h),
+              child: SafeArea(
+                bottom: false,
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    // Back icon
                     IconButton(
                       onPressed: () => Get.back(),
-                      icon: Icon(Icons.arrow_back, color: Colors.white, size: 26.sp),
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 26.sp,
+                      ),
                     ),
+
+                    // Title
                     Padding(
                       padding: EdgeInsets.only(left: 3.w),
                       child: HeadingText(
@@ -69,110 +85,122 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
                         isBold: true,
                       ),
                     ),
+
                     const Spacer(),
+
+                    // Gallery icon
                     IconButton(
                       onPressed: controller.scanFromGallery,
                       icon: SvgPicture.asset(
                         'assets/icons/gallery_icon.svg',
-                        colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                        colorFilter:
+                            const ColorFilter.mode(Colors.white, BlendMode.srcIn),
                         height: 23.sp,
                         width: 23.sp,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+          ),
 
-            SizedBox(height: 25.h),
+          SizedBox(height: 25.h),
 
-            SvgPicture.asset("assets/icons/qr_scan.svg", height: 90.h, width: 90.w),
+          /// Center QR Icon
+          SvgPicture.asset("assets/icons/qr_scan.svg", height: 90.h, width: 90.w),
+          SizedBox(height: 8.h),
 
-            SizedBox(height: 8.h),
-            HeadingText(
-              "Position QR code in frame",
-              color: AppColors.textDark,
-              fontSize: 18.sp,
-              isBold: true,
+          HeadingText(
+            "Position QR code in frame",
+            color: AppColors.textDark,
+            fontSize: 18.sp,
+            isBold: true,
+          ),
+          SizedBox(height: 6.h),
+
+          BodyText(
+            "Hold your device steady and align the QR code",
+            color: AppColors.textSecondary,
+            fontSize: 14.sp,
+          ),
+          SizedBox(height: 20.h),
+
+          /// ✅ Scanner camera area
+          Container(
+            height: 280.h,
+            width: 310.w,
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.primary, width: 2.w),
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            SizedBox(height: 6.h),
-            BodyText(
-              "Hold your device steady and align the QR code",
-              color: AppColors.textSecondary,
-              fontSize: 14.sp,
-            ),
-            SizedBox(height: 20.h),
-
-            // ✅ Camera area
-            Container(
-              height: 280.h,
-              width: 310.w,
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.primary, width: 2.w),
-                borderRadius: BorderRadius.circular(12.r),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12.r),
+              child: MobileScanner(
+                controller: controller.service.cameraController,
+                onDetect: (capture) {
+                  final barcode = capture.barcodes.first;
+                  if (barcode.rawValue != null) {
+                    controller.onDetect(barcode.rawValue!);
+                  }
+                },
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12.r),
-                child: MobileScanner(
-                  controller: controller.service.cameraController,
-                  onDetect: (capture) {
-                    final barcode = capture.barcodes.first;
-                    if (barcode.rawValue != null) {
-                      controller.onDetect(barcode.rawValue!);
-                    }
-                  },
+            ),
+          ),
+
+          SizedBox(height: 30.h),
+
+          /// ✅ Bottom camera & flash icons
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Switch camera
+              GestureDetector(
+                onTap: controller.switchCamera,
+                child: CircleAvatar(
+                  radius: 28.r,
+                  backgroundColor: AppColors.primary,
+                  child: SvgPicture.asset(
+                    "assets/icons/rotate_camera.svg",
+                    colorFilter:
+                        const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                    height: 28.h,
+                    width: 28.w,
+                  ),
                 ),
               ),
-            ),
+              SizedBox(width: 20.w),
 
-            SizedBox(height: 30.h),
-
-            // Camera + Flash Buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                GestureDetector(
-                  onTap: controller.switchCamera,
+              // Flash toggle
+              GestureDetector(
+                onTap: controller.toggleFlash,
+                child: Container(
+                  padding: EdgeInsets.all(2.3.w),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(
+                      color: AppColors.primary.withOpacity(0.16),
+                      width: 2.3.w,
+                    ),
+                  ),
                   child: CircleAvatar(
-                    radius: 28.r,
-                    backgroundColor: AppColors.primary,
+                    radius: 25.r,
+                    backgroundColor: Colors.white,
                     child: SvgPicture.asset(
-                      "assets/icons/rotate_camera.svg",
-                      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                      height: 28.h,
-                      width: 28.w,
+                      'assets/icons/scan_button.svg',
+                      colorFilter:
+                          ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+                      height: 20.h,
+                      width: 20.w,
                     ),
                   ),
                 ),
-                SizedBox(width: 20.w),
-                GestureDetector(
-                  onTap: controller.toggleFlash,
-                  child: Container(
-                    padding: EdgeInsets.all(2.3.w),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(
-                        color: AppColors.primary.withOpacity(0.16),
-                        width: 2.3.w,
-                      ),
-                    ),
-                    child: CircleAvatar(
-                      radius: 25.r,
-                      backgroundColor: Colors.white,
-                      child: SvgPicture.asset(
-                        'assets/icons/scan_button.svg',
-                        colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
-                        height: 20.h,
-                        width: 20.w,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

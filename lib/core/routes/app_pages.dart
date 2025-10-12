@@ -87,6 +87,7 @@ class AppPages {
     GetPage(
       name: AppRoutes.contactscreen,
       page: () => ContactsScreen(),
+      binding: AppBinding(),
     ),
     GetPage(
       name: AppRoutes.invitecontactscreen,

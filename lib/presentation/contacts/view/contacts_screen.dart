@@ -165,7 +165,9 @@ class ContactsScreen extends StatefulWidget {
 
 class _ContactsScreenState extends State<ContactsScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final ContactsController controller = Get.put(ContactsController());
+  final ContactsController controller = Get.find<ContactsController>();
+
+
 
   @override
   void initState() {

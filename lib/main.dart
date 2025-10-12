@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:silence/core/bindings/app_binding.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
 import 'firebase_options.dart';
@@ -87,6 +88,7 @@ class MyApp extends StatelessWidget {
               builder: (context, child) {
                 return GetMaterialApp(
                   title: "Silence",
+                   initialBinding: AppBinding(),
                   debugShowCheckedModeBanner: false,
                   theme: AppTheme.lightTheme,
                   darkTheme: AppTheme.darkTheme,
