@@ -1,4 +1,3 @@
-// lib/presentation/profile/viewmodel/edit_profile_controller.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -39,11 +38,11 @@ class EditProfileController extends GetxController {
           developer.log('No user doc found for UID: ${user.uid}', name: 'EditProfileController');
         }
       } else {
-        Get.snackbar('Error', 'User not logged in', duration: Duration(seconds: 5));
+        Get.snackbar('Error', 'User not logged in', duration: const Duration(seconds: 5));
         developer.log('Fetch error: User not logged in', name: 'EditProfileController');
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch user data: $e', duration: Duration(seconds: 5));
+      Get.snackbar('Error', 'Failed to fetch user data: $e', duration: const Duration(seconds: 5));
       developer.log('Fetch error: $e', name: 'EditProfileController');
     } finally {
       isLoading.value = false;
@@ -64,12 +63,12 @@ class EditProfileController extends GetxController {
           profileImage.value = downloadUrl;
           developer.log('Image uploaded: $downloadUrl', name: 'EditProfileController');
         } else {
-          Get.snackbar('Error', 'User not logged in', duration: Duration(seconds: 5));
+          Get.snackbar('Error', 'User not logged in', duration: const Duration(seconds: 5));
           developer.log('Image pick error: User not logged in', name: 'EditProfileController');
         }
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to pick or upload image: $e', duration: Duration(seconds: 5));
+      Get.snackbar('Error', 'Failed to pick or upload image: $e', duration: const Duration(seconds: 5));
       developer.log('Image pick error: $e', name: 'EditProfileController');
     } finally {
       isLoading.value = false;
@@ -81,45 +80,47 @@ class EditProfileController extends GetxController {
       isLoading.value = true;
       final user = _auth.currentUser;
       if (user == null) {
-        Get.snackbar('Error', 'User not logged in', duration: Duration(seconds: 5));
+        Get.snackbar('Error', 'User not logged in', duration: const Duration(seconds: 5));
         developer.log('Save error: User not logged in', name: 'EditProfileController');
         return;
       }
 
-      if (nameController.text.trim().isEmpty) {
-        Get.snackbar('Error', 'Name cannot be empty', duration: Duration(seconds: 5));
+      final newName = nameController.text.trim();
+
+      if (newName.isEmpty) {
+        Get.snackbar('Error', 'Name cannot be empty', duration: const Duration(seconds: 5));
         developer.log('Save error: Name cannot be empty', name: 'EditProfileController');
         return;
       }
 
-      developer.log('Updating profile: name=${nameController.text.trim()}, image=${profileImage.value}', name: 'EditProfileController');
+      developer.log('Updating profile: name=$newName, image=${profileImage.value}', name: 'EditProfileController');
+      
+      // Update Firestore
       await _firestore.collection('users').doc(user.uid).update({
-        'name': nameController.text.trim(),
+        'name': newName,
         'profileImage': profileImage.value,
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      name.value = nameController.text.trim();
+      name.value = newName;
       developer.log('Profile updated for UID: ${user.uid}', name: 'EditProfileController');
+      
+      // 1. Show success message
       Get.snackbar(
         'Success',
         'Profile updated successfully',
-        duration: Duration(seconds: 5),
+        duration: const Duration(seconds: 3),
         backgroundColor: const Color(0xFF9C6ADE),
         colorText: Colors.white,
         snackPosition: SnackPosition.TOP,
       );
-      developer.log('Showing snackbar', name: 'EditProfileController');
-      await Future.delayed(Duration(seconds: 2)); // Ensure snackbar is visible
+
+      // 2. Navigate back to the previous screen
       developer.log('Navigating back', name: 'EditProfileController');
-      try {
-        Get.back();
-      } catch (e) {
-        developer.log('Get.back failed: $e', name: 'EditProfileController');
-        Navigator.pop(Get.context!);
-      }
+      Get.back();
+
     } catch (e) {
-      Get.snackbar('Error', 'Failed to update profile: $e', duration: Duration(seconds: 5));
+      Get.snackbar('Error', 'Failed to update profile: $e', duration: const Duration(seconds: 5));
       developer.log('Save error: $e', name: 'EditProfileController');
     } finally {
       isLoading.value = false;

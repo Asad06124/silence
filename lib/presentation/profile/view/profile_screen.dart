@@ -1,4 +1,3 @@
-// lib/presentation/profile/view/profile_screen.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/profile/viewmodel/profile_controller.dart';
 import 'package:silence/presentation/profile/widgets/delete_bottom_sheet.dart';
 import 'package:silence/presentation/profile/widgets/logout_bottom_sheet.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -20,6 +20,22 @@ class ProfileScreen extends StatelessWidget {
   static const String svgPrivacy = 'assets/icons/privacy_policy.svg';
   static const String svgDelete = 'assets/icons/delete_profile.svg';
   static const String svgLogout = 'assets/icons/profile_logout.svg';
+
+  // Lightweight widget to use as a fallback when profile image URL is empty or fails to load.
+  Widget _buildDefaultFallback(double size) {
+    return Container(
+      width: size,
+      height: size,
+      color: Colors.grey.shade300,
+      child: Center(
+        child: Icon(
+          Icons.person,
+          size: size * 0.7,
+          color: Colors.grey.shade600,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +73,7 @@ class ProfileScreen extends StatelessWidget {
               profileImage = data['profileImage'] ?? '';
             } else if (snapshot.hasError) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                Get.snackbar('Error', 'Failed to fetch user data', duration: Duration(seconds: 5));
+                Get.snackbar('Error', 'Failed to fetch user data', duration: const Duration(seconds: 5));
               });
             }
 
@@ -81,16 +97,36 @@ class ProfileScreen extends StatelessWidget {
                             child: Container(
                               width: avatarSize,
                               height: avatarSize,
+                              // Outer Circle for the border
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(color: Colors.white, width: 6.w),
-                                image: DecorationImage(
-                                  fit: BoxFit.cover,
-                                  image: profileImage.isNotEmpty
-                                      ? NetworkImage(profileImage)
-                                      : const AssetImage('assets/images/user_profile.png')
-                                          as ImageProvider,
-                                ),
+                                color: Colors.grey.shade200, // Placeholder background
+                              ),
+                              child: ClipOval(
+                                child: profileImage.isNotEmpty
+                                    ? CachedNetworkImage(
+                                        imageUrl: profileImage,
+                                        width: avatarSize,
+                                        height: avatarSize,
+                                        fit: BoxFit.cover,
+                                        // Loading indicator placeholder for the network image
+                                        placeholder: (context, url) => Center(
+                                          child: SizedBox(
+                                            width: avatarSize / 2,
+                                            height: avatarSize / 2,
+                                            child: CircularProgressIndicator(
+                                              color: AppColors.primary,
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                        ),
+                                        // Error widget uses the lightweight fallback
+                                        errorWidget: (context, url, error) =>
+                                            _buildDefaultFallback(avatarSize),
+                                      )
+                                    // Use the lightweight fallback if profileImage URL is empty (e.g., initial state)
+                                    : _buildDefaultFallback(avatarSize),
                               ),
                             ),
                           ),
@@ -158,8 +194,8 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                 ),
                                 SizedBox(width: 4.w),
-                                Icon(Icons.chevron_right,
-                                    color: const Color(0xFF9CA3AF)),
+                                const Icon(Icons.chevron_right,
+                                    color: Color(0xFF9CA3AF)),
                               ],
                             ),
                           ),
@@ -206,6 +242,7 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                // Global loading indicator (for controller operations like logout/delete)
                 Obx(() => controller.isLoading.value
                     ? Container(
                         color: Colors.white.withOpacity(0.7),
@@ -276,7 +313,7 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             trailing ??
-                Icon(Icons.chevron_right, color: const Color(0xFF9CA3AF)),
+                const Icon(Icons.chevron_right, color: Color(0xFF9CA3AF)),
           ],
         ),
       ),
@@ -286,7 +323,7 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildDivider() {
     return Container(
       height: 1.h,
-      color: const Color(0xFFF6F6F6),
+      color: const Color(0xFFE5E7EB),
       margin: EdgeInsets.symmetric(horizontal: 14.w),
     );
   }
@@ -294,7 +331,7 @@ class ProfileScreen extends StatelessWidget {
   void _confirmDelete(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => DeleteAccountBottomSheet(
@@ -308,7 +345,7 @@ class ProfileScreen extends StatelessWidget {
   void _confirmLogout(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => LogoutBottomSheet(

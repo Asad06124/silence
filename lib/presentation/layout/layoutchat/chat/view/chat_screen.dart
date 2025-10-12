@@ -1,4 +1,5 @@
 // lib/presentation/chat/chat_screen.dart
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -54,15 +55,28 @@ class ChatScreen extends StatelessWidget {
                   /// Avatar with online dot
                   Stack(
                     children: [
-                      CircleAvatar(
-                        radius: 22.r,//
-                        backgroundImage:
-                            (other?.profileImage != null &&
-                                other!.profileImage!.isNotEmpty)
-                            ? NetworkImage(other.profileImage!)
-                            : const AssetImage("assets/images/user_profile.png")
-                                  as ImageProvider,
-                      ),
+                      ClipOval(
+          child: SizedBox(
+            width: 44.r, // 2 * radius
+            height: 44.r,
+            child: CachedNetworkImage(
+              imageUrl: other?.profileImage ?? '',
+              fit: BoxFit.cover,
+              // Shows a spinner while the image is loading
+              placeholder: (context, url) => const Center(
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.0,
+                ),
+              ),
+              // Shows a default avatar if the image fails to load
+              errorWidget: (context, url, error) => Image.asset(
+                "assets/images/user_profile.png",
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ),
 
                       if (other?.isOnline == true)
                         Positioned(

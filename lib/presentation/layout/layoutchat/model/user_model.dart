@@ -1,4 +1,4 @@
-// lib/domain/models/user_model.dart
+// lib/presentation/layout/layoutchat/model/user_model.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AppUser {
@@ -16,6 +16,7 @@ class AppUser {
     this.lastSeen,
   });
 
+  /// Use this everywhere
   factory AppUser.fromDoc(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
     return AppUser(

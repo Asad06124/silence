@@ -1,11 +1,11 @@
-// lib/domain/models/message_model.dart
+// lib/presentation/layout/layoutchat/model/message_model.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class MessageModel {
   final String id;
   final String senderId;
   final String text;
-  final String type; // 'text' | 'image' | 'video'
+  final String type;
   final DateTime timestamp;
   final bool isRead;
 
@@ -18,6 +18,7 @@ class MessageModel {
     required this.isRead,
   });
 
+  /// Use this everywhere
   factory MessageModel.fromDoc(DocumentSnapshot doc) {
     final d = doc.data() as Map<String, dynamic>? ?? {};
     return MessageModel(

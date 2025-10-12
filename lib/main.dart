@@ -15,13 +15,13 @@ import 'core/routes/app_routes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
- Get.put(ContactsController(), permanent: true);
- Get.put(InviteController(), permanent: true);
-
+ 
   // Initialize Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+//  Get.put(ContactsController(), permanent: true);
+//  Get.put(InviteController(), permanent: true);
 
   // Lock orientation to portrait only
   await SystemChrome.setPreferredOrientations([

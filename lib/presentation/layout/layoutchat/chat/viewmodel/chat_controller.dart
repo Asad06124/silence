@@ -1,4 +1,3 @@
-// lib/presentation/chat/viewmodel/chat_controller.dart
 import 'dart:async';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +27,8 @@ class ChatController extends GetxController {
   void onInit() {
     super.onInit();
     _initStreams();
+    // Immediately mark read on init (safe if no unread, and handles empty chats)
+    _repo.markRead(otherUid);
   }
 
   Future<void> _initStreams() async {
@@ -42,11 +43,14 @@ class ChatController extends GetxController {
     await _otherUserSub?.cancel();
 
     _messagesSub = _repo.messagesStream(otherUid).listen((list) async {
-      // Reverse to show from oldest -> newest
-      messages.assignAll(list.reversed.toList());
-      _repo.markRead(otherUid);
+      messages.assignAll(list);
 
-      // Auto-scroll to bottom on new message
+      // Mark read again if new messages arrive while chat is open
+      if (list.isNotEmpty) {
+        await _repo.markRead(otherUid);
+      }
+
+      // Auto-scroll to bottom
       await Future.delayed(const Duration(milliseconds: 100));
       scrollToBottom();
     });
@@ -69,9 +73,7 @@ class ChatController extends GetxController {
     final text = inputController.text.trim();
     if (text.isEmpty) return;
 
-    // Close keyboard
     FocusManager.instance.primaryFocus?.unfocus();
-
     inputController.clear();
 
     final optimistic = MessageModel(

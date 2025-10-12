@@ -1,4 +1,3 @@
-// lib/presentation/profile/view/edit_profile_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -6,6 +5,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/profile/viewmodel/edit_profile_controller.dart';
+import 'package:cached_network_image/cached_network_image.dart'; // Required for caching
+
+// NOTE: AppColors placeholder definition
+class AppColors {
+  static const Color primary = Color(0xFF9C6ADE); 
+}
 
 class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key});
@@ -27,7 +32,7 @@ class EditProfileScreen extends StatelessWidget {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Get.back(), 
         ),
         title: const Text(
           "Edit Profile",
@@ -51,13 +56,49 @@ class EditProfileScreen extends StatelessWidget {
                 Stack(
                   children: [
                     Obx(
-                      () => CircleAvatar(
-                        radius: 50.r,
-                        backgroundImage: controller.profileImage.value.isNotEmpty
-                            ? NetworkImage(controller.profileImage.value)
-                            : const AssetImage('assets/images/user_profile.png')
-                                as ImageProvider,
-                      ),
+                      () {
+                        final imageUrl = controller.profileImage.value;
+                        final double avatarRadius = 50.r;
+                        final double avatarDiameter = avatarRadius * 2;
+
+                        return CircleAvatar(
+                          radius: avatarRadius,
+                          backgroundColor: Colors.grey.shade200, // Loading background
+
+                          // Fallback to local asset if URL is empty or null
+                          backgroundImage: imageUrl.isEmpty 
+                              ? const AssetImage('assets/images/user_profile.png') as ImageProvider
+                              : null,
+
+                          // Use CachedNetworkImage widget as a child when URL is present
+                          child: imageUrl.isNotEmpty
+                              ? ClipOval(
+                                  child: CachedNetworkImage(
+                                    imageUrl: imageUrl,
+                                    width: avatarDiameter,
+                                    height: avatarDiameter,
+                                    fit: BoxFit.cover,
+                                    // Placeholder while the image is loading
+                                    placeholder: (context, url) => Center(
+                                      child: SizedBox(
+                                        width: avatarRadius,
+                                        height: avatarRadius,
+                                        child: CircularProgressIndicator(
+                                          color: AppColors.primary,
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    ),
+                                    // Error widget (e.g., if URL is broken)
+                                    errorWidget: (context, url, error) => Image.asset(
+                                      'assets/images/user_profile.png',
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                )
+                              : null,
+                        );
+                      },
                     ),
                     Positioned(
                       bottom: 0,
@@ -69,7 +110,7 @@ class EditProfileScreen extends StatelessWidget {
                           backgroundColor: Colors.white,
                           child: CircleAvatar(
                             radius: 14.r,
-                            backgroundColor: const Color(0xFF9C6ADE),
+                            backgroundColor: AppColors.primary,
                             child: const Icon(
                               Icons.camera_alt,
                               size: 16,
@@ -136,7 +177,7 @@ class EditProfileScreen extends StatelessWidget {
                           ? null
                           : controller.saveProfileChanges,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF9C6ADE),
+                        backgroundColor: AppColors.primary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10.r),
                         ),
@@ -166,7 +207,7 @@ class EditProfileScreen extends StatelessWidget {
                   child: const Center(
                     child: CircularProgressIndicator(
                       valueColor:
-                          AlwaysStoppedAnimation<Color>(Color(0xFF9C6ADE)),
+                          AlwaysStoppedAnimation<Color>(AppColors.primary),
                     ),
                   ),
                 )
