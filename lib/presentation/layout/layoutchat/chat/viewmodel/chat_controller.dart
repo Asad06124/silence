@@ -1,3 +1,4 @@
+// lib/presentation/chat/viewmodel/chat_controller.dart
 import 'dart:async';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +15,11 @@ class ChatController extends GetxController {
   ChatController({required this.otherUid});
 
   final RxList<MessageModel> messages = <MessageModel>[].obs;
-  final RxBool isLoading = false.obs;
+  
+  // --- MODIFICATION ---
+  // Added a loading state, initially true.
+  final RxBool isLoading = true.obs;
+  
   final Rxn<AppUser> otherUser = Rxn<AppUser>();
 
   final TextEditingController inputController = TextEditingController();
@@ -27,8 +32,6 @@ class ChatController extends GetxController {
   void onInit() {
     super.onInit();
     _initStreams();
-    // Immediately mark read on init (safe if no unread, and handles empty chats)
-    _repo.markRead(otherUid);
   }
 
   Future<void> _initStreams() async {
@@ -45,7 +48,13 @@ class ChatController extends GetxController {
     _messagesSub = _repo.messagesStream(otherUid).listen((list) async {
       messages.assignAll(list);
 
-      // Mark read again if new messages arrive while chat is open
+      // --- MODIFICATION ---
+      // Set loading to false once the first data comes in.
+      if (isLoading.value) {
+        isLoading.value = false;
+      }
+
+      // Mark read AFTER messages are loaded
       if (list.isNotEmpty) {
         await _repo.markRead(otherUid);
       }

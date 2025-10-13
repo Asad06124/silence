@@ -1,5 +1,5 @@
 // lib/presentation/chat/chat_screen.dart
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image/cached_network_image.dart'; // <-- MODIFICATION: Add import
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -55,36 +55,36 @@ class ChatScreen extends StatelessWidget {
                   /// Avatar with online dot
                   Stack(
                     children: [
+                      // --- MODIFICATION START: Replaced CircleAvatar with CachedNetworkImage ---
                       ClipOval(
-          child: SizedBox(
-            width: 44.r, // 2 * radius
-            height: 44.r,
-            child: CachedNetworkImage(
-              imageUrl: other?.profileImage ?? '',
-              fit: BoxFit.cover,
-              // Shows a spinner while the image is loading
-              placeholder: (context, url) => const Center(
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.0,
-                ),
-              ),
-              // Shows a default avatar if the image fails to load
-              errorWidget: (context, url, error) => Image.asset(
-                "assets/images/user_profile.png",
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-        ),
-
+                        child: SizedBox(
+                          width: 44.r,
+                          height: 44.r,
+                          child: CachedNetworkImage(
+                            imageUrl: other?.profileImage ?? '',
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => const Center(
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.0,
+                              ),
+                            ),
+                            errorWidget: (context, url, error) => Image.asset(
+                              "assets/images/user_profile.png",
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // --- MODIFICATION END ---
+                      
                       if (other?.isOnline == true)
                         Positioned(
                           bottom: 0,
                           right: 0,
                           child: Container(
                             padding: EdgeInsets.all(2.w),
-                            decoration: BoxDecoration(
+                            decoration: const BoxDecoration(
                               color: Colors.white,
                               shape: BoxShape.circle,
                             ),
@@ -133,20 +133,18 @@ class ChatScreen extends StatelessWidget {
                             other == null
                                 ? 'Loading...'
                                 : (other.isOnline
-                                      ? 'Online'
-                                      : (other.lastSeen != null
-                                            ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
-                                            : 'Offline')),
-                                            style: GoogleFonts.poppins(
+                                    ? 'Online'
+                                    : (other.lastSeen != null
+                                        ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
+                                        : 'Offline')),
+                            style: GoogleFonts.poppins(
                               fontSize: 13.36.sp,
                               fontWeight: FontWeight.w500,
                               color: other?.isOnline == true
                                   ? const Color(0xFF86EFAC)
                                   : const Color(0xFFD1D5DB),
-                            ),),
-                          
-
-                      
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -180,17 +178,21 @@ class ChatScreen extends StatelessWidget {
           /// CHAT LIST
           Expanded(
             child: Obx(() {
-              final messages = controller.messages;
-              if (messages.isEmpty) {
+              // --- MODIFICATION START: Added loading logic ---
+              if (controller.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (controller.messages.isEmpty) {
                 return const Center(child: Text('No messages yet'));
               }
 
               return ListView.builder(
                 controller: controller.scrollController,
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                itemCount: messages.length,
+                itemCount: controller.messages.length,
                 itemBuilder: (context, index) {
-                  final m = messages[index];
+                  final m = controller.messages[index];
                   if (m.senderId == controller.currentUid) {
                     return SenderTile(
                       name: 'You',
@@ -207,22 +209,22 @@ class ChatScreen extends StatelessWidget {
                   }
                 },
               );
+              // --- MODIFICATION END ---
             }),
           ),
 
           /// BOTTOM BAR
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 22.h),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: const Color(0xFFF3E8FF))),
+              border: Border(top: BorderSide(color: Color(0xFFF3E8FF))),
             ),
             child: Row(
               children: [
                 /// + Button (TODO: file picker)
                 GestureDetector(
                   onTap: () {
-                    // TODO: implement media picker and upload + send as message
                     Get.snackbar('Attach', 'Media / attachments coming soon');
                   },
                   child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
@@ -316,18 +318,8 @@ class ChatScreen extends StatelessWidget {
   static String _humanReadableDate(DateTime d) {
     // simple month day
     final months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+      'January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December',
     ];
     return '${months[d.month - 1]} ${d.day}';
   }

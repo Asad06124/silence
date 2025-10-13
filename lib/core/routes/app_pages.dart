@@ -1,6 +1,6 @@
 // lib/core/routes/app_pages.dart
 import 'package:get/get.dart';
-import 'package:silence/core/bindings/app_binding.dart'; // Update to use AppBinding
+import 'package:silence/core/bindings/app_binding.dart';
 import 'package:silence/presentation/auth/create%20account/view/create_account_screen.dart';
 import 'package:silence/presentation/auth/login/view/login_screen.dart';
 import 'package:silence/presentation/auth/otp/view/otp_verification_screen.dart';
@@ -29,61 +29,45 @@ import 'package:silence/presentation/status/view/status_screen.dart';
 import 'package:silence/presentation/termsofservice/privacy_policy_screen.dart';
 import 'package:silence/presentation/termsofservice/terms_of_service_screen.dart';
 import 'package:silence/presentation/widgets/loading_indicator.dart';
-
 import 'app_routes.dart';
 
 class AppPages {
   static const initial = AppRoutes.splash;
 
   static final routes = [
-    GetPage(
-      name: AppRoutes.splash,
-      page: () => const SplashScreen(),
-      // binding: SplashBinding(), // Commented out for now
-    ),
-    GetPage(
-      name: AppRoutes.language,
-      page: () => const LanguageScreen(),
-      // binding: LanguageBinding(), // Commented out for now
-    ),
-    GetPage(
-      name: AppRoutes.onboarding1,
-      page: () => const OnboardingScreen1(),
-      // binding: OnboardingBinding(), // Commented out for now
-    ),
-    GetPage(
-      name: AppRoutes.onboarding2,
-      page: () => const OnboardingScreen2(),
-      // binding: OnboardingBinding(), // Commented out for now
-    ),
-    GetPage(
-      name: AppRoutes.onboarding3,
-      page: () => const OnboardingScreen3(),
-      // binding: OnboardingBinding(), // Commented out for now
-    ),
+    // Splash & Onboarding (no controller needed)
+    GetPage(name: AppRoutes.splash, page: () => const SplashScreen()),
+    GetPage(name: AppRoutes.language, page: () => const LanguageScreen()),
+    GetPage(name: AppRoutes.onboarding1, page: () => const OnboardingScreen1()),
+    GetPage(name: AppRoutes.onboarding2, page: () => const OnboardingScreen2()),
+    GetPage(name: AppRoutes.onboarding3, page: () => const OnboardingScreen3()),
+
+    // Auth & Create Account
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginScreen(),
-      binding: AppBinding(), // Use AppBinding
+      binding: AppBinding(),
     ),
     GetPage(
       name: AppRoutes.otp,
       page: () => const OtpVerificationScreen(),
-      binding: AppBinding(), // Use AppBinding
+      binding: AppBinding(),
     ),
     GetPage(
       name: AppRoutes.createAccount,
       page: () => const CreateAccountScreen(),
-      binding: AppBinding(), // Use AppBinding
+      binding: AppBinding(),
     ),
-    GetPage(
-      name: AppRoutes.inboxscreen,
-      page: () => const InboxScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.navigationbar,
-      page: () => BottomNavBarScreen(),
-    ),
+
+    // Chat & Inbox
+    GetPage(name: AppRoutes.inboxscreen, page: () => const InboxScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.navigationbar, page: () => BottomNavBarScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.chatscreen, page: () => ChatScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.archivechat, page: () => ArchiveScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.statusscreen, page: () => StatusScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.searchchat, page: () => SearchChatScreen(), binding: AppBinding()),
+
+    // Contacts
     GetPage(
       name: AppRoutes.contactscreen,
       page: () => ContactsScreen(),
@@ -92,73 +76,29 @@ class AppPages {
     GetPage(
       name: AppRoutes.invitecontactscreen,
       page: () => SearchContactScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.scanqr,
-      page: () => ScanQrScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.chatscreen,
-      page: () => ChatScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.archivechat,
-      page: () => ArchiveScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.statusscreen,
-      page: () => StatusScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.searchchat,
-      page: () => SearchChatScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.camerascreen,
-      page: () => CameraScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.galleryscreen,
-      page: () => GalleryScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.profilescreen,
-      page: () => ProfileScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.editprofile,
-      page: () => EditProfileScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.termsofservice,
-      page: () => TermsOfServiceScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.privacypolicy,
-      page: () => PrivacyPolicyScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.helpandsupport,
-      page: () => HelpAndSupportScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.reviewandshare,
-      page: () => ReviewAndShareScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.videogallery,
-      page: () => VideoGalleryScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.reviewvideo,
-      page: () => ReviewVideoAndShareScreen(),
-    ),
- GetPage(
-      name: AppRoutes.loadingindicator,
-      page: () => AppLoader(),
+      binding: AppBinding(),
     ),
 
+    // Camera
+    GetPage(name: AppRoutes.camerascreen, page: () => CameraScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.galleryscreen, page: () => GalleryScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.reviewandshare, page: () => ReviewAndShareScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.videogallery, page: () => VideoGalleryScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.reviewvideo, page: () => ReviewVideoAndShareScreen(), binding: AppBinding()),
 
+    // Profile
+    GetPage(name: AppRoutes.profilescreen, page: () => ProfileScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.editprofile, page: () => EditProfileScreen(), binding: AppBinding()),
 
+    // Terms / Privacy / Help (no controller needed)
+    GetPage(name: AppRoutes.termsofservice, page: () => TermsOfServiceScreen()),
+    GetPage(name: AppRoutes.privacypolicy, page: () => PrivacyPolicyScreen()),
+    GetPage(name: AppRoutes.helpandsupport, page: () => HelpAndSupportScreen()),
+
+    // Scan QR
+    GetPage(name: AppRoutes.scanqr, page: () => ScanQrScreen()),
+
+    // Loading indicator
+    GetPage(name: AppRoutes.loadingindicator, page: () => AppLoader()),
   ];
 }
