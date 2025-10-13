@@ -1,5 +1,6 @@
 // lib/presentation/inbox/viewmodel/inbox_controller.dart
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/repositories/chat_repository.dart';
 import 'package:silence/presentation/layout/layoutchat/model/chat_model.dart';
@@ -7,7 +8,7 @@ import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 
 class InboxController extends GetxController {
   final ChatRepository _repo = ChatRepository();
- ChatRepository get repo => _repo;
+  ChatRepository get repo => _repo;
   final RxList<ChatModel> chats = <ChatModel>[].obs;
   final RxMap<String, AppUser> userProfiles = <String, AppUser>{}.obs;
   final RxBool isLoading = true.obs;

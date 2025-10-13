@@ -1,4 +1,3 @@
-// lib/core/routes/app_pages.dart
 import 'package:get/get.dart';
 import 'package:silence/core/bindings/app_binding.dart';
 import 'package:silence/presentation/auth/create%20account/view/create_account_screen.dart';
@@ -35,7 +34,7 @@ class AppPages {
   static const initial = AppRoutes.splash;
 
   static final routes = [
-    // Splash & Onboarding (no controller needed)
+    // Splash & Onboarding
     GetPage(name: AppRoutes.splash, page: () => const SplashScreen()),
     GetPage(name: AppRoutes.language, page: () => const LanguageScreen()),
     GetPage(name: AppRoutes.onboarding1, page: () => const OnboardingScreen1()),
@@ -63,7 +62,7 @@ class AppPages {
     GetPage(name: AppRoutes.inboxscreen, page: () => const InboxScreen(), binding: AppBinding()),
     GetPage(name: AppRoutes.navigationbar, page: () => BottomNavBarScreen(), binding: AppBinding()),
     GetPage(name: AppRoutes.chatscreen, page: () => ChatScreen(), binding: AppBinding()),
-    GetPage(name: AppRoutes.archivechat, page: () => ArchiveScreen(), binding: AppBinding()),
+    GetPage(name: AppRoutes.archivechat, page: () => const ArchiveScreen(), binding: AppBinding()),
     GetPage(name: AppRoutes.statusscreen, page: () => StatusScreen(), binding: AppBinding()),
     GetPage(name: AppRoutes.searchchat, page: () => SearchChatScreen(), binding: AppBinding()),
 
@@ -90,10 +89,10 @@ class AppPages {
     GetPage(name: AppRoutes.profilescreen, page: () => ProfileScreen(), binding: AppBinding()),
     GetPage(name: AppRoutes.editprofile, page: () => EditProfileScreen(), binding: AppBinding()),
 
-    // Terms / Privacy / Help (no controller needed)
+    // Terms / Privacy / Help
     GetPage(name: AppRoutes.termsofservice, page: () => TermsOfServiceScreen()),
     GetPage(name: AppRoutes.privacypolicy, page: () => PrivacyPolicyScreen()),
-    GetPage(name: AppRoutes.helpandsupport, page: () => HelpAndSupportScreen()),
+    GetPage(name: AppRoutes.helpandsupport, page: () => const HelpAndSupportScreen(), binding: AppBinding()),
 
     // Scan QR
     GetPage(name: AppRoutes.scanqr, page: () => ScanQrScreen()),

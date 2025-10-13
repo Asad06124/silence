@@ -1,24 +1,38 @@
+// lib/presentation/camera/view/review_video_and_share_screen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import 'package:video_player/video_player.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/camera/view/viewmodel/review_video_and_share_controller.dart';
+import 'package:video_player/video_player.dart';
 
 class ReviewVideoAndShareScreen extends StatelessWidget {
   const ReviewVideoAndShareScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(ReviewVideoAndShareController());
+    // Try to reuse existing controller if available, otherwise put new
+    final controller = Get.isRegistered<ReviewVideoAndShareController>()
+        ? Get.find<ReviewVideoAndShareController>()
+        : Get.put(ReviewVideoAndShareController());
 
-    // ✅ Load the captured file (passed via Get.arguments)
-    final file = Get.arguments as File?;
-    if (file != null) {
-      controller.setCapturedVideo(file);
+    // If file was passed as argument (path string), set it
+    final arg = Get.arguments;
+    if (arg != null) {
+      if (arg is String) {
+        final file = File(arg);
+        // If controller has no captured video or different path, set it
+        if (controller.capturedVideo.value == null || controller.capturedVideo.value!.path != file.path) {
+          controller.setCapturedVideo(file);
+        }
+      } else if (arg is File) {
+        if (controller.capturedVideo.value == null || controller.capturedVideo.value!.path != arg.path) {
+          controller.setCapturedVideo(arg);
+        }
+      }
     }
 
     return Scaffold(
@@ -71,23 +85,23 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
             ),
           ),
 
-          // 🔹 Video Preview Area
+          // Video Preview Area
           Expanded(
             child: Obx(() {
-              if (controller.isVideoInitialized.isFalse ||
-                  controller.capturedVideo.value == null) {
+              if (controller.isVideoInitialized.isFalse || controller.capturedVideo.value == null) {
                 return const Center(child: CircularProgressIndicator());
               }
 
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8.r),
+                  Center(
                     child: AspectRatio(
-                      aspectRatio:
-                          controller.videoPlayerController!.value.aspectRatio,
-                      child: VideoPlayer(controller.videoPlayerController!),
+                      aspectRatio: controller.videoPlayerController!.value.aspectRatio,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8.r),
+                        child: VideoPlayer(controller.videoPlayerController!),
+                      ),
                     ),
                   ),
                   GestureDetector(
@@ -99,17 +113,15 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                       }
                     },
                     child: Center(
-                      child: SvgPicture.asset(
-                        controller.videoPlayerController!.value.isPlaying
-                            ? 'assets/icons/pause_icon.svg'
-                            : 'assets/icons/play_icon.svg',
-                        colorFilter: const ColorFilter.mode(
-                          Colors.white,
-                          BlendMode.srcIn,
-                        ),
-                        width: 60.sp,
-                        height: 60.sp,
-                      ),
+                      child: Obx(() {
+                        final isPlaying = controller.videoPlayerController?.value.isPlaying ?? false;
+                        return SvgPicture.asset(
+                          isPlaying ? 'assets/icons/pause_icon.svg' : 'assets/icons/play_icon.svg',
+                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          width: 60.sp,
+                          height: 60.sp,
+                        );
+                      }),
                     ),
                   ),
                 ],
@@ -142,10 +154,12 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                   ),
                 ),
                 GestureDetector(
-                  // ✅ Confirm video: Save to gallery + upload to Firestore
+                  // Confirm video: Save to gallery + upload to Firestore
                   onTap: () async {
                     await controller.confirmMedia();
-                    Get.back(); // Close screen after successful upload
+                    // Close review screen after confirm
+                    if (Get.isOverlaysOpen) {}
+                    Get.back();
                   },
                   child: CircleAvatar(
                     radius: 30.r,

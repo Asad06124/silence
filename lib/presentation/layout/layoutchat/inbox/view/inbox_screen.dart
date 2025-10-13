@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:get/get.dart';
+import 'package:get/Get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/side_drawer_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart';
-import 'package:silence/core/repositories/chat_repository.dart';  // Updated import
+import 'package:silence/core/repositories/chat_repository.dart';
 
 class InboxScreen extends StatefulWidget {
   const InboxScreen({super.key});
@@ -22,7 +22,7 @@ class InboxScreen extends StatefulWidget {
 
 class _InboxScreenState extends State<InboxScreen> {
   int _selectedIndex = -1;
-  final ChatRepository _chatRepository = ChatRepository();  // For markRead
+  final ChatRepository _chatRepository = ChatRepository();
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
@@ -50,7 +50,7 @@ class _InboxScreenState extends State<InboxScreen> {
         body: StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
               .collection('chats')
-              .where('participants', arrayContains: currentUid)  // Standardized to 'participants'
+              .where('participants', arrayContains: currentUid)
               .orderBy('lastTimestamp', descending: true)
               .snapshots(),
           builder: (context, chatSnapshot) {
@@ -81,17 +81,17 @@ class _InboxScreenState extends State<InboxScreen> {
                       final chatData = chatDoc.data() as Map<String, dynamic>;
 
                       print('   - [Chat #$index Data] Document ID: ${chatDoc.id}, Data: $chatData');
+                      print('   - [Unread Map Debug] Unread data: ${chatData['unread']}');
 
-                      final participants = List<String>.from(chatData['participants'] ?? []);  // Standardized
+                      final participants = List<String>.from(chatData['participants'] ?? []);
                       final otherId = participants.firstWhere(
                         (id) => id != currentUid,
                         orElse: () => '',
                       );
 
-                      final unreadFieldName = 'unread.$currentUid';
-                      final unreadCount = (chatData[unreadFieldName] as int?) ?? 0;
+                      final unreadCount = (chatData['unread']?[currentUid] as int?) ?? (chatData['unread.$currentUid'] as int?) ?? 0;
 
-                      print('   - [Unread Check] Field: $unreadFieldName, Count: $unreadCount');
+                      print('   - [Unread Check] User: $currentUid, Count: $unreadCount (from map or dotted field)');
 
                       return StreamBuilder<DocumentSnapshot>(
                         stream: FirebaseFirestore.instance
@@ -126,7 +126,7 @@ class _InboxScreenState extends State<InboxScreen> {
                               setState(() {
                                 _selectedIndex = index;
                               });
-                              // Fallback mark read on tap (in case stream load is delayed)
+                              print('   - [Chat Tap] Marking messages read for chat with $otherId');
                               _chatRepository.markRead(otherId);
                               Get.toNamed(
                                 '/chatscreen',
@@ -147,10 +147,7 @@ class _InboxScreenState extends State<InboxScreen> {
     );
   }
 
-  // ... (rest of the code remains the same as your original InboxScreen, including _buildHeader, _buildStatusRow, ChatItem, OnlineAvatar, UnreadBadge)
-
-
-  /// ✅ Header with greeting + user stream
+  /// Header with greeting + user stream
   Widget _buildHeader(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser!;
     final greeting = _getGreeting();
@@ -242,8 +239,10 @@ class _InboxScreenState extends State<InboxScreen> {
     );
   }
 
-  /// ✅ Real-time Status Row
+  /// Real-time Status Row
   Widget _buildStatusRow(StatusController controller) {
+    final currentUid = FirebaseAuth.instance.currentUser!.uid;
+
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('statuses')
@@ -251,7 +250,71 @@ class _InboxScreenState extends State<InboxScreen> {
           .snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return const SizedBox.shrink();
+          print('   - [Status Debug] No statuses found, showing only current user status placeholder');
+          return SizedBox(
+            height: 100.h,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 10.w),
+              itemCount: 1,
+              itemBuilder: (context, index) {
+                return StreamBuilder<DocumentSnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(currentUid)
+                      .snapshots(),
+                  builder: (context, userSnap) {
+                    if (!userSnap.hasData) return const SizedBox.shrink();
+
+                    final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
+                    final profileImage = userData['profileImage'] ?? '';
+
+                    print('   - [Current User Status] User ID: $currentUid, Profile Image: $profileImage');
+
+                    return Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                      child: Column(
+                        children: [
+                          Stack(
+                            children: [
+                              OnlineAvatar(
+                                avatarPath: profileImage,
+                                radius: 30,
+                                hasUnseenStatus: false,
+                                hasSeenStatus: false,
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2.w),
+                                  ),
+                                  child: Icon(
+                                    Icons.add,
+                                    color: Colors.white,
+                                    size: 20.sp,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 5.h),
+                          SubHeadingDm16(
+                            'Your Status',
+                            fontSize: 15.sp,
+                            color: const Color(0xFF1A202C),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          );
         }
 
         final Map<String, List<Map<String, dynamic>>> groupedStatuses = {};
@@ -261,17 +324,23 @@ class _InboxScreenState extends State<InboxScreen> {
           groupedStatuses.putIfAbsent(userId, () => []).add(data);
         }
 
-        final userIds = groupedStatuses.keys.toList();
+        List<String> statusUserIds = groupedStatuses.keys.toList();
+        final List<String> displayUserIds = [currentUid];
+        displayUserIds.addAll(statusUserIds.where((id) => id != currentUid));
+
+        print('   - [Status Debug] Total users with statuses: ${displayUserIds.length}, User IDs: $displayUserIds');
 
         return SizedBox(
           height: 100.h,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: 10.w),
-            itemCount: userIds.length,
+            itemCount: displayUserIds.length,
             itemBuilder: (context, index) {
-              final userId = userIds[index];
-              final userStatuses = groupedStatuses[userId]!;
+              final userId = displayUserIds[index];
+              final userStatuses = groupedStatuses[userId] ?? [];
+
+              print('   - [Status Debug for $userId] Status count: ${userStatuses.length}, Data: $userStatuses');
 
               return StreamBuilder<DocumentSnapshot>(
                 stream: FirebaseFirestore.instance
@@ -281,37 +350,91 @@ class _InboxScreenState extends State<InboxScreen> {
                 builder: (context, userSnap) {
                   if (!userSnap.hasData) return const SizedBox.shrink();
 
-                  final userData =
-                      userSnap.data!.data() as Map<String, dynamic>? ?? {};
+                  final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
                   final name = userData['name'] ?? 'User';
-                  // 🗑️ Uses empty string as fallback, OnlineAvatar handles icon placeholder
-                  final profileImage = userData['profileImage'] ?? ''; 
+                  final profileImage = userData['profileImage'] ?? '';
+
+                  final displayName = userId == currentUid ? 'Your Status' : name;
+
+                  bool hasUnseenStatus = false;
+                  bool hasSeenStatus = false;
+
+                  if (userId != currentUid && userStatuses.isNotEmpty) {
+                    hasUnseenStatus = userStatuses.any((status) {
+                      final viewedBy = List<String>.from(status['viewedBy'] ?? []);
+                      print('     - [ViewedBy Check for status ${status['id'] ?? 'unknown'}] ViewedBy: $viewedBy, Contains currentUid: ${viewedBy.contains(currentUid)}');
+                      return !viewedBy.contains(currentUid);
+                    });
+                    hasSeenStatus = userStatuses.isNotEmpty && !hasUnseenStatus;
+                    print('   - [Border Logic for $userId] hasUnseenStatus: $hasUnseenStatus, hasSeenStatus: $hasSeenStatus');
+                  }
+
+                  Widget avatarWidget = OnlineAvatar(
+                    avatarPath: profileImage,
+                    radius: 30,
+                    hasUnseenStatus: hasUnseenStatus,
+                    hasSeenStatus: hasSeenStatus,
+                  );
+
+                  if (userId == currentUid) {
+                    avatarWidget = Stack(
+                      children: [
+                        avatarWidget,
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2.w),
+                            ),
+                            child: Icon(
+                              Icons.add,
+                              color: Colors.white,
+                              size: 20.sp,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
 
                   return Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10.w),
                     child: Column(
                       children: [
                         GestureDetector(
-                          onTap: () {
-                            Get.toNamed(
-                              '/statusscreen',
-                              arguments: {
-                                'userId': userId,
-                                'statuses': userStatuses,
-                              },
-                            );
+                          onTap: () async {
+                            if (userId == currentUid) {
+                              Get.toNamed('/addstatusscreen');
+                            } else {
+                              for (var status in userStatuses) {
+                                final viewedBy = List<String>.from(status['viewedBy'] ?? []);
+                                if (!viewedBy.contains(currentUid)) {
+                                  await FirebaseFirestore.instance
+                                      .collection('statuses')
+                                      .doc(status['id'])
+                                      .update({
+                                    'viewedBy': FieldValue.arrayUnion([currentUid]),
+                                  });
+                                  print('   - [Status View Update] Marked status ${status['id']} as viewed by $currentUid');
+                                }
+                              }
+                              Get.toNamed(
+                                '/statusscreen',
+                                arguments: {
+                                  'userId': userId,
+                                  'statuses': userStatuses,
+                                },
+                              );
+                            }
                           },
-                          // 💡 Status Avatar: hasUnseenStatus is true here (will show primary border)
-                          child: OnlineAvatar(
-                            avatarPath: profileImage,
-                            radius: 30,
-                            hasUnseenStatus: true,
-                            hasSeenStatus: false,
-                          ),
+                          child: avatarWidget,
                         ),
                         SizedBox(height: 5.h),
                         SubHeadingDm16(
-                          name,
+                          displayName,
                           fontSize: 15.sp,
                           color: const Color(0xFF1A202C),
                         ),
@@ -328,7 +451,7 @@ class _InboxScreenState extends State<InboxScreen> {
   }
 }
 
-/// ✅ Chat Item (with Unread + Selected + Bold message)
+/// Chat Item (with Unread + Selected + Bold message)
 class ChatItem extends StatelessWidget {
   final bool isOnline;
   final String avatarPath;
@@ -376,7 +499,6 @@ class ChatItem extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // 💡 Chat List Avatar: Status props default to false, resulting in a transparent border
             OnlineAvatar(
               avatarPath: avatarPath,
               isOnline: isOnline,
@@ -429,7 +551,7 @@ class ChatItem extends StatelessWidget {
   }
 }
 
-/// ✅ Online Avatar component (Now uses CachedNetworkImage and Icon fallback)
+/// Online Avatar component
 class OnlineAvatar extends StatelessWidget {
   final String avatarPath;
   final double radius;
@@ -446,7 +568,6 @@ class OnlineAvatar extends StatelessWidget {
     this.hasSeenStatus = false,
   });
 
-  // Helper widget to provide a fallback icon when image fails or is unavailable
   Widget _buildFallbackIcon(double size) {
     return Icon(
       Icons.person,
@@ -455,9 +576,7 @@ class OnlineAvatar extends StatelessWidget {
     );
   }
 
-  // Helper function to build the image content using caching or assets
   Widget _buildImageContent(double size) {
-    // Check if the path is a network URL (starts with http/https) and not empty
     if (avatarPath.isNotEmpty && avatarPath.startsWith('http')) {
       return CachedNetworkImage(
         imageUrl: avatarPath,
@@ -470,7 +589,6 @@ class OnlineAvatar extends StatelessWidget {
             ),
           ),
         ),
-        // ⏳ Placeholder: Show loading indicator while image downloads
         placeholder: (context, url) => Center(
           child: SizedBox(
             width: size * 0.5,
@@ -481,11 +599,9 @@ class OnlineAvatar extends StatelessWidget {
             ),
           ),
         ),
-        // ❌ Error Widget: Show fallback icon on error
         errorWidget: (context, url, error) => _buildFallbackIcon(size),
       );
     } else {
-      // 📌 Fallback for empty path or non-network path (replacing static asset)
       return Center(
         child: _buildFallbackIcon(size),
       );
@@ -494,17 +610,14 @@ class OnlineAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Total size of the container, including padding/border
     final containerSize = radius * 2;
 
-    // Determine border color based on status flags (kept as requested)
     Color borderColor;
     if (hasUnseenStatus) {
-      borderColor = AppColors.primary; // Unseen status border
+      borderColor = AppColors.primary;
     } else if (hasSeenStatus) {
-      borderColor = const Color(0xFFD1D5DB); // Seen status border
+      borderColor = const Color(0xFFD1D5DB);
     } else {
-      // Default for chat list items: Transparent border (kept as requested)
       borderColor = Colors.transparent;
     }
 
@@ -513,7 +626,7 @@ class OnlineAvatar extends StatelessWidget {
       height: containerSize,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.grey.shade200, // Background color for the loading state/fallback
+        color: Colors.grey.shade200,
         border: Border.all(
           color: borderColor,
           width: 2.w,

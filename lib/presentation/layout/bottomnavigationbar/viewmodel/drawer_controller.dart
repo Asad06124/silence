@@ -11,7 +11,6 @@ class DrawerControllerX extends GetxController {
   // Reactive state for drawer user data
   final RxString drawerProfileImageUrl = ''.obs;
   final RxString drawerUserName = 'Guest'.obs;
-  // This now holds the phone number fetched from Firestore
   final RxString drawerPhoneNumber = 'No phone number'.obs; 
 
   StreamSubscription? _userProfileSubscription;
@@ -34,7 +33,7 @@ class DrawerControllerX extends GetxController {
   void listenToUserProfile() {
     final user = _auth.currentUser;
     if (user == null) {
-      // Keep default values if user is not logged in
+      developer.log('No user logged in, using default drawer values', name: 'DrawerController');
       return;
     }
 
@@ -49,48 +48,69 @@ class DrawerControllerX extends GetxController {
         final data = snapshot.data()!;
         drawerUserName.value = data['name'] ?? 'User';
         drawerProfileImageUrl.value = data['profileImage'] ?? '';
-        // Pulling the 'phoneNumber' field from the user document
-        drawerPhoneNumber.value = data['phoneNumber'] ?? 'No phone number'; 
+        drawerPhoneNumber.value = data['phoneNumber'] ?? 'No phone number';
+        developer.log('Updated drawer data: ${data['name']}, ${data['phoneNumber']}', name: 'DrawerController');
       } else {
-        // Handle case where document might not exist yet
         drawerUserName.value = 'User';
         drawerPhoneNumber.value = 'No phone number';
         drawerProfileImageUrl.value = '';
+        developer.log('User document not found for UID: ${user.uid}', name: 'DrawerController');
       }
     }, onError: (error) {
       developer.log('Error streaming drawer user profile: $error', name: 'DrawerController');
       drawerUserName.value = 'Error';
       drawerPhoneNumber.value = 'Error fetching data';
       drawerProfileImageUrl.value = '';
+      Get.snackbar('Error', 'Failed to load user profile: $error', snackPosition: SnackPosition.BOTTOM);
     });
   }
 
-
   /// Handle Help & Support tap
   void goToHelpSupport() {
-    Get.toNamed('/helpandsupport');
-    Get.back(); // Close drawer
+    try {
+      Get.back(); // Close drawer first
+      Get.toNamed('/helpandsupport');
+      developer.log('Navigated to /helpandsupport', name: 'DrawerController');
+    } catch (e) {
+      developer.log('Failed to navigate to /helpandsupport: $e', name: 'DrawerController');
+      Get.snackbar('Error', 'Failed to open Help & Support: $e', snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
   /// Handle Archive tap
   void goToArchive() {
-    Get.toNamed('/archivechat');
-    Get.back(); // Close drawer
+    try {
+      Get.back(); // Close drawer first
+      Get.toNamed('/archivechat');
+      developer.log('Navigated to /archivechat', name: 'DrawerController');
+    } catch (e) {
+      developer.log('Failed to navigate to /archivechat: $e', name: 'DrawerController');
+      Get.snackbar('Error', 'Failed to open Archive: $e', snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
-  /// Handle Play Store tap (you can add actual launch URL logic later)
+  /// Handle Play Store tap
   void rateOnPlayStore() {
-    // Add URL launcher logic if needed
-    Get.back(); // Close drawer
+    try {
+      Get.back(); // Close drawer
+      developer.log('Rate on Play Store tapped', name: 'DrawerController');
+      Get.snackbar('Info', 'Play Store rating not implemented yet', snackPosition: SnackPosition.BOTTOM);
+    } catch (e) {
+      developer.log('Error in rateOnPlayStore: $e', name: 'DrawerController');
+      Get.snackbar('Error', 'Failed to rate on Play Store: $e', snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
-  /// ✅ Handle Logout
+  /// Handle Logout
   Future<void> logout() async {
     try {
+      Get.back(); // Close drawer
       await _auth.signOut();
       Get.offAllNamed('/login');
+      developer.log('User logged out successfully', name: 'DrawerController');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to logout: $e');
+      developer.log('Error during logout: $e', name: 'DrawerController');
+      Get.snackbar('Error', 'Failed to logout: $e', snackPosition: SnackPosition.BOTTOM);
     }
   }
 }

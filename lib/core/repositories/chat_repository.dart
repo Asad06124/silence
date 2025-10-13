@@ -21,13 +21,14 @@ class ChatRepository {
     final snapshot = await chatRef.get();
     if (!snapshot.exists) {
       await chatRef.set({
-        'participants': [currentUid, otherUid],  // Standardized to 'participants'
-        'unread': {currentUid: 0, otherUid: 0},  // Initialize unread counts
+        'participants': [currentUid, otherUid],
+        'unread': {currentUid: 0, otherUid: 0},
         'createdAt': FieldValue.serverTimestamp(),
         'lastTimestamp': FieldValue.serverTimestamp(),
         'lastMessage': '',
         'lastSender': '',
       });
+      print('   - [Chat Creation] Created chat $chatId for users $currentUid and $otherUid');
     }
   }
 
@@ -39,14 +40,17 @@ class ChatRepository {
         .collection('messages')
         .orderBy('timestamp', descending: false)
         .snapshots()
-        .map((snap) =>
-            snap.docs.map((doc) => MessageModel.fromDoc(doc)).toList());
+        .map((snap) {
+      print('   - [Messages Stream] Fetched ${snap.docs.length} messages for chat $chatId');
+      return snap.docs.map((doc) => MessageModel.fromDoc(doc)).toList();
+    });
   }
 
   Stream<AppUser> otherUserStream(String otherUid) {
-    return _db.collection('users').doc(otherUid).snapshots().map(
-          (doc) => AppUser.fromDoc(doc),
-        );
+    return _db.collection('users').doc(otherUid).snapshots().map((doc) {
+      print('   - [User Stream] Fetched user data for $otherUid: ${doc.data()}');
+      return AppUser.fromDoc(doc);
+    });
   }
 
   Future<void> sendText(String otherUid, String text) async {
@@ -65,8 +69,13 @@ class ChatRepository {
       'lastMessage': text,
       'lastSender': currentUid,
       'lastTimestamp': FieldValue.serverTimestamp(),
-      'unread.$otherUid': FieldValue.increment(1),  // Increment recipient's unread
+      'unread': {
+        currentUid: 0,
+        otherUid: FieldValue.increment(1),
+      },
     }, SetOptions(merge: true));
+
+    print('   - [Send Text] Sent message to $chatId, Updated unread for $otherUid');
   }
 
   Future<void> markRead(String otherUid) async {
@@ -85,19 +94,22 @@ class ChatRepository {
     }
 
     batch.update(_db.collection('chats').doc(chatId), {
-      'unread.$currentUid': 0,  // Reset current user's unread
+      'unread.$currentUid': 0,
     });
 
     await batch.commit();
+    print('   - [Mark Read] Marked ${unreadQuery.docs.length} messages as read for chat $chatId');
   }
 
   Stream<List<ChatModel>> inboxStream() {
     return _db
         .collection('chats')
-        .where('participants', arrayContains: currentUid)  // Standardized to 'participants'
+        .where('participants', arrayContains: currentUid)
         .orderBy('lastTimestamp', descending: true)
         .snapshots()
-        .map((snap) =>
-            snap.docs.map((doc) => ChatModel.fromDoc(doc)).toList());
+        .map((snap) {
+      print('   - [Inbox Stream] Fetched ${snap.docs.length} chats for $currentUid');
+      return snap.docs.map((doc) => ChatModel.fromDoc(doc)).toList();
+    });
   }
 }

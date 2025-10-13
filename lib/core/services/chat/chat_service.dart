@@ -13,7 +13,6 @@ class ChatService {
     return list.join('_');
   }
 
-  /// 🔹 Ensure chat exists before sending or streaming messages
   Future<void> ensureChatExists(String chatId, List<String> participants) async {
     final ref = _firestore.collection('chats').doc(chatId);
     final snap = await ref.get();
@@ -26,37 +25,36 @@ class ChatService {
         'createdAt': FieldValue.serverTimestamp(),
         'unread': {for (var id in participants) id: 0},
       });
+      print('   - [ChatService Creation] Created chat $chatId for $participants');
     }
   }
 
-  /// 🔹 Stream chat messages (latest first)
   Stream<List<MessageModel>> messagesStream(String chatId, {int limit = 50}) {
-  final q = _firestore
-      .collection('chats')
-      .doc(chatId)
-      .collection('messages')
-      .orderBy('timestamp', descending: true)
-      .limit(limit);
+    final q = _firestore
+        .collection('chats')
+        .doc(chatId)
+        .collection('messages')
+        .orderBy('timestamp', descending: true)
+        .limit(limit);
 
-  return q.snapshots().map(
-    (snap) => snap.docs.map((d) => MessageModel.fromDoc(d)).toList(), // ✅ fixed
-  );
-}
+    return q.snapshots().map((snap) {
+      print('   - [ChatService Messages] Fetched ${snap.docs.length} messages for $chatId');
+      return snap.docs.map((d) => MessageModel.fromDoc(d)).toList();
+    });
+  }
 
-
-  /// 🔹 Stream list of chats for inbox view
   Stream<List<ChatModel>> inboxStream(String uid) {
     final q = _firestore
         .collection('chats')
         .where('participants', arrayContains: uid)
         .orderBy('lastMessageTime', descending: true);
 
-    return q.snapshots().map(
-      (snap) => snap.docs.map((d) => ChatModel.fromDoc(d)).toList(),
-    );
+    return q.snapshots().map((snap) {
+      print('   - [ChatService Inbox] Fetched ${snap.docs.length} chats for $uid');
+      return snap.docs.map((d) => ChatModel.fromDoc(d)).toList();
+    });
   }
 
-  /// 🔹 Send a message + update unread count
   Future<void> sendMessage({
     required String chatId,
     required MessageModel message,
@@ -66,11 +64,9 @@ class ChatService {
     final chatRef = _firestore.collection('chats').doc(chatId);
     final msgRef = chatRef.collection('messages').doc();
 
-    // Identify receiver
     final receiverId =
         participants.firstWhere((id) => id != message.senderId, orElse: () => '');
 
-    // Add new message
     batch.set(msgRef, {
       'senderId': message.senderId,
       'text': message.text,
@@ -79,54 +75,57 @@ class ChatService {
       'isRead': false,
     });
 
-    // Update chat info + unread counter
     batch.set(
       chatRef,
       {
         'participants': participants,
         'lastMessage': message.type == 'text' ? message.text : '[Media]',
         'lastMessageTime': Timestamp.fromDate(message.timestamp),
-        'unread.$receiverId': FieldValue.increment(1),
+        'unread': {
+          for (var id in participants)
+            id: id == message.senderId ? 0 : FieldValue.increment(1),
+        },
       },
       SetOptions(merge: true),
     );
 
     await batch.commit();
+    print('   - [ChatService Send] Sent message to $chatId, Updated unread for $receiverId');
   }
 
-  /// 🔹 Mark messages as read + reset unread count
   Future<void> markMessagesRead(String chatId, String readerId) async {
     final chatRef = _firestore.collection('chats').doc(chatId);
     final unreadMessages = await chatRef
         .collection('messages')
         .where('isRead', isEqualTo: false)
+        .where('senderId', isNotEqualTo: readerId)
         .get();
 
     final batch = _firestore.batch();
     for (final doc in unreadMessages.docs) {
-      if (doc.data()['senderId'] == readerId) continue;
       batch.update(doc.reference, {'isRead': true});
     }
 
-    // Reset unread counter for this user
     batch.set(chatRef, {'unread.$readerId': 0}, SetOptions(merge: true));
     await batch.commit();
+    print('   - [ChatService Mark Read] Marked ${unreadMessages.docs.length} messages as read for $readerId in chat $chatId');
   }
 
-  /// 🔹 Stream user profile (for online status or presence)
- Stream<AppUser> userStream(String uid) {
-  return _firestore
-      .collection('users')
-      .doc(uid)
-      .snapshots()
-      .map((doc) => AppUser.fromDoc(doc)); // ✅ fixed
-}
+  Stream<AppUser> userStream(String uid) {
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((doc) {
+      print('   - [ChatService User] Fetched user data for $uid: ${doc.data()}');
+      return AppUser.fromDoc(doc);
+    });
+  }
 
-
-  /// 🔹 Typing indicator update
   Future<void> setTyping(String chatId, String uid, bool isTyping) async {
     await _firestore.collection('chats').doc(chatId).set({
       'typing': {uid: isTyping}
     }, SetOptions(merge: true));
+    print('   - [ChatService Typing] Set typing $isTyping for $uid in chat $chatId');
   }
 }
