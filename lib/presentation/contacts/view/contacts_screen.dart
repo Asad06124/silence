@@ -1,4 +1,4 @@
-// lib/presentation/contacts/view/contacts_screen.dart
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -60,14 +60,6 @@ class ContactTile extends StatelessWidget {
     this.onChatTap,
   });
 
-  ImageProvider<Object> _imageProvider(String path) {
-    if (path.startsWith('http')) {
-      return NetworkImage(path);
-    } else {
-      return AssetImage(path);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final bool hasImage = imageUrl != null && imageUrl!.isNotEmpty;
@@ -82,11 +74,29 @@ class ContactTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          /// Avatar (Asset or Network depending on provided path)
+          /// Avatar with CachedNetworkImage
           hasImage
               ? CircleAvatar(
                   radius: 25.r,
-                  backgroundImage: _imageProvider(imageUrl!),
+                  backgroundColor: Colors.grey.shade200,
+                  child: CachedNetworkImage(
+                    imageUrl: imageUrl!,
+                    imageBuilder: (context, imageProvider) => CircleAvatar(
+                      radius: 25.r,
+                      backgroundImage: imageProvider,
+                    ),
+                    placeholder: (context, url) => Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => CircleAvatar(
+                      radius: 25.r,
+                      backgroundImage: const AssetImage('assets/images/user_profile.png'),
+                    ),
+                    fit: BoxFit.cover,
+                  ),
                 )
               : CircleAvatar(
                   radius: 25.r,
@@ -167,7 +177,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
   @override
   void initState() {
     super.initState();
-    // propagate text changes to controller
     _searchController.addListener(() {
       controller.searchQuery.value = _searchController.text;
     });
@@ -186,13 +195,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
       backgroundColor: AppColors.secondary,
       body: Column(
         children: [
-          // ⭐ Header section fixed at the top (kept EXACT as original)
           ClipRRect(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
             child: Container(
               color: AppColors.primary,
               child: SafeArea(
-                bottom: false, // Prevents bottom padding
+                bottom: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -206,7 +214,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       child: Container(
                         height: 50.h,
                         decoration: BoxDecoration(
-                          color: const Color(0x33FFFFFF), // ✅ White @ 20%
+                          color: const Color(0x33FFFFFF),
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Padding(
@@ -244,15 +252,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
                         ),
                       ),
                     ),
-
                     SizedBox(height: 20.h),
                   ],
                 ),
               ),
             ),
           ),
-
-          // ⭐ Scrollable content section
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
@@ -266,7 +271,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    /// Import + Scan QR
                     Row(
                       children: [
                         Expanded(
@@ -325,8 +329,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       ],
                     ),
                     SizedBox(height: 24.h),
-
-                    /// Recent Contacts Header
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -344,8 +346,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       ],
                     ),
                     SizedBox(height: 16.h),
-
-                    /// Contact List
                     ...contacts.map(
                       (c) => ContactTile(
                         imageUrl: c.imageUrl,
