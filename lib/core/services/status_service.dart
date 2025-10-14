@@ -1,3 +1,4 @@
+
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,7 +9,6 @@ class StatusService {
   final FirebaseStorage _storage = FirebaseStorage.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  /// Upload file to Firebase Storage
   Future<String> uploadStatusMedia(File file, String mediaType) async {
     final user = _auth.currentUser;
     if (user == null) throw Exception('User not logged in');
@@ -23,7 +23,6 @@ class StatusService {
     return await uploadTask.ref.getDownloadURL();
   }
 
-  /// Create a Firestore document for the uploaded status
   Future<void> createStatusDocument({
     required String mediaUrl,
     required String mediaType,
@@ -31,16 +30,10 @@ class StatusService {
     final user = _auth.currentUser;
     if (user == null) throw Exception('User not logged in');
 
-    // Fetch user profile info
-    final userDoc =
-        await _firestore.collection('users').doc(user.uid).get();
-
+    final userDoc = await _firestore.collection('users').doc(user.uid).get();
     final userData = userDoc.data() ?? {};
-
-    final userName =
-        userData['name'] ?? user.displayName ?? 'User';
-    final userAvatar =
-        userData['avatarUrl'] ?? user.photoURL ?? '';
+    final userName = userData['name'] ?? user.displayName ?? 'User';
+    final userAvatar = userData['profileImage'] ?? user.photoURL ?? '';
 
     final docRef = _firestore.collection('statuses').doc();
 
@@ -48,14 +41,15 @@ class StatusService {
       'id': docRef.id,
       'userId': user.uid,
       'userName': userName,
-      'userAvatar': userAvatar,
+      'profileImage': userAvatar,
       'mediaUrl': mediaUrl,
       'mediaType': mediaType,
       'createdAt': FieldValue.serverTimestamp(),
+      'viewedBy': [],
+      'likes': [],
     });
   }
 
-  /// Main function to upload status (used by controllers)
   Future<void> uploadStatus(File file, String mediaType) async {
     final url = await uploadStatusMedia(file, mediaType);
     await createStatusDocument(mediaUrl: url, mediaType: mediaType);

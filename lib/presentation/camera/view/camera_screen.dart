@@ -101,7 +101,7 @@ class CameraScreen extends GetView<AppCameraController> {
     );
   }
 
-  // inside CameraScreen class: update the _buildCaptureButton method
+ // camera_screen.dart (only the capture button part shown - replace _buildCaptureButton)
 Widget _buildCaptureButton(
     BuildContext context, AppCameraController controller) {
   return Positioned(
@@ -111,12 +111,10 @@ Widget _buildCaptureButton(
       final isRecording = controller.isRecording.value;
       final isProcessing = controller.isProcessing.value;
 
-      // Use Listener for pointer events and delegate press behavior to controller
       return Listener(
         behavior: HitTestBehavior.opaque,
         onPointerDown: (_) {
           if (isProcessing) return;
-          // start detection (tap vs hold)
           controller.handlePressStart();
         },
         onPointerUp: (_) {
@@ -151,6 +149,7 @@ Widget _buildCaptureButton(
     }),
   );
 }
+
 
 
   Widget _buildRecordingIndicator(AppCameraController controller) {

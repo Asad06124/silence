@@ -9,6 +9,8 @@ import 'package:get_storage/get_storage.dart';
 import 'package:silence/core/bindings/app_binding.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
+import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
+import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 import 'firebase_options.dart';
 import 'core/theme/theme.dart';
 import 'core/routes/app_pages.dart';
@@ -23,6 +25,8 @@ void main() async {
   );
 //  Get.put(ContactsController(), permanent: true);
 //  Get.put(InviteController(), permanent: true);
+ Get.lazyPut<StatusController>(() => StatusController());
+  Get.lazyPut<InboxController>(() => InboxController());
 
   // Lock orientation to portrait only
   await SystemChrome.setPreferredOrientations([

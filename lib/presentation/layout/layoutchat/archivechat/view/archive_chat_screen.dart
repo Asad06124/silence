@@ -1,12 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:silence/core/repositories/chat_repository.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/view/inbox_screen.dart';
+import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 
-/// ✅ Archive Screen
 class ArchiveScreen extends StatefulWidget {
   const ArchiveScreen({super.key});
 
@@ -14,38 +16,10 @@ class ArchiveScreen extends StatefulWidget {
   State<ArchiveScreen> createState() => _ArchiveScreenState();
 }
 
-
-
 class _ArchiveScreenState extends State<ArchiveScreen> {
   final TextEditingController _searchController = TextEditingController();
-  int _selectedIndex = -1; // ✅ track selected chat
-
-  final List<Map<String, dynamic>> archivedChats = [
-    {
-      "isOnline": true,
-      "avatarPath": "assets/images/user.png",
-      "name": "Alice",
-      "message": "See you tomorrow!",
-      "time": "09:30 AM",
-      "unreadCount": 2,
-    },
-    {
-      "isOnline": false,
-      "avatarPath": "assets/images/user2.png",
-      "name": "Bob",
-      "message": "Typing...",
-      "time": "08:15 AM",
-      "unreadCount": 0,
-    },
-    {
-      "isOnline": true,
-      "avatarPath": "assets/images/user3.png",
-      "name": "Charlie",
-      "message": "Got it, thanks!",
-      "time": "Yesterday",
-      "unreadCount": 1,
-    },
-  ];
+  int _selectedIndex = -1;
+  final ChatRepository _chatRepository = ChatRepository();
 
   @override
   void dispose() {
@@ -55,126 +29,155 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.find<InboxController>();
+    final currentUid = FirebaseAuth.instance.currentUser!.uid;
+
     return Scaffold(
       backgroundColor: AppColors.secondary,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ✅ Header (Back button + Search bar)
-          ClipRRect(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
-            child: Container(
-              color: AppColors.primary,
-              child: SafeArea(
-                bottom: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    HeaderWidget(
-                      onBackPressed: () => Navigator.pop(context),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      child: Container(
-                        height: 50.h,
-                        decoration: BoxDecoration(
-                          color: const Color(0x33FFFFFF), // ✅ White @ 20%
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12.w),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.search,
-                                color: Colors.white,
-                                size: 20.sp,
-                              ),
-                              SizedBox(width: 8.w),
-                              Expanded(
-                                child: TextField(
-                                  controller: _searchController,
-                                  style: const TextStyle(color: Colors.white),
-                                  decoration: InputDecoration(
-                                    hintText: "Search...",
-                                    hintStyle: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16.sp,
-                                    ),
-                                    border: InputBorder.none,
-                                    filled: true,
-                                    fillColor:
-                                        Colors.transparent, // handled by parent
-                                    contentPadding: EdgeInsets.symmetric(
-                                      vertical: 12.h,
+      body: Obx(() {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
+              child: Container(
+                color: AppColors.primary,
+                child: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HeaderWidget(
+                        onBackPressed: () => Navigator.pop(context),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: Container(
+                          height: 50.h,
+                          decoration: BoxDecoration(
+                            color: const Color(0x33FFFFFF),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12.w),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.search,
+                                  color: Colors.white,
+                                  size: 20.sp,
+                                ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _searchController,
+                                    onChanged: controller.updateSearch,
+                                    style: TextStyle(color: Colors.white, fontSize: 16.sp),
+                                    decoration: InputDecoration(
+                                      hintText: "Search...",
+                                      hintStyle: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16.sp,
+                                      ),
+                                      border: InputBorder.none,
+                                      filled: true,
+                                      fillColor: Colors.transparent,
+                                      contentPadding: EdgeInsets.symmetric(vertical: 12.h),
                                     ),
                                   ),
                                 ),
-                              ),
-                              SizedBox(width: 12.w),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 20.h),
-                  ],
+                      SizedBox(height: 20.h),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-
-          /// ✅ Archive heading
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-            child: HeadingText(
-              "Archive",
-              isBold: true,
-              color: Colors.black,
-              fontSize: 18.sp,
-              align: TextAlign.start,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+              child: HeadingText(
+                "Archive",
+                isBold: true,
+                color: Colors.black,
+                fontSize: 18.sp,
+                align: TextAlign.start,
+              ),
             ),
-          ),
+            Expanded(
+              child: controller.isLoading.value
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView.builder(
+                      padding: EdgeInsets.zero,
+                      itemCount: controller.filteredArchivedChats.length,
+                      itemBuilder: (context, index) {
+                        final chat = controller.filteredArchivedChats[index];
+                        final chatData = chat.toMap();
+                        final participants = List<String>.from(chatData['participants'] ?? []);
+                        final otherId = participants.firstWhere(
+                          (id) => id != currentUid,
+                          orElse: () => '',
+                        );
 
-          /// ✅ Archived Chats List
-          Expanded(
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              itemCount: archivedChats.length,
-              itemBuilder: (context, index) {
-                final chat = archivedChats[index];
-                return ChatItem(
-                  isOnline: chat["isOnline"],
-                  avatarPath: 'assets/images/user_profile.png',
-                  name: chat["name"],
-                  message: chat["message"],
-                  time: chat["time"],
-                  unreadCount: chat["unreadCount"],
-                  isSelected: _selectedIndex == index, // ✅ selection
-                  onTap: () {
-                    setState(() {
-                      _selectedIndex = index;
-                    });
-                    Get.toNamed(
-                      '/chatscreen',
-                      arguments: {
-                        'name': chat['name'],
-                        //'avatarPath': chat['avatarPath'],
+                        final userData = controller.userProfiles[otherId]?.toJson() ?? {};
+                        final name = userData['name'] ?? 'Unknown';
+                        final avatar = userData['profileImage'] ?? '';
+                        final isOnline = userData['isOnline'] ?? false;
+
+                        final message = chatData['lastMessage'] ?? 'No messages yet';
+                        final time = (chatData['lastTimestamp'] as Timestamp?)
+                                ?.toDate()
+                                .toLocal()
+                                .toString()
+                                .substring(11, 16) ??
+                            '';
+                        final unreadCount = (chatData['unread']?[currentUid] as int?) ??
+                            (chatData['unread.$currentUid'] as int?) ??
+                            0;
+
+                        print('   - [Archive Chat #$index] Document ID: ${chat.id}, Data: $chatData');
+                        print('   - [Unread Map Debug] Unread data: ${chatData['unread']}');
+                        print('   - [Unread Check] User: $currentUid, Count: $unreadCount');
+
+                        return GestureDetector(
+                          onLongPress: () {
+                            _chatRepository.unarchiveChat(otherId);
+                            Get.snackbar('Chat Unarchived', 'Moved back to inbox',
+                                snackPosition: SnackPosition.BOTTOM);
+                          },
+                          child: ChatItem(
+                            isOnline: isOnline,
+                            avatarPath: avatar,
+                            name: name,
+                            message: message,
+                            time: time,
+                            unreadCount: unreadCount,
+                            isSelected: _selectedIndex == index,
+                            onTap: () {
+                              setState(() {
+                                _selectedIndex = index;
+                              });
+                              _chatRepository.markRead(otherId);
+                              Get.toNamed(
+                                '/chatscreen',
+                                arguments: {'otherUid': otherId},
+                              );
+                            },
+                          ),
+                        );
                       },
-                    );
-                  },
-                );
-              },
+                    ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      }),
     );
   }
 }
 
-
-/// ✅ Reusable HeaderWidget
 class HeaderWidget extends StatelessWidget {
   final String? title;
   final VoidCallback? onBackPressed;

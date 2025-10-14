@@ -1,12 +1,16 @@
-// lib/presentation/status/viewmodel/status_controller.dart
 import 'dart:async';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:video_player/video_player.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:http/http.dart' as http;
+import 'package:crypto/crypto.dart';
+import 'dart:convert';
 
 class StatusModel {
   final String id;
@@ -14,8 +18,10 @@ class StatusModel {
   final String userName;
   final String profileImage;
   final String mediaUrl;
-  final String mediaType; // 'image' or 'video'
+  final String mediaType;
   final Timestamp createdAt;
+  final List<String> viewedBy;
+  final List<String> likes;
 
   StatusModel({
     required this.id,
@@ -25,6 +31,8 @@ class StatusModel {
     required this.mediaUrl,
     required this.mediaType,
     required this.createdAt,
+    required this.viewedBy,
+    required this.likes,
   });
 
   factory StatusModel.fromDoc(DocumentSnapshot doc) {
@@ -37,6 +45,8 @@ class StatusModel {
       mediaUrl: data['mediaUrl'] ?? '',
       mediaType: data['mediaType'] ?? 'image',
       createdAt: data['createdAt'] ?? Timestamp.now(),
+      viewedBy: List<String>.from(data['viewedBy'] ?? []),
+      likes: List<String>.from(data['likes'] ?? []),
     );
   }
 
@@ -47,7 +57,9 @@ class StatusModel {
         'profileImage': profileImage,
         'mediaUrl': mediaUrl,
         'mediaType': mediaType,
-        'createdAt': createdAt.millisecondsSinceEpoch,
+        'createdAt': createdAt,
+        'viewedBy': viewedBy,
+        'likes': likes,
       };
 
   factory StatusModel.fromJson(Map<String, dynamic> json) => StatusModel(
@@ -57,7 +69,9 @@ class StatusModel {
         profileImage: json['profileImage'] ?? '',
         mediaUrl: json['mediaUrl'] ?? '',
         mediaType: json['mediaType'] ?? 'image',
-        createdAt: Timestamp.fromMillisecondsSinceEpoch(json['createdAt']),
+        createdAt: Timestamp.fromMillisecondsSinceEpoch(json['createdAt']?.millisecondsSinceEpoch ?? Timestamp.now().millisecondsSinceEpoch),
+        viewedBy: List<String>.from(json['viewedBy'] ?? []),
+        likes: List<String>.from(json['likes'] ?? []),
       );
 }
 
@@ -67,31 +81,22 @@ class StatusController extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final box = GetStorage();
 
-  // Flat list (all active statuses in last 24h) kept for caching/reference
   final RxList<StatusModel> flatStatuses = <StatusModel>[].obs;
-
-  // Grouped statuses by user: represents story groups; each inner list is one user's statuses
   final RxList<List<StatusModel>> groupedStatuses = <List<StatusModel>>[].obs;
-
-  // indices: userGroupIndex (outer) and itemIndex (inner)
   final RxInt groupIndex = 0.obs;
   final RxInt itemIndex = 0.obs;
-
-  // loading states
   final RxBool isUploading = false.obs;
   final RxBool isLoading = false.obs;
-
-  // video controller for the current item
   VideoPlayerController? videoController;
   final RxBool isVideoInitialized = false.obs;
+  final RxBool isStatusScreenActive = false.obs;
+  bool _isNavigating = false;
 
   final String statusesCollection = 'statuses';
-  final int storyTTLHours = 24; // hours to keep a status active
+  final int storyTTLHours = 24;
 
   StreamSubscription<QuerySnapshot>? _statusSubscription;
-  Timer? _imageTimer; // auto-advance timer for images
-
-  // image display duration in seconds (configurable)
+  Timer? _imageTimer;
   final int imageDisplaySeconds = 5;
 
   @override
@@ -99,27 +104,38 @@ class StatusController extends GetxController {
     super.onInit();
     _loadCachedStatuses();
     _startListeningToActiveStatuses();
+    if (kDebugMode) {
+      print('   - [StatusController] Initialized');
+    }
   }
 
   @override
   void onClose() {
-    _cancelImageTimer();
-    _disposeVideo();
+    cancelImageTimer();
+    disposeVideo();
+    _clearCachedMedia();
     _statusSubscription?.cancel();
+    if (kDebugMode) {
+      print('   - [StatusController] Closed');
+    }
     super.onClose();
   }
 
-  // ---------- CACHING ----------
   void _loadCachedStatuses() {
     final cached = box.read<List>('cached_statuses');
     if (cached != null) {
       try {
-        final list = cached
-            .map((e) => StatusModel.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
+        final list = cached.map((e) => StatusModel.fromJson(Map<String, dynamic>.from(e))).toList();
         flatStatuses.assignAll(list);
         _regroupAndApply(list);
-      } catch (_) {}
+        if (kDebugMode) {
+          print('   - [StatusController] Loaded ${list.length} cached statuses');
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('   - [Cache Load Error] $e');
+        }
+      }
     }
   }
 
@@ -128,10 +144,25 @@ class StatusController extends GetxController {
     box.write('cached_statuses', jsonList);
   }
 
+  Future<void> _clearCachedMedia() async {
+    try {
+      final directory = await getTemporaryDirectory();
+      final dir = Directory(directory.path);
+      await for (var entity in dir.list(recursive: false)) {
+        if (entity is File && entity.path.contains('status_media_')) {
+          await entity.delete();
+          if (kDebugMode) {
+            print('   - [Media Cache] Cleared cached file: ${entity.path}');
+          }
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('   - [Media Cache Clear Error] $e');
+      }
+    }
+  }
 
-  
-
-  // ---------- UPLOAD ----------
   Future<void> publishStatus(File mediaFile, String mediaType, {String? optionalText}) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -158,73 +189,83 @@ class StatusController extends GetxController {
           userName = data['name'] ?? userName;
           userAvatar = data['profileImage'] ?? userAvatar;
         }
-      } catch (_) {}
+      } catch (e) {
+        if (kDebugMode) {
+          print('   - [User Data Fetch Error] $e');
+        }
+      }
 
       await _firestore.collection(statusesCollection).add({
         'userId': user.uid,
         'userName': userName,
-        'userAvatar': userAvatar,
+        'profileImage': userAvatar,
         'mediaUrl': downloadUrl,
         'mediaType': mediaType,
         'text': optionalText ?? '',
         'createdAt': Timestamp.fromDate(timestamp),
+        'viewedBy': [],
+        'likes': [],
       });
 
       Get.snackbar('Success', 'Status uploaded');
+      if (kDebugMode) {
+        print('   - [StatusController] Status uploaded: $downloadUrl');
+      }
     } catch (e) {
       Get.snackbar('Error', 'Failed to upload: $e');
+      if (kDebugMode) {
+        print('   - [Status Upload Error] $e');
+      }
     } finally {
       isUploading.value = false;
     }
   }
 
-  // ---------- REALTIME LISTENING & GROUPING ----------
   void _startListeningToActiveStatuses() {
     isLoading.value = true;
 
-    // Listen to all statuses ordered by createdAt; we'll filter by last 24h locally and group by user
     _statusSubscription = _firestore
         .collection(statusesCollection)
         .orderBy('createdAt', descending: false)
         .snapshots()
         .listen((snapshot) {
       final now = DateTime.now();
-
       final list = snapshot.docs
           .map((d) => StatusModel.fromDoc(d))
-          .where((status) {
-            final created = status.createdAt.toDate();
-            return now.difference(created).inHours < storyTTLHours;
-          })
+          .where((status) => now.difference(status.createdAt.toDate()).inHours < storyTTLHours)
           .toList();
 
       flatStatuses.assignAll(list);
-
-      // cache
       _cacheStatuses(list);
-
-      // regroup by user and set default indices
       _regroupAndApply(list);
-
       isLoading.value = false;
+      if (kDebugMode) {
+        print('   - [StatusController] Loaded ${list.length} active statuses');
+      }
     }, onError: (err) {
       isLoading.value = false;
       Get.snackbar('Error', 'Failed to load statuses: $err');
+      if (kDebugMode) {
+        print('   - [Status Stream Error] $err');
+      }
     });
   }
 
   void _regroupAndApply(List<StatusModel> list) {
-    // Group statuses by userId preserving order (createdAt ascending)
     final Map<String, List<StatusModel>> map = {};
     for (final s in list) {
       map.putIfAbsent(s.userId, () => []).add(s);
     }
 
     final grouped = map.values.toList();
-
+    final currentUid = _auth.currentUser?.uid ?? '';
+    grouped.sort((a, b) {
+      if (a.isNotEmpty && a[0].userId == currentUid) return -1;
+      if (b.isNotEmpty && b[0].userId == currentUid) return 1;
+      return 0;
+    });
     groupedStatuses.assignAll(grouped);
 
-    // If current indices are out-of-range after update, clamp them
     if (groupIndex.value >= groupedStatuses.length) groupIndex.value = 0;
     if (groupedStatuses.isEmpty) {
       itemIndex.value = 0;
@@ -233,111 +274,256 @@ class StatusController extends GetxController {
       if (itemIndex.value >= currentGroup.length) itemIndex.value = 0;
     }
 
-    // init media for the currently selected item
-    _maybeInitMediaForCurrent();
+    if (isStatusScreenActive.value) {
+      _maybeInitMediaForCurrent();
+    }
+    if (kDebugMode) {
+      print('   - [StatusController] Regrouped statuses, groups: ${grouped.length}, current groupIndex: ${groupIndex.value}, itemIndex: ${itemIndex.value}');
+    }
   }
 
-  // ---------- MEDIA (video/image) HANDLING ----------
-  Future<void> _maybeInitMediaForCurrent() async {
-    _cancelImageTimer();
-    _disposeVideo();
+  Future<String> _getLocalMediaPath(String url) async {
+    final directory = await getTemporaryDirectory();
+    final hash = md5.convert(utf8.encode(url)).toString();
+    return '${directory.path}/status_media_$hash';
+  }
 
-    if (groupedStatuses.isEmpty) return;
+  Future<String> _cacheMedia(String url) async {
+    final localPath = await _getLocalMediaPath(url);
+    final file = File(localPath);
+    if (await file.exists()) {
+      if (kDebugMode) {
+        print('   - [Media Cache] Using cached media: $localPath');
+      }
+      return localPath;
+    }
+
+    try {
+      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        await file.writeAsBytes(response.bodyBytes);
+        if (kDebugMode) {
+          print('   - [Media Cache] Downloaded and cached media: $localPath');
+        }
+        return localPath;
+      } else {
+        throw Exception('Failed to download media: ${response.statusCode}');
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('   - [Media Cache Error] $e');
+      }
+      return url; // Fallback to network URL
+    }
+  }
+
+  Future<bool> _tryInitializeVideo(String path, bool isLocal) async {
+    try {
+      if (isLocal) {
+        videoController = VideoPlayerController.file(File(path));
+      } else {
+        videoController = VideoPlayerController.networkUrl(Uri.parse(path));
+      }
+      await videoController!.initialize().timeout(const Duration(seconds: 10), onTimeout: () {
+        throw Exception('Video initialization timed out');
+      });
+      videoController!.setLooping(false);
+      videoController!.play();
+      isVideoInitialized.value = true;
+      videoController!.addListener(_videoListener);
+      if (kDebugMode) {
+        print('   - [Video Init] Video initialized successfully from ${isLocal ? 'local' : 'network'}: $path');
+      }
+      return true;
+    } catch (e) {
+      isVideoInitialized.value = false;
+      if (kDebugMode) {
+        print('   - [Video Init Error] ${isLocal ? 'Local' : 'Network'} initialization failed: $e');
+      }
+      return false;
+    }
+  }
+
+  Future<void> _maybeInitMediaForCurrent() async {
+    if (!isStatusScreenActive.value || _isNavigating) {
+      if (kDebugMode) {
+        print('   - [StatusController] Skipping media init: StatusScreen not active or navigating');
+      }
+      return;
+    }
+    _isNavigating = true;
+    isLoading.value = true;
+
+    cancelImageTimer();
+    disposeVideo();
+
+    if (groupedStatuses.isEmpty) {
+      _isNavigating = false;
+      isLoading.value = false;
+      if (kDebugMode) {
+        print('   - [StatusController] No statuses available, returning');
+      }
+      Get.back();
+      return;
+    }
 
     final currentGroup = groupedStatuses[groupIndex.value];
-    if (currentGroup.isEmpty) return;
+    if (currentGroup.isEmpty) {
+      _isNavigating = false;
+      isLoading.value = false;
+      if (kDebugMode) {
+        print('   - [StatusController] Current group empty, returning');
+      }
+      Get.back();
+      return;
+    }
 
     final current = currentGroup[itemIndex.value];
 
     if (current.mediaType == 'video') {
-      try {
-        isVideoInitialized.value = false;
-        videoController = VideoPlayerController.network(current.mediaUrl);
-        await videoController!.initialize();
-        videoController!.setLooping(false); // play once; when finished we move to next
-        videoController!.play();
-        isVideoInitialized.value = true;
-
-        // advance when video ends
-        videoController!.addListener(_videoListener);
-      } catch (e) {
-        isVideoInitialized.value = false;
-        Get.snackbar('Error', 'Video load failed: $e');
+      String mediaPath = await _cacheMedia(current.mediaUrl);
+      bool initialized = await _tryInitializeVideo(mediaPath, true);
+      if (!initialized) {
+        // Fallback to network URL
+        initialized = await _tryInitializeVideo(current.mediaUrl, false);
+        if (!initialized) {
+          Get.snackbar('Error', 'Failed to load video');
+        }
       }
     } else {
-      // image: start auto-advance timer
       _imageTimer = Timer(Duration(seconds: imageDisplaySeconds), () {
-        next(); // auto-advance after display time
+        next();
       });
+      if (kDebugMode) {
+        print('   - [Image Init] Displaying image: ${current.mediaUrl}');
+      }
     }
+
+    if (!current.viewedBy.contains(_auth.currentUser?.uid) && current.userId != _auth.currentUser?.uid) {
+      try {
+        await _firestore.collection(statusesCollection).doc(current.id).update({
+          'viewedBy': FieldValue.arrayUnion([_auth.currentUser!.uid]),
+        });
+        if (kDebugMode) {
+          print('   - [Status View Update] Marked status ${current.id} as viewed by ${_auth.currentUser!.uid}');
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('   - [Status View Update Error] $e');
+        }
+      }
+    }
+
+    isLoading.value = false;
+    _isNavigating = false;
   }
 
   void _videoListener() {
-    if (videoController == null) return;
+    if (videoController == null || !videoController!.value.isInitialized) return;
     final controller = videoController!;
-    if (!controller.value.isInitialized) return;
-    // If video finished playing, advance to next
     if (controller.value.position >= controller.value.duration && !controller.value.isPlaying) {
-      // stop listening and advance
       controller.removeListener(_videoListener);
       next();
+      if (kDebugMode) {
+        print('   - [Video Listener] Video ended, navigating to next');
+      }
     }
   }
 
-  void _disposeVideo() {
-    try {
-      if (videoController != null) {
-        try {
-          videoController!.removeListener(_videoListener);
-        } catch (_) {}
+  void disposeVideo() {
+    if (videoController != null) {
+      try {
+        videoController!.removeListener(_videoListener);
         videoController!.pause();
         videoController!.dispose();
+        if (kDebugMode) {
+          print('   - [Video Disposal] Disposed video controller');
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('   - [Video Disposal Error] $e');
+        }
       }
-    } catch (_) {}
-    videoController = null;
-    isVideoInitialized.value = false;
+      videoController = null;
+      isVideoInitialized.value = false;
+    }
   }
 
-  void _cancelImageTimer() {
+  void cancelImageTimer() {
     if (_imageTimer != null) {
       _imageTimer!.cancel();
       _imageTimer = null;
+      if (kDebugMode) {
+        print('   - [Image Timer] Cancelled');
+      }
     }
   }
 
-  
-
-  // ---------- NAVIGATION: next / previous ----------
-  /// Move to next item (inside same group). If last item in group -> go to next group.
   Future<void> next() async {
-    _cancelImageTimer();
-    _disposeVideo();
+    if (_isNavigating || !isStatusScreenActive.value) {
+      if (kDebugMode) {
+        print('   - [StatusController] Skipping next: Navigating or StatusScreen not active');
+      }
+      return;
+    }
+    _isNavigating = true;
 
-    if (groupedStatuses.isEmpty) return;
+    cancelImageTimer();
+    disposeVideo();
+
+    if (groupedStatuses.isEmpty) {
+      _isNavigating = false;
+      Get.back();
+      isStatusScreenActive.value = false;
+      if (kDebugMode) {
+        print('   - [Navigation] No statuses, returning to InboxScreen');
+      }
+      return;
+    }
 
     final currentGroup = groupedStatuses[groupIndex.value];
     if (itemIndex.value < currentGroup.length - 1) {
       itemIndex.value++;
     } else {
-      // move to next group
       if (groupIndex.value < groupedStatuses.length - 1) {
         groupIndex.value++;
         itemIndex.value = 0;
       } else {
-        // reached very end — close screen by default (like stories)
         Get.back();
+        isStatusScreenActive.value = false;
+        if (kDebugMode) {
+          print('   - [Navigation] No more statuses, returning to InboxScreen');
+        }
         return;
       }
     }
     await _maybeInitMediaForCurrent();
+    if (kDebugMode) {
+      print('   - [Navigation] Navigated to next: groupIndex=${groupIndex.value}, itemIndex=${itemIndex.value}');
+    }
   }
 
-  /// Move to previous item. If at first item in group -> move to previous group's last item.
   Future<void> previous() async {
-    _cancelImageTimer();
-    _disposeVideo();
+    if (_isNavigating || !isStatusScreenActive.value) {
+      if (kDebugMode) {
+        print('   - [StatusController] Skipping previous: Navigating or StatusScreen not active');
+      }
+      return;
+    }
+    _isNavigating = true;
 
-    if (groupedStatuses.isEmpty) return;
+    cancelImageTimer();
+    disposeVideo();
+
+    if (groupedStatuses.isEmpty) {
+      _isNavigating = false;
+      Get.back();
+      isStatusScreenActive.value = false;
+      if (kDebugMode) {
+        print('   - [Navigation] No statuses, returning to InboxScreen');
+      }
+      return;
+    }
 
     if (itemIndex.value > 0) {
       itemIndex.value--;
@@ -347,39 +533,145 @@ class StatusController extends GetxController {
         final previousGroup = groupedStatuses[groupIndex.value];
         itemIndex.value = previousGroup.length - 1;
       } else {
-        // at very first item — maybe close or do nothing
-        // we'll just stay at first
         itemIndex.value = 0;
       }
     }
     await _maybeInitMediaForCurrent();
+    if (kDebugMode) {
+      print('   - [Navigation] Navigated to previous: groupIndex=${groupIndex.value}, itemIndex=${itemIndex.value}');
+    }
   }
 
-
-
-  // helper: go to specific group & item (used when tapping user strip etc)
   Future<void> goTo(int gIndex, int iIndex) async {
-    if (gIndex < 0 || gIndex >= groupedStatuses.length) return;
+    if (_isNavigating) {
+      if (kDebugMode) {
+        print('   - [StatusController] Skipping goTo: Already navigating');
+      }
+      return;
+    }
+    if (gIndex < 0 || gIndex >= groupedStatuses.length) {
+      if (kDebugMode) {
+        print('   - [StatusController] Invalid groupIndex: $gIndex');
+      }
+      return;
+    }
     final group = groupedStatuses[gIndex];
-    if (iIndex < 0 || iIndex >= group.length) return;
-    _cancelImageTimer();
-    _disposeVideo();
+    if (iIndex < 0 || iIndex >= group.length) {
+      if (kDebugMode) {
+        print('   - [StatusController] Invalid itemIndex: $iIndex for groupIndex: $gIndex');
+      }
+      return;
+    }
+
+    cancelImageTimer();
+    disposeVideo();
     groupIndex.value = gIndex;
     itemIndex.value = iIndex;
+    isStatusScreenActive.value = true;
     await _maybeInitMediaForCurrent();
+    if (kDebugMode) {
+      print('   - [Navigation] Navigated to groupIndex=$gIndex, itemIndex=$iIndex');
+    }
   }
 
-  // optional: get current group length (used by UI)
   int currentGroupLength() {
     if (groupedStatuses.isEmpty) return 0;
     return groupedStatuses[groupIndex.value].length;
   }
 
-  // optional: convenience to get current StatusModel
   StatusModel? currentStatus() {
     if (groupedStatuses.isEmpty) return null;
     final group = groupedStatuses[groupIndex.value];
     if (group.isEmpty) return null;
     return group[itemIndex.value];
+  }
+
+  Future<void> deleteStatus(String statusId) async {
+    try {
+      final docRef = _firestore.collection(statusesCollection).doc(statusId);
+      final doc = await docRef.get();
+      if (doc.exists && doc.data()!['userId'] == _auth.currentUser?.uid) {
+        await _storage.refFromURL(doc.data()!['mediaUrl']).delete();
+        await docRef.delete();
+        Get.snackbar('Success', 'Status deleted');
+        if (kDebugMode) {
+          print('   - [StatusController] Status deleted: $statusId');
+        }
+
+        if (groupedStatuses.isNotEmpty && groupIndex.value < groupedStatuses.length) {
+          final currentGroup = groupedStatuses[groupIndex.value];
+          if (itemIndex.value >= currentGroup.length - 1) {
+            if (groupIndex.value < groupedStatuses.length - 1) {
+              groupIndex.value++;
+              itemIndex.value = 0;
+              await _maybeInitMediaForCurrent();
+            } else {
+              Get.back();
+              isStatusScreenActive.value = false;
+              if (kDebugMode) {
+                print('   - [StatusController] No more statuses after deletion, returning to InboxScreen');
+              }
+            }
+          } else {
+            itemIndex.value++;
+            await _maybeInitMediaForCurrent();
+          }
+        } else {
+          Get.back();
+          isStatusScreenActive.value = false;
+          if (kDebugMode) {
+            print('   - [StatusController] No statuses left, returning to InboxScreen');
+          }
+        }
+      } else {
+        Get.snackbar('Error', 'Unauthorized or status not found');
+        if (kDebugMode) {
+          print('   - [StatusController] Delete failed: Unauthorized or status not found');
+        }
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to delete status: $e');
+      if (kDebugMode) {
+        print('   - [Delete Status Error] $e');
+      }
+    }
+  }
+
+  Future<void> likeStatus(String statusId) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      Get.snackbar('Error', 'User not authenticated');
+      return;
+    }
+
+    try {
+      final docRef = _firestore.collection(statusesCollection).doc(statusId);
+      final doc = await docRef.get();
+      if (doc.exists) {
+        final currentLikes = List<String>.from(doc.data()!['likes'] ?? []);
+        if (currentLikes.contains(user.uid)) {
+          await docRef.update({
+            'likes': FieldValue.arrayRemove([user.uid]),
+          });
+          Get.snackbar('Success', 'Status unliked');
+          if (kDebugMode) {
+            print('   - [StatusController] Status unliked: $statusId');
+          }
+        } else {
+          await docRef.update({
+            'likes': FieldValue.arrayUnion([user.uid]),
+          });
+          Get.snackbar('Success', 'Status liked');
+          if (kDebugMode) {
+            print('   - [StatusController] Status liked: $statusId');
+          }
+        }
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to like/unlike status: $e');
+      if (kDebugMode) {
+        print('   - [Like Status Error] $e');
+      }
+    }
   }
 }

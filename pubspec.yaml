@@ -59,6 +59,9 @@ dependencies:
   cached_network_image: ^3.4.1
   logger: ^2.6.2
   image: ^4.5.4
+  crypto: ^3.0.6
+  http: ^1.5.0
+  video_compress: ^3.1.4
  
 
 dev_dependencies:

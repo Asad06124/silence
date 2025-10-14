@@ -1,4 +1,3 @@
-// lib/presentation/camera/view/review_video_and_share_screen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,170 +13,116 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Try to reuse existing controller if available, otherwise put new
-    final controller = Get.isRegistered<ReviewVideoAndShareController>()
-        ? Get.find<ReviewVideoAndShareController>()
-        : Get.put(ReviewVideoAndShareController());
-
-    // If file was passed as argument (path string), set it
+    final controller = Get.put(ReviewVideoAndShareController());
     final arg = Get.arguments;
     if (arg != null) {
-      if (arg is String) {
-        final file = File(arg);
-        // If controller has no captured video or different path, set it
-        if (controller.capturedVideo.value == null || controller.capturedVideo.value!.path != file.path) {
-          controller.setCapturedVideo(file);
-        }
-      } else if (arg is File) {
-        if (controller.capturedVideo.value == null || controller.capturedVideo.value!.path != arg.path) {
-          controller.setCapturedVideo(arg);
-        }
-      }
+      final file = arg is String ? File(arg) : arg as File;
+      controller.setCapturedVideo(file);
     }
 
     return Scaffold(
-      backgroundColor: AppColors.secondary,
-      body: Column(
+      backgroundColor: Colors.black,
+      body: Stack(
         children: [
-          // Header
-          Container(
-            width: double.infinity,
-            color: AppColors.primary,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Column(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        icon: SvgPicture.asset(
+                          'assets/icons/close_icon.svg',
+                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          width: 22.sp,
+                          height: 22.sp,
+                        ),
+                        onPressed: controller.retakeVideo,
+                      ),
+                      Text(
+                        'Review Video & Share',
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 40), // to center the title
+                    ],
+                  ),
+                ),
+              ),
+
+              // 🔹 Video full-screen area
+              Expanded(
+                child: Obx(() {
+                  if (!controller.isVideoInitialized.value) {
+                    return const Center(child: CircularProgressIndicator(color: Colors.white));
+                  }
+                  return Center(
+                    child: AspectRatio(
+                      aspectRatio: controller.videoPlayerController!.value.aspectRatio,
+                      child: VideoPlayer(controller.videoPlayerController!),
+                    ),
+                  );
+                }),
+              ),
+
+              // 🔹 Bottom action buttons
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 50.w, vertical: 30.h),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Padding(
-                      padding: EdgeInsets.only(top: 10.h),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            icon: SvgPicture.asset(
-                              'assets/icons/close_icon.svg',
-                              colorFilter: const ColorFilter.mode(
-                                Colors.white,
-                                BlendMode.srcIn,
-                              ),
-                              width: 16.sp,
-                              height: 16.sp,
-                            ),
-                            onPressed: () {
-                              controller.retakeVideo();
-                            },
-                          ),
-                        ],
+                    GestureDetector(
+                      onTap: controller.retakeVideo,
+                      child: CircleAvatar(
+                        radius: 30.r,
+                        backgroundColor: const Color(0xFFF21707),
+                        child: SvgPicture.asset(
+                          'assets/icons/close_icon.svg',
+                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          width: 24.sp,
+                          height: 24.sp,
+                        ),
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 10.h),
-                      child: SubHeadingDm16(
-                        fontSize: 20.sp,
-                        'Review Video & Share',
-                        color: Colors.white,
+                    GestureDetector(
+                      onTap: () async {
+                        await controller.confirmMedia();
+                      },
+                      child: CircleAvatar(
+                        radius: 30.r,
+                        backgroundColor: AppColors.primary,
+                        child: SvgPicture.asset(
+                          'assets/icons/tick_icon.svg',
+                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          width: 24.sp,
+                          height: 24.sp,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
 
-          // Video Preview Area
-          Expanded(
-            child: Obx(() {
-              if (controller.isVideoInitialized.isFalse || controller.capturedVideo.value == null) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  Center(
-                    child: AspectRatio(
-                      aspectRatio: controller.videoPlayerController!.value.aspectRatio,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8.r),
-                        child: VideoPlayer(controller.videoPlayerController!),
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      if (controller.videoPlayerController!.value.isPlaying) {
-                        controller.videoPlayerController!.pause();
-                      } else {
-                        controller.videoPlayerController!.play();
-                      }
-                    },
-                    child: Center(
-                      child: Obx(() {
-                        final isPlaying = controller.videoPlayerController?.value.isPlaying ?? false;
-                        return SvgPicture.asset(
-                          isPlaying ? 'assets/icons/pause_icon.svg' : 'assets/icons/play_icon.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                          width: 60.sp,
-                          height: 60.sp,
-                        );
-                      }),
-                    ),
-                  ),
-                ],
+          // 🔹 Overlay loader
+          Obx(() {
+            if (controller.isUploading.value) {
+              return Container(
+                color: Colors.black54,
+                child: const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                ),
               );
-            }),
-          ),
-
-          SizedBox(height: 20.h),
-
-          // Bottom Icons
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 50.w, vertical: 30.h),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GestureDetector(
-                  onTap: controller.retakeVideo,
-                  child: CircleAvatar(
-                    radius: 30.r,
-                    backgroundColor: const Color(0xFFF21707),
-                    child: SvgPicture.asset(
-                      'assets/icons/close_icon.svg',
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                      width: 24.sp,
-                      height: 24.sp,
-                    ),
-                  ),
-                ),
-                GestureDetector(
-                  // Confirm video: Save to gallery + upload to Firestore
-                  onTap: () async {
-                    await controller.confirmMedia();
-                    // Close review screen after confirm
-                    if (Get.isOverlaysOpen) {}
-                    Get.back();
-                  },
-                  child: CircleAvatar(
-                    radius: 30.r,
-                    backgroundColor: AppColors.primary,
-                    child: SvgPicture.asset(
-                      'assets/icons/tick_icon.svg',
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                      width: 24.sp,
-                      height: 24.sp,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+            }
+            return const SizedBox.shrink();
+          }),
         ],
       ),
     );

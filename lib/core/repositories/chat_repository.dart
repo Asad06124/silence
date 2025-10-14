@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:silence/presentation/layout/layoutchat/model/message_model.dart';
@@ -27,6 +28,7 @@ class ChatRepository {
         'lastTimestamp': FieldValue.serverTimestamp(),
         'lastMessage': '',
         'lastSender': '',
+        'archivedBy': [],
       });
       print('   - [Chat Creation] Created chat $chatId for users $currentUid and $otherUid');
     }
@@ -108,8 +110,46 @@ class ChatRepository {
         .orderBy('lastTimestamp', descending: true)
         .snapshots()
         .map((snap) {
-      print('   - [Inbox Stream] Fetched ${snap.docs.length} chats for $currentUid');
-      return snap.docs.map((doc) => ChatModel.fromDoc(doc)).toList();
+      final filteredDocs = snap.docs.where((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        final archivedBy = List<String>.from(data['archivedBy'] ?? []);
+        return !archivedBy.contains(currentUid);
+      }).toList();
+      print('   - [Inbox Stream] Fetched ${snap.docs.length} chats, filtered to ${filteredDocs.length} for $currentUid');
+      return filteredDocs.map((doc) => ChatModel.fromDoc(doc)).toList();
     });
+  }
+
+  Stream<List<ChatModel>> archiveStream() {
+    return _db
+        .collection('chats')
+        .where('participants', arrayContains: currentUid)
+        .orderBy('lastTimestamp', descending: true)
+        .snapshots()
+        .map((snap) {
+      final filteredDocs = snap.docs.where((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        final archivedBy = List<String>.from(data['archivedBy'] ?? []);
+        return archivedBy.contains(currentUid);
+      }).toList();
+      print('   - [Archive Stream] Fetched ${snap.docs.length} chats, filtered to ${filteredDocs.length} archived for $currentUid');
+      return filteredDocs.map((doc) => ChatModel.fromDoc(doc)).toList();
+    });
+  }
+
+  Future<void> archiveChat(String otherUid) async {
+    final chatId = _chatId(otherUid);
+    await _db.collection('chats').doc(chatId).update({
+      'archivedBy': FieldValue.arrayUnion([currentUid]),
+    });
+    print('   - [Archive Chat] Archived chat $chatId for user $currentUid');
+  }
+
+  Future<void> unarchiveChat(String otherUid) async {
+    final chatId = _chatId(otherUid);
+    await _db.collection('chats').doc(chatId).update({
+      'archivedBy': FieldValue.arrayRemove([currentUid]),
+    });
+    print('   - [Unarchive Chat] Unarchived chat $chatId for user $currentUid');
   }
 }
