@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:silence/core/theme/app_colors.dart';
 
 class LogoutBottomSheet extends StatelessWidget {
@@ -19,7 +19,7 @@ class LogoutBottomSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Top drag handle
+          // Drag handle
           Container(
             width: 86.w,
             height: 3.h,
@@ -30,20 +30,20 @@ class LogoutBottomSheet extends StatelessWidget {
             ),
           ),
 
-          // 📝 Logout Account Title
+          // Logout Title
           Text(
-            "Logout Account?",
+            easy.tr("logout_account_title"),
             style: TextStyle(
               fontFamily: "DM Sans",
               fontWeight: FontWeight.w700,
               fontSize: 19.sp,
-              color: Colors.black, // Set to black as requested
+              color: Colors.black,
             ),
           ),
 
           SizedBox(height: 16.h),
 
-          // “Are you sure” text with borders
+          // Confirmation message
           Container(
             width: 301.w,
             padding: EdgeInsets.symmetric(vertical: 12.h),
@@ -54,7 +54,7 @@ class LogoutBottomSheet extends StatelessWidget {
               ),
             ),
             child: Text(
-              "Are you sure you want to logout your Account?",
+              easy.tr("logout_account_message"),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: "DM Sans",
@@ -68,11 +68,11 @@ class LogoutBottomSheet extends StatelessWidget {
 
           SizedBox(height: 28.h),
 
-          // Buttons row
+          // Buttons
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              // Cancel button with fixed width
+              // Cancel button
               SizedBox(
                 width: 140.w,
                 height: 44.h,
@@ -87,12 +87,12 @@ class LogoutBottomSheet extends StatelessWidget {
                     elevation: 0,
                   ),
                   child: Text(
-                    "Cancel",
+                    easy.tr("cancel"),
                     style: TextStyle(
                       fontFamily: "DM Sans",
                       fontWeight: FontWeight.w600,
                       fontSize: 16.sp,
-                     color: const Color(0xFF5E5F60), // Set to white as requested
+                      color: const Color(0xFF5E5F60),
                     ),
                   ),
                 ),
@@ -100,7 +100,7 @@ class LogoutBottomSheet extends StatelessWidget {
 
               SizedBox(width: 16.w),
 
-              // Yes, Logout button
+              // Logout button
               SizedBox(
                 width: 140.w,
                 height: 44.h,
@@ -117,12 +117,12 @@ class LogoutBottomSheet extends StatelessWidget {
                     onLogout();
                   },
                   child: Text(
-                    "Yes, Logout",
+                    easy.tr("yes_logout"),
                     style: TextStyle(
                       fontFamily: "DM Sans",
                       fontWeight: FontWeight.w600,
                       fontSize: 16.sp,
-                      color: Colors.white, // Already white
+                      color: Colors.white,
                     ),
                   ),
                 ),

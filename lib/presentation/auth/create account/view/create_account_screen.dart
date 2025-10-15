@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/auth/create account/viewmodel/create_Account_controller.dart';
 import 'package:silence/presentation/auth/signup/widgets/custom_text_field.dart';
 import 'package:silence/presentation/widgets/custom_button.dart';
-
+import 'package:easy_localization/easy_localization.dart' as easy;
 class CreateAccountScreen extends StatelessWidget {
   const CreateAccountScreen({super.key});
 
@@ -47,7 +48,7 @@ class CreateAccountScreen extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.only(top: 20.h, right: 20.w, left: 20.w),
                       child: HeadingText(
-                        'Last Simple Step',
+                         easy.tr('create_last_step'), // "Last Simple Step"
                         color: AppColors.textPrimary,
                         align: TextAlign.start,
                         fontSize: 25.sp,
@@ -64,7 +65,7 @@ class CreateAccountScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       HeadingText(
-                        'Create Your Profile',
+                         easy.tr('create_your_profile'), // "Create Your Profile"
                         color: AppColors.textPrimary,
                         align: TextAlign.center,
                         fontSize: 23.sp,
@@ -152,22 +153,22 @@ class CreateAccountScreen extends StatelessWidget {
 
                 SizedBox(height: 10.h),
 
-                /// Add Photo (optional) Text
+                /// Add Photo (optional)
                 BodyText(
-                  'Add Photo (optional)',
+                   easy.tr('add_photo_optional'), // "Add Photo (optional)"
                   color: AppColors.textPrimary,
                   align: TextAlign.center,
                 ),
 
                 SizedBox(height: 40.h),
 
-                /// Add Details Heading
+                /// Add Details
                 Row(
                   children: [
                     Padding(
                       padding: EdgeInsets.only(left: 30.w),
                       child: SubHeadingText(
-                        'Add Details',
+                         easy.tr('add_details'), // "Add Details"
                         color: AppColors.textPrimary,
                         align: TextAlign.left,
                         fontSize: 20.sp,
@@ -178,11 +179,11 @@ class CreateAccountScreen extends StatelessWidget {
 
                 SizedBox(height: 20.h),
 
-                /// User Name Input
+                /// Username input
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 30.w),
                   child: CustomTextField(
-                    hintText: 'Enter User Name',
+                    hintText:  easy.tr('enter_user_name'), // "Enter User Name"
                     controller: nameController,
                     keyboardType: TextInputType.name,
                     width: double.infinity,
@@ -191,12 +192,14 @@ class CreateAccountScreen extends StatelessWidget {
 
                 SizedBox(height: 60.h),
 
-                /// Complete Button
+                /// Complete button
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 30.w),
                   child: Obx(
                     () => CustomButton(
-                      text: controller.isLoading.value ? 'Saving...' : 'Complete',
+                      text: controller.isLoading.value
+                          ?  easy.tr('saving') // "Saving..."
+                          :  easy.tr('complete'), // "Complete"
                       onPressed: controller.isLoading.value
                           ? () {}
                           : () {

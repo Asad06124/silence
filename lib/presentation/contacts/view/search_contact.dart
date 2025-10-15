@@ -6,6 +6,7 @@ import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
 import 'package:silence/presentation/widgets/loading_indicator.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class SearchContactScreen extends StatefulWidget {
   const SearchContactScreen({super.key});
@@ -49,6 +50,7 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const HeaderWidget(),
+
                     /// 🔹 Search bar identical to contacts screen
                     Container(
                       color: AppColors.primary,
@@ -63,15 +65,18 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                           padding: EdgeInsets.symmetric(horizontal: 12.w),
                           child: Row(
                             children: [
-                              Icon(Icons.search,
-                                  color: Colors.white, size: 20.sp),
+                              Icon(
+                                Icons.search,
+                                color: Colors.white,
+                                size: 20.sp,
+                              ),
                               SizedBox(width: 8.w),
                               Expanded(
                                 child: TextField(
                                   controller: _searchController,
                                   style: const TextStyle(color: Colors.white),
                                   decoration: InputDecoration(
-                                    hintText: "Search Contacts...",
+                                    hintText: easy.tr('search_contacts'),
                                     hintStyle: TextStyle(
                                       color: Colors.white,
                                       fontSize: 14.sp,
@@ -79,8 +84,9 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                                     border: InputBorder.none,
                                     filled: true,
                                     fillColor: Colors.transparent,
-                                    contentPadding:
-                                        EdgeInsets.symmetric(vertical: 12.h),
+                                    contentPadding: EdgeInsets.symmetric(
+                                      vertical: 12.h,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -99,18 +105,16 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
           /// 🔹 Contacts List Section
           Expanded(
             child: Obx(() {
-              // ✅ Smooth loading indicator (fade animation)
-             if (controller.isLoading.value) {
-  return const Center(child: AppLoader());
-}
-
+              if (controller.isLoading.value) {
+                return const Center(child: AppLoader());
+              }
 
               final contacts = controller.filteredContacts;
 
               if (contacts.isEmpty) {
                 return Center(
                   child: Text(
-                    "No contacts found",
+                    easy.tr('no_contacts_found'),
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 16.sp,
@@ -119,7 +123,6 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                 );
               }
 
-              /// ✅ Use ListView.builder for smooth scrolling
               return ListView.builder(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                 physics: const BouncingScrollPhysics(),
@@ -247,14 +250,17 @@ class ContactTile extends StatelessWidget {
                   maxLines: 1,
                 ),
                 SizedBox(height: 4.h),
-                Text(
-                  phone,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14.sp,
+                Directionality(
+                  textDirection: TextDirection.ltr, // ✅ Phone number fixed LTR
+                  child: Text(
+                    phone,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14.sp,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                   ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
                 ),
               ],
             ),

@@ -7,7 +7,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/scanqr/viewmodel/scan_qr_controller.dart';
-
+import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 class ScanQrScreen extends StatefulWidget {
   const ScanQrScreen({super.key});
 
@@ -42,9 +43,9 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-  statusBarColor: Theme.of(context).primaryColor, // Primary color for top bar
-  statusBarIconBrightness: Brightness.light, // Light icons for contrast
-));
+      statusBarColor: Theme.of(context).primaryColor, // Primary color for top bar
+      statusBarIconBrightness: Brightness.light, // Light icons for contrast
+    ));
 
     return Scaffold(
       body: Column(
@@ -79,7 +80,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
                     Padding(
                       padding: EdgeInsets.only(left: 3.w),
                       child: HeadingText(
-                        "Scan QR Code",
+                       easy.tr('scan_qr_code'),
                         color: Colors.white,
                         fontSize: 28.sp,
                         isBold: true,
@@ -113,7 +114,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
           SizedBox(height: 8.h),
 
           HeadingText(
-            "Position QR code in frame",
+           easy.tr('position_qr_in_frame'),
             color: AppColors.textDark,
             fontSize: 18.sp,
             isBold: true,
@@ -121,7 +122,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
           SizedBox(height: 6.h),
 
           BodyText(
-            "Hold your device steady and align the QR code",
+            easy.tr('hold_device_steady'),
             color: AppColors.textSecondary,
             fontSize: 14.sp,
           ),

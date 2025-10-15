@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class DeleteAccountBottomSheet extends StatelessWidget {
-  final VoidCallback? onDelete; // callback
+  final VoidCallback? onDelete;
 
   const DeleteAccountBottomSheet({Key? key, this.onDelete}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      // 👇 No SafeArea bottom padding — covers only needed area
       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -18,7 +18,7 @@ class DeleteAccountBottomSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Top drag handle
+          // Drag handle
           Container(
             width: 86.w,
             height: 3.h,
@@ -29,9 +29,9 @@ class DeleteAccountBottomSheet extends StatelessWidget {
             ),
           ),
 
-          // 📝 Delete Account Title (plain text)
+          // Title
           Text(
-            "Delete Account?",
+            easy.tr("delete_account_title"),
             style: TextStyle(
               fontFamily: "DM Sans",
               fontWeight: FontWeight.w700,
@@ -42,7 +42,7 @@ class DeleteAccountBottomSheet extends StatelessWidget {
 
           SizedBox(height: 16.h),
 
-          // “Are you sure” text with borders
+          // Message
           Container(
             width: 301.w,
             padding: EdgeInsets.symmetric(vertical: 12.h),
@@ -53,13 +53,13 @@ class DeleteAccountBottomSheet extends StatelessWidget {
               ),
             ),
             child: Text(
-              "Are you sure you want to delete your account?",
+              easy.tr("delete_account_message"),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: "DM Sans",
                 fontWeight: FontWeight.w500,
                 fontSize: 18.sp,
-                height: 1.0, // 100% line-height
+                height: 1.0,
                 color: Colors.black,
               ),
             ),
@@ -71,14 +71,14 @@ class DeleteAccountBottomSheet extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              // Cancel button with fixed width
+              // Cancel
               SizedBox(
-                width: 140.w, // Match the width of the "Yes, Delete" button
+                width: 140.w,
                 height: 44.h,
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0x1A5E5F60), // Light greyish background
+                    backgroundColor: const Color(0x1A5E5F60),
                     padding: EdgeInsets.symmetric(horizontal: 24.w),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8.r),
@@ -86,22 +86,22 @@ class DeleteAccountBottomSheet extends StatelessWidget {
                     elevation: 0,
                   ),
                   child: Text(
-                    "Cancel",
+                    easy.tr("cancel"),
                     style: TextStyle(
                       fontFamily: "DM Sans",
                       fontWeight: FontWeight.w600,
                       fontSize: 16.sp,
-                      color: const Color(0xFF5E5F60), // Grey text color
+                      color: const Color(0xFF5E5F60),
                     ),
                   ),
                 ),
               ),
 
-              SizedBox(width: 16.w), // Add some space between the buttons
+              SizedBox(width: 16.w),
 
-              // 🔴 Yes, Delete button with red background
+              // Delete
               SizedBox(
-                width: 140.w, // Match the width of the "Cancel" button
+                width: 140.w,
                 height: 44.h,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -116,7 +116,7 @@ class DeleteAccountBottomSheet extends StatelessWidget {
                     if (onDelete != null) onDelete!();
                   },
                   child: Text(
-                    "Yes, Delete",
+                    easy.tr("yes_delete"),
                     style: TextStyle(
                       fontFamily: "DM Sans",
                       fontWeight: FontWeight.w600,
@@ -129,7 +129,7 @@ class DeleteAccountBottomSheet extends StatelessWidget {
             ],
           ),
 
-          SizedBox(height: 20.h), // Adds empty space under the buttons
+          SizedBox(height: 20.h),
         ],
       ),
     );

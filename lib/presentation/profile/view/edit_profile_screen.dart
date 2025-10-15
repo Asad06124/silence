@@ -1,23 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/profile/viewmodel/edit_profile_controller.dart';
-import 'package:cached_network_image/cached_network_image.dart'; // Required for caching
-
-// NOTE: AppColors placeholder definition
-class AppColors {
-  static const Color primary = Color(0xFF9C6ADE); 
-}
 
 class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Initialize EditProfileController
     final EditProfileController controller = Get.put(EditProfileController());
 
     return Scaffold(
@@ -32,11 +26,11 @@ class EditProfileScreen extends StatelessWidget {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Get.back(), 
+          onPressed: () => Get.back(),
         ),
-        title: const Text(
-          "Edit Profile",
-          style: TextStyle(
+        title: Text(
+          easy.tr('edit_profile'),
+          style: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.w600,
             fontSize: 18,
@@ -55,51 +49,43 @@ class EditProfileScreen extends StatelessWidget {
                 SizedBox(height: 40.h),
                 Stack(
                   children: [
-                    Obx(
-                      () {
-                        final imageUrl = controller.profileImage.value;
-                        final double avatarRadius = 50.r;
-                        final double avatarDiameter = avatarRadius * 2;
+                    Obx(() {
+                      final imageUrl = controller.profileImage.value;
+                      final double avatarRadius = 50.r;
+                      final double avatarDiameter = avatarRadius * 2;
 
-                        return CircleAvatar(
-                          radius: avatarRadius,
-                          backgroundColor: Colors.grey.shade200, // Loading background
-
-                          // Fallback to local asset if URL is empty or null
-                          backgroundImage: imageUrl.isEmpty 
-                              ? const AssetImage('assets/images/user_profile.png') as ImageProvider
-                              : null,
-
-                          // Use CachedNetworkImage widget as a child when URL is present
-                          child: imageUrl.isNotEmpty
-                              ? ClipOval(
-                                  child: CachedNetworkImage(
-                                    imageUrl: imageUrl,
-                                    width: avatarDiameter,
-                                    height: avatarDiameter,
-                                    fit: BoxFit.cover,
-                                    // Placeholder while the image is loading
-                                    placeholder: (context, url) => Center(
-                                      child: SizedBox(
-                                        width: avatarRadius,
-                                        height: avatarRadius,
-                                        child: CircularProgressIndicator(
-                                          color: AppColors.primary,
-                                          strokeWidth: 2,
-                                        ),
+                      return CircleAvatar(
+                        radius: avatarRadius,
+                        backgroundColor: Colors.grey.shade200,
+                        backgroundImage: imageUrl.isEmpty
+                            ? const AssetImage('assets/images/user_profile.png') as ImageProvider
+                            : null,
+                        child: imageUrl.isNotEmpty
+                            ? ClipOval(
+                                child: CachedNetworkImage(
+                                  imageUrl: imageUrl,
+                                  width: avatarDiameter,
+                                  height: avatarDiameter,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => Center(
+                                    child: SizedBox(
+                                      width: avatarRadius,
+                                      height: avatarRadius,
+                                      child: CircularProgressIndicator(
+                                        color: AppColors.primary,
+                                        strokeWidth: 2,
                                       ),
                                     ),
-                                    // Error widget (e.g., if URL is broken)
-                                    errorWidget: (context, url, error) => Image.asset(
-                                      'assets/images/user_profile.png',
-                                      fit: BoxFit.cover,
-                                    ),
                                   ),
-                                )
-                              : null,
-                        );
-                      },
-                    ),
+                                  errorWidget: (context, url, error) => Image.asset(
+                                    'assets/images/user_profile.png',
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              )
+                            : null,
+                      );
+                    }),
                     Positioned(
                       bottom: 0,
                       right: 4.w,
@@ -126,7 +112,7 @@ class EditProfileScreen extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    "Enter Name",
+                    easy.tr('enter_name'),
                     style: TextStyle(
                       fontFamily: "DM Sans",
                       fontWeight: FontWeight.w500,
@@ -149,7 +135,7 @@ class EditProfileScreen extends StatelessWidget {
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: const Color(0xFFF6F6F6),
-                    hintText: "Enter your name",
+                    hintText: easy.tr('enter_your_name'),
                     hintStyle: TextStyle(
                       fontFamily: "DM Sans",
                       fontWeight: FontWeight.w500,
@@ -171,31 +157,29 @@ class EditProfileScreen extends StatelessWidget {
                 SizedBox(
                   width: 358.w,
                   height: 52.h,
-                  child: Obx(
-                    () => ElevatedButton(
-                      onPressed: controller.isLoading.value
-                          ? null
-                          : controller.saveProfileChanges,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10.r),
+                  child: Obx(() => ElevatedButton(
+                        onPressed: controller.isLoading.value
+                            ? null
+                            : controller.saveProfileChanges,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        controller.isLoading.value
-                            ? "Saving..."
-                            : "Save Changes",
-                        style: TextStyle(
-                          fontFamily: "DM Sans",
-                          fontWeight: FontWeight.w700,
-                          fontSize: 18.sp,
-                          color: Colors.white,
-                          height: 24 / 18,
+                        child: Text(
+                          controller.isLoading.value
+                              ? easy.tr('saving')
+                              : easy.tr('save_changes'),
+                          style: TextStyle(
+                            fontFamily: "DM Sans",
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18.sp,
+                            color: Colors.white,
+                            height: 24 / 18,
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
+                      )),
                 ),
                 SizedBox(height: 40.h),
               ],

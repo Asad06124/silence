@@ -1,9 +1,9 @@
-// lib/presentation/auth/otp/view/otp_verification_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_text_styles.dart';
 import 'package:silence/core/theme/app_typography.dart';
@@ -47,13 +47,14 @@ class OtpVerificationScreen extends StatelessWidget {
                       ),
                     ),
 
-                    /// Title
                     SizedBox(height: 40.h),
+
+                    /// Title
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 30.w),
                       child: HeadingText(
                         fontSize: 24.sp,
-                        'Phone Verification',
+                        easy.tr('otp_title'),
                         align: TextAlign.left,
                         color: AppColors.textPrimary,
                       ),
@@ -64,11 +65,14 @@ class OtpVerificationScreen extends StatelessWidget {
                     /// Subtitle
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 30.w),
-                      child: BodyText(
-                        fontSize: 16.sp,
-                        'Enter the verification code we just sent on your Phone Number ${authController.phoneNumber.value}.',
-                        align: TextAlign.left,
-                        color: AppColors.textPrimary,
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: BodyText(
+                          fontSize: 16.sp,
+                          '${easy.tr('otp_subtitle')} ${authController.phoneNumber.value}.',
+                          align: TextAlign.left,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
 
@@ -79,6 +83,7 @@ class OtpVerificationScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 20.w),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        textDirection: TextDirection.ltr,
                         children: List.generate(
                           6,
                           (index) => _buildOtpField(index, context, authController, otpFocusNodes),
@@ -92,7 +97,9 @@ class OtpVerificationScreen extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 40.w),
                       child: Obx(() => CustomButton(
-                            text: authController.isLoading.value ? 'Verifying...' : 'Verify',
+                            text: authController.isLoading.value
+                                ? easy.tr('verifying')
+                                : easy.tr('verify'),
                             onPressed: () {
                               if (!authController.isLoading.value) {
                                 authController.verifyOtp();
@@ -108,43 +115,46 @@ class OtpVerificationScreen extends StatelessWidget {
                     Center(
                       child: Obx(() {
                         final seconds = authController.resendSeconds.value;
-                        return RichText(
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: "Didn’t receive code? ",
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 14.sp,
-                                  color: AppColors.secondary,
-                                ),
-                              ),
-                              if (seconds > 0)
+                        return Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: RichText(
+                            text: TextSpan(
+                              children: [
                                 TextSpan(
-                                  text: "Resend code in ${seconds}s",
+                                  text: easy.tr('didnt_receive_code'),
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 14.sp,
                                     color: AppColors.secondary,
                                   ),
-                                )
-                              else
-                                WidgetSpan(
-                                  alignment: PlaceholderAlignment.middle,
-                                  child: GestureDetector(
-                                    onTap: () => authController.resendOtp(),
-                                    child: Text(
-                                      "Resend",
-                                      style: TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 14.sp,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFFF4AE13),
+                                ),
+                                if (seconds > 0)
+                                  TextSpan(
+                                    text: '${easy.tr('resend_code_in')} ${seconds}s',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 14.sp,
+                                      color: AppColors.secondary,
+                                    ),
+                                  )
+                                else
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: GestureDetector(
+                                      onTap: () => authController.resendOtp(),
+                                      child: Text(
+                                        easy.tr('resend'),
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 14.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFFF4AE13),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         );
                       }),
@@ -156,7 +166,8 @@ class OtpVerificationScreen extends StatelessWidget {
               );
             },
           ),
-          // Loading Overlay
+
+          /// Loading Overlay
           Obx(() => authController.isLoading.value
               ? Container(
                   color: AppColors.primary.withOpacity(0.7),
@@ -172,65 +183,73 @@ class OtpVerificationScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildOtpField(int index, BuildContext context, AuthController authController, List<FocusNode> focusNodes) {
-    return SizedBox(
-      width: 45.w,
-      height: 55.h,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.secondary,
-          borderRadius: BorderRadius.circular(8.r),
-        ),
-        child: Center(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Display the OTP digit reactively
-              Obx(() => Text(
-                    authController.otpDigits[index].isNotEmpty
-                        ? authController.otpDigits[index]
-                        : '',
-                    style: AppTextStyles.heading.copyWith(
-                      fontSize: 20.sp,
-                      color: AppColors.textDark,
-                    ),
-                  )),
-              // TextField for input
-              TextField(
-                focusNode: focusNodes[index],
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(1),
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
-                style: AppTextStyles.heading.copyWith(
-                  fontSize: 20.sp,
-                  color: AppColors.textDark,
-                ),
-                onChanged: (value) {
-                  authController.setOtpDigit(index, value);
-                  if (value.length == 1) {
-                    if (index < 5) {
-                      focusNodes[index + 1].requestFocus();
-                    } else {
-                      focusNodes[index].unfocus();
+  Widget _buildOtpField(
+    int index,
+    BuildContext context,
+    AuthController authController,
+    List<FocusNode> focusNodes,
+  ) {
+    return Directionality(
+      textDirection: TextDirection.ltr, // Ensure left-to-right for OTP digits
+      child: SizedBox(
+        width: 45.w,
+        height: 55.h,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.secondary,
+            borderRadius: BorderRadius.circular(8.r),
+          ),
+          child: Center(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Display the OTP digit reactively
+                Obx(() => Text(
+                      authController.otpDigits[index].isNotEmpty
+                          ? authController.otpDigits[index]
+                          : '',
+                      style: AppTextStyles.heading.copyWith(
+                        fontSize: 20.sp,
+                        color: AppColors.textDark,
+                      ),
+                    )),
+                // TextField for input
+                TextField(
+                  focusNode: focusNodes[index],
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(1),
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  style: AppTextStyles.heading.copyWith(
+                    fontSize: 20.sp,
+                    color: AppColors.textDark,
+                  ),
+                  onChanged: (value) {
+                    authController.setOtpDigit(index, value);
+                    if (value.length == 1) {
+                      if (index < 5) {
+                        focusNodes[index + 1].requestFocus();
+                      } else {
+                        focusNodes[index].unfocus();
+                      }
+                    } else if (value.isEmpty) {
+                      if (index > 0) {
+                        focusNodes[index - 1].requestFocus();
+                      }
                     }
-                  } else if (value.isEmpty) {
-                    if (index > 0) {
-                      focusNodes[index - 1].requestFocus();
-                    }
-                  }
-                },
-                decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                  counterText: "",
-                  border: InputBorder.none,
-                  fillColor: Colors.transparent,
+                  },
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    counterText: "",
+                    border: InputBorder.none,
+                    fillColor: Colors.transparent,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

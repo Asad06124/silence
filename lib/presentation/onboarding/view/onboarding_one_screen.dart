@@ -27,8 +27,10 @@ class OnboardingScreen1 extends StatelessWidget {
                   fit: BoxFit.contain,
                 ),
               ),
+
               /// Space between image and text
               SizedBox(height: 60.h),
+
               /// Text Section
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -50,8 +52,10 @@ class OnboardingScreen1 extends StatelessWidget {
                   ],
                 ),
               ),
+
               /// This SizedBox replaces the Spacer to work with SingleChildScrollView
-              SizedBox(height: 40.h), 
+              SizedBox(height: 40.h),
+
               /// Bottom Row with dots + button
               Padding(
                 padding: EdgeInsets.all(20.w),
@@ -74,21 +78,22 @@ class OnboardingScreen1 extends StatelessWidget {
                         ),
                       ),
                     ),
-  IconButton(
-  onPressed: () => Get.toNamed('/onboarding2'),
-  padding: EdgeInsets.zero,
-  icon: CircleAvatar(
-    radius: 28.r, // Half of 56w/56h to create a 56x56 circle
-    backgroundColor: Colors.white,
-    child: Center(
-      child: Icon(
-        Icons.chevron_right, // Use >-like icon
-        size: 40.sp, // Adjust size to fit within the circle
-        color: AppColors.primary, // Use primary color
-      ),
-    ),
-  ),
-),
+                    IconButton(
+                      onPressed: () => Get.toNamed('/onboarding2'),
+                      padding: EdgeInsets.zero,
+                      icon: CircleAvatar(
+                        radius:
+                            28.r, // Half of 56w/56h to create a 56x56 circle
+                        backgroundColor: Colors.white,
+                        child: Center(
+                          child: Icon(
+                            Icons.chevron_right, // Use >-like icon
+                            size: 40.sp, // Adjust size to fit within the circle
+                            color: AppColors.primary, // Use primary color
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

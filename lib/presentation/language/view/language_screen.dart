@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import '../viewmodel/language_controller.dart';
@@ -23,16 +23,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
     Locale('en', 'US'),
     Locale('ar', 'EG'),
     Locale('he', 'IL'),
-    Locale('it', 'IT'),
   ];
 
-  final countryNames = ['united_states', 'egypt', 'israel', 'italy'];
-  final languages = ['english', 'arabic', 'hebrew', 'italian'];
+  final countryNames = ['united_states', 'egypt', 'israel'];
+  final languages = ['english', 'arabic', 'hebrew'];
   final flags = [
     'assets/icons/us_flag.svg',
     'assets/icons/egypt_flag.svg',
-    'assets/icons/israel_flag.svg',
-    'assets/icons/italy_flag.svg',
+    'assets/icons/israelflag.svg',
   ];
 
   @override
@@ -63,14 +61,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
           onPressed: () => Get.back(),
         ),
         title: HeadingDm20(
-          tr('language'),
+          easy.tr('language'),
           align: TextAlign.center,
         ),
         actions: [
           TextButton(
             onPressed: _handleDone,
             child: Text(
-              tr('done'),
+              easy.tr('Done'),
               style: TextStyle(
                 fontFamily: 'DM Sans',
                 fontWeight: FontWeight.w700,
@@ -89,8 +87,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
           itemBuilder: (context, index) {
             return _buildLanguageItem(
               index,
-              tr(countryNames[index]),
-              tr(languages[index]),
+              easy.tr(countryNames[index]),
+              easy.tr(languages[index]),
               flags[index],
             );
           },

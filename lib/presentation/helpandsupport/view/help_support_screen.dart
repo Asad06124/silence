@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -32,7 +33,7 @@ class HelpAndSupportScreen extends StatelessWidget {
             onPressed: () => Get.back(),
           ),
           title: Text(
-            'Help & Support',
+            easy.tr('help_support'),
             style: TextStyle(
               fontFamily: 'DM Sans',
               fontWeight: FontWeight.w700,
@@ -55,25 +56,25 @@ class HelpAndSupportScreen extends StatelessWidget {
                   children: [
                     SizedBox(height: 20.h),
                     _buildTextField(
-                      hintText: "Your Name",
+                      hintText: easy.tr("your_name"),
                       controller: controller.nameController,
                     ),
                     SizedBox(height: 16.h),
                     _buildTextField(
-                      hintText: "Your Contact Number",
+                      hintText: easy.tr("your_contact_number"),
                       controller: controller.contactController,
                       keyboardType: TextInputType.phone,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     ),
                     SizedBox(height: 16.h),
                     _buildTextField(
-                      hintText: "Your Email",
+                      hintText: easy.tr("your_email"),
                       controller: controller.emailController,
                       keyboardType: TextInputType.emailAddress,
                     ),
                     SizedBox(height: 16.h),
                     _buildFeedbackTextField(
-                      hintText: "Your feedback is important to us...",
+                      hintText: easy.tr("feedback_hint"),
                       controller: controller.feedbackController,
                     ),
                     SizedBox(height: 32.h),
@@ -90,7 +91,9 @@ class HelpAndSupportScreen extends StatelessWidget {
                             padding: EdgeInsets.symmetric(vertical: 16.h),
                           ),
                           child: Text(
-                            controller.isLoading.value ? 'Sending...' : 'Send',
+                            controller.isLoading.value
+                                ? easy.tr('sending')
+                                : easy.tr('send'),
                             style: TextStyle(
                               fontFamily: 'DM Sans',
                               fontWeight: FontWeight.w700,
@@ -105,7 +108,7 @@ class HelpAndSupportScreen extends StatelessWidget {
                     const Divider(thickness: 0.5, color: Color(0x14000000)),
                     SizedBox(height: 16.h),
                     Text(
-                      'We Are Available On',
+                      easy.tr('we_are_available_on'),
                       style: TextStyle(
                         fontFamily: 'DM Sans',
                         fontWeight: FontWeight.w700,

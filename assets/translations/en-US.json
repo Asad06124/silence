@@ -8,5 +8,140 @@
   "english": "English",
   "error_fetch_user": "Failed to fetch user data",
   "user_name": "User Name",
-  "user_email": "user@example.com"
+  "user_email": "user@example.com",
+  "good_morning": "Good Morning!",
+  "good_afternoon": "Good Afternoon!",
+  "good_evening": "Good Evening!",
+  "good_night": "Good Night!",
+  "no_messages_yet": "No messages yet",
+  "chat_archived": "Chat Archived",
+  "moved_to_archive": "Moved to archive screen",
+  "unknown": "Unknown",
+  "user": "User",
+  "your_status": "Your Status",
+
+  "edit_profile": "Edit Profile",
+  "enter_name": "Enter Name",
+  "enter_your_name": "Enter your name",
+  "save_changes": "Save Changes",
+  "saving": "Saving...",
+
+  
+  "contacts": "Contacts",
+  "search_contacts": "Search Contacts...",
+  "import": "Import",
+  "scan_qr": "Scan QR",
+  "recent_contacts": "Recent Contacts",
+"no_contacts_found": "No contacts found",
+
+
+  "scan_qr_code": "Scan QR Code",
+  "position_qr_in_frame": "Position QR code in frame",
+  "hold_device_steady": "Hold your device steady and align the QR code",
+
+
+  "add_contact": "Add Contact",
+  "scanned_contact_info": "Scanned Contact Info",
+  "name": "Name",
+  "phone_number": "Phone Number",
+  
+  "save_to_contacts": "Save to Contacts",
+  "cancel": "Cancel",
+  "permission_denied": "Permission Denied",
+  "allow_contact_permission": "Please allow contact permission",
+  "error": "Error",
+  "phone_required": "Phone number is required to save contact",
+  
+  "success": "Success",
+  "contact_saved_success": "Contact saved successfully!",
+  "contact_save_failed": "Failed to save contact: {0}",
+
+
+  "search_people": "Search people",
+  "people": "People",
+  "no_people_found": "No people found",
+  "chats": "Chats",
+  "no_chats_found": "No chats found",
+  
+  
+  "no_name": "No name",
+  "no_phone": "No phone number",
+  "help_support": "Help & Support",
+  "archive": "Archive",
+  "rate_play_store": "Rate on Play Store",
+  "logout": "Logout",
+
+ "take_photo": "Take The Photo",
+"review_video_share": "Review Video & Share",
+"review_share": "Review & Share",
+"no_image_captured": "No Image Captured",
+"error_loading_image": "Error loading image",
+
+"your_name": "Your Name",
+"your_contact_number": "Your Contact Number",
+"your_email": "Your Email",
+"feedback_hint": "Your feedback is important to us...",
+"send": "Send",
+"sending": "Sending...",
+"we_are_available_on": "We Are Available On",
+
+  "delete_account_title": "Delete Account?",
+  "delete_account_message": "Are you sure you want to delete your account?",
+  "cancel": "Cancel",
+  "yes_delete": "Yes, Delete",
+
+  "logout_account_title": "Logout Account?",
+  "logout_account_message": "Are you sure you want to logout your Account?",
+  "cancel": "Cancel",
+  "yes_logout": "Yes, Logout",
+
+
+  "login_title": "Let’s Get Started!",
+  "login_subtitle": "Please enter your phone number to verify your identity. You will receive a code on this number.",
+  "phone_label": "Phone",
+  "send_code": "Send Code",
+  "sending": "Sending...",
+
+  
+  "otp_title": "Phone Verification",
+  "otp_subtitle": "Enter the verification code we just sent on your Phone Number.",
+  "verify": "Verify",
+  "verifying": "Verifying...",
+  "didnt_receive_code": "Didn’t receive code?",
+  
+  "resend_code_in": "Resend code in {seconds}s",
+  "resend": "Resend",
+
+  "create_last_step": "Last Simple Step",
+  "create_your_profile": "Create Your Profile",
+  "add_photo_optional": "Add Photo (optional)",
+  "add_details": "Add Details",
+  "enter_user_name": "Enter User Name",
+  "saving": "Saving...",
+  "complete": "Complete",
+
+
+
+
+  "search_hint": "Search...",
+  "archive_title": "Archive",
+  "unknown_user": "Unknown",
+ 
+  "chat_unarchived": "Chat Unarchived",
+  "moved_back_to_inbox": "Moved back to inbox",
+
+
+  "language": "Language",
+  "Done": "Done",
+  "english": "English",
+  "arabic": "Arabic",
+  "hebrew": "Hebrew",
+  "united_states": "United States",
+  "egypt": "Egypt",
+  "israel": "Israel"
+
+
+
+
+
 }

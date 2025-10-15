@@ -1,10 +1,10 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
-import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/camera/view/viewmodel/review_video_and_share_controller.dart';
 import 'package:video_player/video_player.dart';
 
@@ -26,45 +26,55 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
         children: [
           Column(
             children: [
+              // 🔹 Header
               SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
                         icon: SvgPicture.asset(
                           'assets/icons/close_icon.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          colorFilter: const ColorFilter.mode(
+                              Colors.white, BlendMode.srcIn),
                           width: 22.sp,
                           height: 22.sp,
                         ),
                         onPressed: controller.retakeVideo,
                       ),
-                      Text(
-                        'Review Video & Share',
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            easy.tr('review_video_share'),
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 40), // to center the title
+                      SizedBox(width: 40.w), // keeps title centered
                     ],
                   ),
                 ),
               ),
 
-              // 🔹 Video full-screen area
+              // 🔹 Video area
               Expanded(
                 child: Obx(() {
                   if (!controller.isVideoInitialized.value) {
-                    return const Center(child: CircularProgressIndicator(color: Colors.white));
+                    return const Center(
+                        child: CircularProgressIndicator(color: Colors.white));
                   }
                   return Center(
                     child: AspectRatio(
-                      aspectRatio: controller.videoPlayerController!.value.aspectRatio,
+                      aspectRatio:
+                          controller.videoPlayerController!.value.aspectRatio,
                       child: VideoPlayer(controller.videoPlayerController!),
                     ),
                   );
@@ -84,7 +94,8 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                         backgroundColor: const Color(0xFFF21707),
                         child: SvgPicture.asset(
                           'assets/icons/close_icon.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          colorFilter: const ColorFilter.mode(
+                              Colors.white, BlendMode.srcIn),
                           width: 24.sp,
                           height: 24.sp,
                         ),
@@ -99,7 +110,8 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
                         backgroundColor: AppColors.primary,
                         child: SvgPicture.asset(
                           'assets/icons/tick_icon.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          colorFilter: const ColorFilter.mode(
+                              Colors.white, BlendMode.srcIn),
                           width: 24.sp,
                           height: 24.sp,
                         ),
@@ -111,7 +123,7 @@ class ReviewVideoAndShareScreen extends StatelessWidget {
             ],
           ),
 
-          // 🔹 Overlay loader
+          // 🔹 Uploading Overlay
           Obx(() {
             if (controller.isUploading.value) {
               return Container(

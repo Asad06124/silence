@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class AddContactScreen extends StatefulWidget {
   final String name;
@@ -38,43 +39,41 @@ class _AddContactScreenState extends State<AddContactScreen> {
       final granted = await FlutterContacts.requestPermission();
       if (!granted) {
         setState(() => isSaving = false);
-        Get.snackbar("Permission Denied", "Please allow contact permission");
+        Get.snackbar(easy.tr('permission_denied'), easy.tr('allow_contact_permission'));
         return;
       }
 
       if (phone.trim().isEmpty) {
         setState(() => isSaving = false);
-        Get.snackbar("Error", "Phone number is required to save contact");
+        Get.snackbar(easy.tr('error'), easy.tr('phone_required'));
         return;
       }
 
       final newContact = Contact()
-        ..name.first = name.isNotEmpty ? name : "Unknown"
+        ..name.first = name.isNotEmpty ? name : easy.tr('unknown')
         ..phones = [Phone(phone)];
 
       await newContact.insert();
 
-      // small delay to show spinner momentarily
       await Future.delayed(const Duration(milliseconds: 600));
 
       setState(() => isSaving = false);
 
       Get.snackbar(
-        "Success",
-        "Contact saved successfully!",
+        easy.tr('success'),
+        easy.tr('contact_saved_success'),
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green.shade600,
         colorText: Colors.white,
         duration: const Duration(seconds: 2),
       );
 
-      // Navigate back after 1.5s delay so snackbar is visible
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) Get.back();
       });
     } catch (e) {
       setState(() => isSaving = false);
-      Get.snackbar("Error", "Failed to save contact: $e");
+      Get.snackbar(easy.tr('error'), easy.tr('contact_save_failed', args: [e.toString()]));
     }
   }
 
@@ -82,7 +81,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Add Contact"),
+        title: Text(easy.tr('add_contact')),
         backgroundColor: AppColors.primary,
       ),
       body: Padding(
@@ -91,7 +90,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             HeadingText(
-              "Scanned Contact Info",
+              easy.tr('scanned_contact_info'),
               fontSize: 20.sp,
               color: AppColors.textDark,
               isBold: true,
@@ -100,7 +99,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
             TextField(
               controller: nameController,
               decoration: InputDecoration(
-                labelText: "Name",
+                labelText: easy.tr('name'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
@@ -110,12 +109,13 @@ class _AddContactScreenState extends State<AddContactScreen> {
             TextField(
               controller: phoneController,
               decoration: InputDecoration(
-                labelText: "Phone Number",
+                labelText: easy.tr('phone_number'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
               ),
               keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr, // fixed direction
             ),
             const Spacer(),
             SizedBox(
@@ -132,7 +132,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                       )
                     : const Icon(Icons.save, color: Colors.white),
                 label: Text(
-                  isSaving ? "Saving..." : "Save to Contacts",
+                  isSaving ? easy.tr('saving') : easy.tr('save_to_contacts'),
                   style: const TextStyle(color: Colors.white),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -162,7 +162,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                 ),
-                child: const Text("Cancel"),
+                child: Text(easy.tr('cancel')),
               ),
             ),
           ],

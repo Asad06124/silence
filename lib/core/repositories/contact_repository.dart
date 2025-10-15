@@ -15,77 +15,60 @@ class ContactRepository {
   final Logger _logger = Logger();
 
   Future<String?> _normalizePhoneNumber(String phone, {String? regionCode}) async {
-    // Remove spaces, dashes, and parentheses
     String cleaned = phone.replaceAll(RegExp(r'[\s()-]'), '');
-    
-    // Handle common country codes
-    final countryPrefixes = {
-      'PK': '+92', // Pakistan
-      'US': '+1',  // United States
-      'IL': '+972', // Israel
-      // Add more as needed
-    };
-
-    // If no country code, try to infer based on regionCode or default to raw
-    if (!cleaned.startsWith('+')) {
-      String? prefix;
-      if (cleaned.startsWith('0')) {
-        // Assume Pakistan for numbers starting with 0, adjust based on regionCode
-        prefix = countryPrefixes[regionCode ?? 'PK'] ?? '+92';
-        cleaned = '$prefix${cleaned.substring(1)}';
-      } else {
-        // Add + if no country code
-        cleaned = '+$cleaned';
-      }
-    }
-
-    // Additional formats to store
-    final variants = <String>{cleaned};
-    if (cleaned.startsWith('+92')) {
-      variants.add('0${cleaned.substring(3)}'); // e.g., 03200098711
-    } else if (cleaned.startsWith('+1')) {
-      variants.add(cleaned.substring(2)); // e.g., 2025550123
-    } else if (cleaned.startsWith('+972')) {
-      variants.add('0${cleaned.substring(4)}'); // e.g., 0541234567
-    }
-    
-    _logger.d('Normalized phone $phone to: $variants');
-    return variants.first; // Return primary normalized format (with +)
-  }
-
-  Future<List<String>> _getPhoneNumberVariants(String phone, {String? regionCode}) async {
-    final variants = <String>{};
-    String cleaned = phone.replaceAll(RegExp(r'[\s()-]'), '');
-    
-    // Add raw and cleaned versions
-    variants.add(phone);
-    variants.add(cleaned);
-    
-    // Handle country-specific formats
     final countryPrefixes = {
       'PK': '+92',
       'US': '+1',
       'IL': '+972',
     };
-    
+    if (!cleaned.startsWith('+')) {
+      String? prefix;
+      if (cleaned.startsWith('0')) {
+        prefix = countryPrefixes[regionCode ?? 'PK'] ?? '+92';
+        cleaned = '$prefix${cleaned.substring(1)}';
+      } else {
+        cleaned = '+$cleaned';
+      }
+    }
+    final variants = <String>{cleaned};
+    if (cleaned.startsWith('+92')) {
+      variants.add('0${cleaned.substring(3)}');
+    } else if (cleaned.startsWith('+1')) {
+      variants.add(cleaned.substring(2));
+    } else if (cleaned.startsWith('+972')) {
+      variants.add('0${cleaned.substring(4)}');
+    }
+    _logger.d('Normalized phone $phone to: $variants');
+    return variants.first;
+  }
+
+  Future<List<String>> _getPhoneNumberVariants(String phone, {String? regionCode}) async {
+    final variants = <String>{};
+    String cleaned = phone.replaceAll(RegExp(r'[\s()-]'), '');
+    variants.add(phone);
+    variants.add(cleaned);
+    final countryPrefixes = {
+      'PK': '+92',
+      'US': '+1',
+      'IL': '+972',
+    };
     if (cleaned.startsWith('+')) {
-      variants.add(cleaned.substring(1)); // e.g., 923200098711
+      variants.add(cleaned.substring(1));
       if (cleaned.startsWith('+92')) {
-        variants.add('0${cleaned.substring(3)}'); // e.g., 03200098711
-        variants.add('+92 ${cleaned.substring(3)}'); // e.g., +92 3200098711
+        variants.add('0${cleaned.substring(3)}');
+        variants.add('+92 ${cleaned.substring(3)}');
       } else if (cleaned.startsWith('+1')) {
-        variants.add(cleaned.substring(2)); // e.g., 2025550123
+        variants.add(cleaned.substring(2));
       } else if (cleaned.startsWith('+972')) {
-        variants.add('0${cleaned.substring(4)}'); // e.g., 0541234567
+        variants.add('0${cleaned.substring(4)}');
       }
     } else if (cleaned.startsWith('0')) {
       String? prefix = countryPrefixes[regionCode ?? 'PK'] ?? '+92';
-      variants.add('$prefix${cleaned.substring(1)}'); // e.g., +923200098711
-      variants.add('$prefix ${cleaned.substring(1)}'); // e.g., +92 3200098711
+      variants.add('$prefix${cleaned.substring(1)}');
+      variants.add('$prefix ${cleaned.substring(1)}');
     } else {
-      variants.add('+$cleaned'); // Fallback
+      variants.add('+$cleaned');
     }
-    
     _logger.d('Phone variants for $phone: $variants');
     return variants.toList();
   }
@@ -96,7 +79,6 @@ class ContactRepository {
       final appUsers = await _userService.getRegisteredUsers();
       _logger.i('Found ${appUsers.length} registered users');
 
-      // Normalize registered users' phone numbers
       final appNumbers = <String, ContactModel>{};
       for (var user in appUsers) {
         final variants = await _getPhoneNumberVariants(user.phoneNumber);
@@ -110,14 +92,14 @@ class ContactRepository {
       final deviceContacts = await _deviceService.getDeviceContacts();
       _logger.i('Fetched ${deviceContacts.length} device contacts');
 
-      // Get current user phone number and its variants
       final currentUserPhoneVariants = _auth.currentUser?.phoneNumber != null
           ? await _getPhoneNumberVariants(_auth.currentUser!.phoneNumber!)
           : <String>[];
       _logger.d('Current user phone variants: $currentUserPhoneVariants');
 
-      // Match device contacts with registered users, excluding current user
       final registered = <ContactModel>[];
+      final unregistered = <ContactModel>[];
+
       for (var contact in deviceContacts) {
         final variants = await _getPhoneNumberVariants(contact.phoneNumber);
         bool isCurrentUser = false;
@@ -130,6 +112,7 @@ class ContactRepository {
         }
         if (isCurrentUser) continue;
 
+        bool isRegistered = false;
         for (var variant in variants) {
           if (appNumbers.containsKey(variant)) {
             final user = appNumbers[variant]!;
@@ -139,15 +122,20 @@ class ContactRepository {
               name: user.name,
               imageUrl: user.imageUrl,
             ));
-            break; // Stop checking variants once matched
+            isRegistered = true;
+            break;
           }
+        }
+        if (!isRegistered) {
+          _logger.d('Unregistered contact: ${contact.name}, phone: ${contact.phoneNumber}');
+          unregistered.add(contact);
         }
       }
 
-      _logger.i('Registered contacts: ${registered.length}');
+      _logger.i('Registered contacts: ${registered.length}, Unregistered contacts: ${unregistered.length}');
       return {
         'registered': registered,
-        'unregistered': [], // Not used in ContactsScreen
+        'unregistered': unregistered,
       };
     } catch (e) {
       _logger.e('Error fetching contacts: $e');
@@ -190,7 +178,6 @@ class ContactRepository {
         throw Exception('User not found in app');
       }
 
-      // Check for existing 1-1 chat room
       _logger.d('Checking for existing chat with participants: $currentUserId, $contactId');
       final existing = await _firestore
           .collection('chats')
@@ -206,7 +193,6 @@ class ContactRepository {
         }
       }
 
-      // Create new chat room
       _logger.i('Creating new chat room for $currentUserId and $contactId');
       final newRoomRef = _firestore.collection('chats').doc();
       await newRoomRef.set({

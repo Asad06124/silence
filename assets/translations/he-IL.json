@@ -8,5 +8,140 @@
   "english": "אנגלית",
   "error_fetch_user": "שגיאה בטעינת נתוני המשתמש",
   "user_name": "שם משתמש",
-  "user_email": "user@example.com"
+  "user_email": "user@example.com",
+  "good_morning": "בוקר טוב!",
+  "good_afternoon": "צהריים טובים!",
+  "good_evening": "ערב טוב!",
+  "good_night": "לילה טוב!",
+  "no_messages_yet": "עדיין אין הודעות",
+  "chat_archived": "השיחה הועברה לארכיון",
+  "moved_to_archive": "הועבר למסך הארכיון",
+  "unknown": "לא ידוע",
+  "user": "משתמש",
+  "your_status": "הסטטוס שלך",
+
+  
+  "edit_profile": "ערוך פרופיל",
+  "enter_name": "הזן שם",
+  "enter_your_name": "הזן את שמך",
+  "save_changes": "שמור שינויים",
+  "saving": "שומר...",
+
+  
+  "contacts": "אנשי קשר",
+  "search_contacts": "חפש אנשי קשר...",
+  "import": "ייבוא",
+  "scan_qr": "סריקת QR",
+  "recent_contacts": "אנשי קשר אחרונים",
+ "no_contacts_found": "לא נמצאו אנשי קשר",
+
+
+  "scan_qr_code": "סרוק קוד QR",
+  "position_qr_in_frame": "מקם את קוד ה-QR בתוך המסגרת",
+  "hold_device_steady": "החזק את המכשיר יציב ויישר את קוד ה-QR",
+
+
+  "add_contact": "הוסף איש קשר",
+  "scanned_contact_info": "מידע איש קשר שסורק",
+  "name": "שם",
+  "phone_number": "מספר טלפון",
+ 
+  "save_to_contacts": "שמור באנשי קשר",
+  "cancel": "ביטול",
+  "permission_denied": "ההרשאה נדחתה",
+  "allow_contact_permission": "אנא אפשר גישה לאנשי קשר",
+  "error": "שגיאה",
+  "phone_required": "נדרש מספר טלפון לשמירת איש הקשר",
+  
+  "success": "הצלחה",
+  "contact_saved_success": "האיש קשר נשמר בהצלחה!",
+  "contact_save_failed": "שגיאה בשמירת איש הקשר: {0}",
+
+
+  "search_people": "חפש אנשים",
+  "people": "אנשים",
+  "no_people_found": "לא נמצאו אנשים",
+  "chats": "צ'אטים",
+  "no_chats_found": "לא נמצאו צ'אטים",
+  
+  
+ 
+  "no_name": "אין שם",
+  "no_phone": "אין מספר טלפון",
+
+  "help_support": "עזרה ותמיכה",
+  "archive": "ארכיון",
+  "rate_play_store": "דרג ב",
+  "logout": "התנתק",
+
+"take_photo": "צור תמונה",
+"review_video_share": "סקור ושתף וידאו",
+"review_share": "סקירה ושיתוף",
+"no_image_captured": "לא צולמה תמונה",
+"error_loading_image": "שגיאה בטעינת התמונה",
+"your_name": "השם שלך",
+"your_contact_number": "מספר הטלפון שלך",
+"your_email": "האימייל שלך",
+"feedback_hint": "המשוב שלך חשוב לנו...",
+"send": "שלח",
+"sending": "שולח...",
+"we_are_available_on": "אנחנו זמינים ב",
+
+
+  "delete_account_title": "למחוק חשבון?",
+  "delete_account_message": "האם אתה בטוח שברצונך למחוק את החשבון שלך?",
+  "cancel": "ביטול",
+  "yes_delete": "כן, מחק",
+
+  "logout_account_title": "להתנתק מהחשבון?",
+  "logout_account_message": "האם אתה בטוח שברצונך להתנתק מהחשבון שלך?",
+  "cancel": "ביטול",
+  "yes_logout": "כן, התנתק",
+
+
+  "login_title": "בואו נתחיל!",
+  "login_subtitle": "אנא הזן את מספר הטלפון שלך כדי לאמת את זהותך. תקבל קוד למספר זה.",
+  "phone_label": "טלפון",
+  "send_code": "שלח קוד",
+  "sending": "שולח...",
+
+
+
+  "otp_title": "אימות טלפון",
+  "otp_subtitle": "הזן את קוד האימות ששלחנו למספר הטלפון שלך {phoneNumber}.",
+  "verify": "אמת",
+  "verifying": "מאמת...",
+  "didnt_receive": "לא קיבלת קוד?",
+  "resend_in": "שלח שוב בעוד {seconds} שניות",
+  "resend": "שלח שוב",
+
+
+  "create_last_step": "השלב הפשוט האחרון",
+  "create_your_profile": "צור את הפרופיל שלך",
+  "add_photo_optional": "הוסף תמונה (אופציונלי)",
+  "add_details": "הוסף פרטים",
+  "enter_user_name": "הכנס שם משתמש",
+  "saving": "שומר...",
+  "complete": "השלם",
+
+  "search_hint": "חיפוש...",
+  "archive_title": "ארכיון",
+  "unknown_user": "לא ידוע",
+  
+  "chat_unarchived": "השיחה הוצאה מהארכיון",
+  "moved_back_to_inbox": "הוחזרה לתיבת הדואר הנכנס",
+
+
+  "language": "שפה",
+  "Done": "בוצע",
+  "english": "אנגלית",
+  "arabic": "ערבית",
+  "hebrew": "עברית",
+  "united_states": "ארצות הברית",
+  "egypt": "מצרים",
+  "israel": "ישראל"
+
+
+
+
 }

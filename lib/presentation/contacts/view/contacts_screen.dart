@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
@@ -19,10 +20,11 @@ class HeaderWidget extends StatelessWidget {
       color: AppColors.primary,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+         mainAxisAlignment: MainAxisAlignment.start, // Align left
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
+            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp,),
             onPressed: onBackPressed ?? () => Navigator.pop(context),
           ),
           if (title != null && title!.isNotEmpty)
@@ -74,7 +76,7 @@ class ContactTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          /// Avatar with CachedNetworkImage
+          /// Avatar
           hasImage
               ? CircleAvatar(
                   radius: 25.r,
@@ -88,12 +90,16 @@ class ContactTile extends StatelessWidget {
                     placeholder: (context, url) => Center(
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primary,
+                        ),
                       ),
                     ),
                     errorWidget: (context, url, error) => CircleAvatar(
                       radius: 25.r,
-                      backgroundImage: const AssetImage('assets/images/user_profile.png'),
+                      backgroundImage: const AssetImage(
+                        'assets/images/user_profile.png',
+                      ),
                     ),
                     fit: BoxFit.cover,
                   ),
@@ -119,7 +125,7 @@ class ContactTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  name.isNotEmpty ? name : "No Name",
+                  name.isNotEmpty ? name : easy.tr('no_name'),
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontWeight: FontWeight.w600,
@@ -130,14 +136,17 @@ class ContactTile extends StatelessWidget {
                   maxLines: 1,
                 ),
                 SizedBox(height: 4.h),
-                Text(
-                  phone.isNotEmpty ? phone : "No Phone",
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14.sp,
+                Directionality(
+                  textDirection: TextDirection.ltr, // Force numbers to LTR
+                  child: Text(
+                    phone.isNotEmpty ? phone : easy.tr('no_phone'),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14.sp,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                   ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
                 ),
               ],
             ),
@@ -205,7 +214,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     HeaderWidget(
-                      title: "Contacts",
+                      title: easy.tr('contacts'),
                       onBackPressed: () => Navigator.pop(context),
                     ),
                     Container(
@@ -232,7 +241,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                   controller: _searchController,
                                   style: const TextStyle(color: Colors.white),
                                   decoration: InputDecoration(
-                                    hintText: "Search Contacts...",
+                                    hintText: easy.tr('search_contacts'),
                                     hintStyle: TextStyle(
                                       color: Colors.white,
                                       fontSize: 14.sp,
@@ -290,7 +299,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                               size: 18.sp,
                             ),
                             label: Text(
-                              "Import",
+                              easy.tr('import'),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14.sp,
@@ -317,7 +326,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                               size: 18.sp,
                             ),
                             label: Text(
-                              "Scan QR",
+                              easy.tr('scan_qr'),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14.sp,
@@ -333,13 +342,13 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         HeadingText(
-                          "Recent Contacts",
+                          easy.tr('recent_contacts'),
                           color: AppColors.textDark,
                           fontSize: 18.sp,
                           isBold: true,
                         ),
                         BodyText(
-                          "${contacts.length} contacts",
+                          "${contacts.length} ${easy.tr('contacts')}",
                           color: AppColors.textSecondary,
                           fontSize: 16.sp,
                         ),
@@ -382,4 +391,4 @@ class _ContactsScreenState extends State<ContactsScreen> {
       ),
     );
   }
-}
+} 

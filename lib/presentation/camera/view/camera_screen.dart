@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/camera/view/viewmodel/camera_controller.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class CameraScreen extends GetView<AppCameraController> {
   const CameraScreen({super.key});
@@ -27,7 +28,7 @@ class CameraScreen extends GetView<AppCameraController> {
             padding: EdgeInsets.only(left: 20.w, top: 60.h),
             alignment: Alignment.centerLeft,
             child: Text(
-              'Take The Photo',
+easy.tr('take_photo'),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 20.sp,

@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:silence/presentation/contacts/view/contacts_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/search/viewmodel/search_controller.dart' as custom;
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/contacts/model/contact_model.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
-// OnlineAvatar widget with CachedNetworkImage and loading indicator
+// OnlineAvatar widget (unchanged)
 class OnlineAvatar extends StatelessWidget {
   final String avatarPath;
   final bool isOnline;
@@ -27,7 +29,7 @@ class OnlineAvatar extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: radius,
-          backgroundColor: Colors.grey.shade200, // Background during loading
+          backgroundColor: Colors.grey.shade200,
           child: avatarPath.isNotEmpty
               ? CachedNetworkImage(
                   imageUrl: avatarPath,
@@ -181,7 +183,7 @@ class ChatItem extends StatelessWidget {
   }
 }
 
-// UsernameListItem widget (unchanged)
+// UsernameListItem widget
 class UsernameListItem extends StatelessWidget {
   final bool isOnline;
   final String avatarPath;
@@ -238,14 +240,17 @@ class UsernameListItem extends StatelessWidget {
                     color: const Color(0xFF1A202C),
                   ),
                   SizedBox(height: 4.h),
-                  Text(
-                    username,
-                    style: TextStyle(
-                      fontFamily: "Inter",
-                      fontWeight: FontWeight.w400,
-                      fontSize: 15.79.sp,
-                      height: 22.56 / 15.79,
-                      color: const Color(0xFF9393A3),
+                  Directionality(
+                    textDirection: TextDirection.ltr, // ✅ phone fixed
+                    child: Text(
+                      username,
+                      style: TextStyle(
+                        fontFamily: "Inter",
+                        fontWeight: FontWeight.w400,
+                        fontSize: 15.79.sp,
+                        height: 22.56 / 15.79,
+                        color: const Color(0xFF9393A3),
+                      ),
                     ),
                   ),
                 ],
@@ -277,6 +282,7 @@ class UsernameListItem extends StatelessWidget {
   }
 }
 
+// SearchChatScreen
 class SearchChatScreen extends StatefulWidget {
   const SearchChatScreen({super.key});
 
@@ -334,6 +340,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                                   Icons.search,
                                   color: Colors.white,
                                   size: 20.sp,
+                                  
                                 ),
                                 SizedBox(width: 8.w),
                                 Expanded(
@@ -342,7 +349,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                                     focusNode: _searchFocusNode,
                                     style: const TextStyle(color: Colors.white),
                                     decoration: InputDecoration(
-                                      hintText: "Search...",
+                                      hintText: easy.tr('search_people'),
                                       hintStyle: TextStyle(
                                         color: Colors.white,
                                         fontSize: 16.sp,
@@ -378,7 +385,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
             Padding(
               padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 12.h),
               child: HeadingText(
-                "People",
+                easy.tr('people'),
                 isBold: true,
                 color: Colors.black,
                 fontSize: 19.sp,
@@ -390,7 +397,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
               return _searchControllerX.peopleResults.isEmpty
                   ? Center(
                       child: Text(
-                        "No people found",
+                        easy.tr('no_people_found'),
                         style: TextStyle(color: Colors.white, fontSize: 16.sp),
                       ),
                     )
@@ -401,7 +408,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
                           avatarPath: user.imageUrl?.isNotEmpty == true
                               ? user.imageUrl!
                               : 'assets/images/user_profile.png',
-                          name: user.name ?? 'Unknown',
+                          name: user.name ?? easy.tr('unknown'),
                           username: user.phoneNumber,
                           firstSvgPath: 'assets/icons/chat_icon_purple.svg',
                           secondSvgPath: 'assets/icons/call_icon_purple.svg',
@@ -414,7 +421,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 1.h),
               child: HeadingText(
-                "Chats",
+                easy.tr('chats'),
                 isBold: true,
                 color: Colors.black,
                 fontSize: 19.sp,
@@ -425,7 +432,7 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
               return _searchControllerX.chatResults.isEmpty
                   ? Center(
                       child: Text(
-                        "No chats found",
+                        easy.tr('no_chats_found'),
                         style: TextStyle(color: Colors.white, fontSize: 16.sp),
                       ),
                     )
@@ -458,40 +465,6 @@ class _SearchChatScreenState extends State<SearchChatScreen> {
             }),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// Reusable HeaderWidget (unchanged)
-class HeaderWidget extends StatelessWidget {
-  final String? title;
-  final VoidCallback? onBackPressed;
-
-  const HeaderWidget({super.key, this.title, this.onBackPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.primary,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-      child: Row(
-        children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
-            onPressed: onBackPressed ?? () => Navigator.pop(context),
-          ),
-          if (title != null && title!.isNotEmpty)
-            Expanded(
-              child: HeadingText(
-                isBold: true,
-                align: TextAlign.start,
-                title!,
-                color: Colors.white,
-                fontSize: 28.sp,
-              ),
-            ),
-        ],
       ),
     );
   }

@@ -158,6 +158,8 @@ class ContactsController extends GetxController {
     return variants.toList();
   }
 
+  
+
   Future<void> startChat(ContactModel contact) async {
     try {
       isLoading.value = true;

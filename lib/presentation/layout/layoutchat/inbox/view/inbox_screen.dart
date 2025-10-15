@@ -6,13 +6,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
+
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/side_drawer_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart' hide CachedNetworkImage;
 import 'package:silence/core/repositories/chat_repository.dart';
- // Ensure StatusModel is imported
 
 class InboxScreen extends StatefulWidget {
   const InboxScreen({super.key});
@@ -27,10 +28,10 @@ class _InboxScreenState extends State<InboxScreen> {
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 12) return 'Good Morning!';
-    if (hour >= 12 && hour < 17) return 'Good Afternoon!';
-    if (hour >= 17 && hour < 21) return 'Good Evening!';
-    return 'Good Night!';
+    if (hour >= 5 && hour < 12) return easy.tr('good_morning');
+    if (hour >= 12 && hour < 17) return easy.tr('good_afternoon');
+    if (hour >= 17 && hour < 21) return easy.tr('good_evening');
+    return easy.tr('good_night');
   }
 
   @override
@@ -75,17 +76,13 @@ class _InboxScreenState extends State<InboxScreen> {
                         (chatData['unread.$currentUid'] as int?) ??
                         0;
 
-                    final message = chatData['lastMessage'] ?? 'No messages yet';
+                    final message = chatData['lastMessage'] ?? easy.tr('no_messages_yet');
                     final time = (chatData['lastTimestamp'] as Timestamp?)
                             ?.toDate()
                             .toLocal()
                             .toString()
                             .substring(11, 16) ??
                         '';
-
-                    print('   - [Chat #$index Data] Document ID: ${chat.id}, Data: $chatData');
-                    print('   - [Unread Map Debug] Unread data: ${chatData['unread']}');
-                    print('   - [Unread Check] User: $currentUid, Count: $unreadCount');
 
                     return StreamBuilder<DocumentSnapshot>(
                       stream: FirebaseFirestore.instance
@@ -98,15 +95,18 @@ class _InboxScreenState extends State<InboxScreen> {
                         }
 
                         final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
-                        final name = userData['name'] ?? 'Unknown';
+                        final name = userData['name'] ?? easy.tr('unknown');
                         final avatar = userData['profileImage'] ?? '';
                         final isOnline = userData['isOnline'] ?? false;
 
                         return GestureDetector(
                           onLongPress: () {
                             _chatRepository.archiveChat(otherId);
-                            Get.snackbar('Chat Archived', 'Moved to archive screen',
-                                snackPosition: SnackPosition.BOTTOM);
+                            Get.snackbar(
+                              easy.tr('chat_archived'),
+                              easy.tr('moved_to_archive'),
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
                           },
                           child: ChatItem(
                             isOnline: isOnline,
@@ -120,7 +120,6 @@ class _InboxScreenState extends State<InboxScreen> {
                               setState(() {
                                 _selectedIndex = index;
                               });
-                              print('   - [Chat Tap] Marking messages read for chat with $otherId');
                               _chatRepository.markRead(otherId);
                               Get.toNamed(
                                 '/chatscreen',
@@ -143,91 +142,91 @@ class _InboxScreenState extends State<InboxScreen> {
 
   Widget _buildHeader(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser!;
-    final greeting = _getGreeting();
 
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(currentUser.uid)
-          .snapshots(),
+      stream: FirebaseFirestore.instance.collection('users').doc(currentUser.uid).snapshots(),
       builder: (context, snapshot) {
         final userData = snapshot.data?.data() as Map<String, dynamic>? ?? {};
-        final name = userData['name'] ?? 'User';
+        final name = userData['name'] ?? easy.tr('user');
 
-        return Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(36.67.r),
-              bottomRight: Radius.circular(36.67.r),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                offset: const Offset(0, 2),
-                blurRadius: 4,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-          padding: EdgeInsets.only(
-            top: 40.h,
-            left: 20.w,
-            right: 20.w,
-            bottom: 14.h,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Builder(
-                    builder: (innerCtx) {
-                      return GestureDetector(
-                        onTap: () => Scaffold.of(innerCtx).openDrawer(),
-                        child: SvgPicture.asset(
-                          'assets/icons/menu.svg',
-                          width: 45.w,
-                          height: 45.h,
-                        ),
-                      );
-                    },
-                  ),
-                  GestureDetector(
-                    onTap: () => Get.toNamed('/contactscreen'),
-                    child: SvgPicture.asset(
-                      'assets/icons/add_contact.svg',
-                      width: 45.w,
-                      height: 45.h,
+        return easy.EasyLocalization.of(context)!.locale != null
+            ? Builder(builder: (context) {
+                return Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.only(
+                      bottomLeft: Radius.circular(36.67.r),
+                      bottomRight: Radius.circular(36.67.r),
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        offset: const Offset(0, 2),
+                        blurRadius: 4,
+                        spreadRadius: 1,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              SizedBox(height: 16.h),
-              BodyText(
-                greeting,
-                color: AppColors.textPrimary,
-                style: TextStyle(fontSize: 20.sp),
-              ),
-              Row(
-                children: [
-                  SubHeadingDm16(name, color: AppColors.textPrimary),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: () => Get.toNamed('/searchchat'),
-                    child: SvgPicture.asset(
-                      'assets/icons/search_chat.svg',
-                      width: 28.w,
-                      height: 28.h,
-                    ),
+                  padding: EdgeInsets.only(
+                    top: 40.h,
+                    left: 20.w,
+                    right: 20.w,
+                    bottom: 14.h,
                   ),
-                ],
-              ),
-            ],
-          ),
-        );
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Builder(
+                            builder: (innerCtx) {
+                              return GestureDetector(
+                                onTap: () => Scaffold.of(innerCtx).openDrawer(),
+                                child: SvgPicture.asset(
+                                  'assets/icons/menu.svg',
+                                  width: 45.w,
+                                  height: 45.h,
+                                ),
+                              );
+                            },
+                          ),
+                          GestureDetector(
+                            onTap: () => Get.toNamed('/contactscreen'),
+                            child: SvgPicture.asset(
+                              'assets/icons/add_contact.svg',
+                              width: 45.w,
+                              height: 45.h,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 16.h),
+                      BodyText(
+                        _getGreeting(),
+                        color: AppColors.textPrimary,
+                        style: TextStyle(fontSize: 20.sp),
+                      ),
+                      Row(
+                        children: [
+                          SubHeadingDm16(name, color: AppColors.textPrimary),
+                          const Spacer(),
+                          GestureDetector(
+                            onTap: () => Get.toNamed('/searchchat'),
+                            child: SvgPicture.asset(
+                              'assets/icons/search_chat.svg',
+                              width: 28.w,
+                              height: 28.h,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              })
+            : const SizedBox.shrink();
       },
     );
   }
@@ -237,7 +236,6 @@ class _InboxScreenState extends State<InboxScreen> {
 
     return Obx(() {
       final statusGroups = controller.groupedStatuses;
-      print('   - [Status Row Debug] Total status groups: ${statusGroups.length}');
 
       final userStatuses = statusGroups.firstWhere(
         (group) => group.isNotEmpty && group[0].userId == currentUid,
@@ -247,9 +245,6 @@ class _InboxScreenState extends State<InboxScreen> {
 
       final displayUserIds = <String>[currentUid];
       displayUserIds.addAll(otherStatuses.map((group) => group[0].userId));
-
-      print('   - [Status Debug] Total users with statuses: ${displayUserIds.length}, User IDs: $displayUserIds');
-      print('   - [Current User Status] Has statuses: ${userStatuses.isNotEmpty}, Count: ${userStatuses.length}');
 
       return SizedBox(
         height: 100.h,
@@ -267,16 +262,13 @@ class _InboxScreenState extends State<InboxScreen> {
             return StreamBuilder<DocumentSnapshot>(
               stream: FirebaseFirestore.instance.collection('users').doc(userId).snapshots(),
               builder: (context, userSnap) {
-                if (!userSnap.hasData) {
-                  print('   - [User Snap Debug] No data for userId: $userId');
-                  return const SizedBox.shrink();
-                }
+                if (!userSnap.hasData) return const SizedBox.shrink();
 
                 final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
-                final name = userData['name'] ?? 'User';
+                final name = userData['name'] ?? easy.tr('user');
                 final profileImage = userData['profileImage'] ?? '';
 
-                final displayName = userId == currentUid ? 'Your Status' : name;
+                final displayName = userId == currentUid ? easy.tr('your_status') : name;
 
                 bool hasUnseenStatus = false;
                 bool hasSeenStatus = false;
@@ -284,11 +276,9 @@ class _InboxScreenState extends State<InboxScreen> {
                 if (userStatuses.isNotEmpty) {
                   hasUnseenStatus = userStatuses.any((status) {
                     final viewedBy = status.viewedBy;
-                    print('     - [Status ${status.id}] ViewedBy: $viewedBy, Contains currentUid: ${viewedBy.contains(currentUid)}');
                     return !viewedBy.contains(currentUid);
                   });
                   hasSeenStatus = userStatuses.isNotEmpty && !hasUnseenStatus;
-                  print('   - [Border Logic for $userId] hasUnseenStatus: $hasUnseenStatus, hasSeenStatus: $hasSeenStatus');
                 }
 
                 Widget avatarWidget = OnlineAvatar(
@@ -328,15 +318,12 @@ class _InboxScreenState extends State<InboxScreen> {
                     children: [
                       GestureDetector(
                         onTap: () async {
-                          print('   - [Status Tap] Tapped on userId: $userId, Has statuses: ${userStatuses.isNotEmpty}');
                           if (userId == currentUid) {
                             if (userStatuses.isEmpty) {
-                              print('   - [Navigation] Navigating to AddStatusScreen');
                               Get.toNamed('/addstatusscreen');
                             } else {
                               final groupIndex = statusGroups.indexWhere((group) => group.isNotEmpty && group[0].userId == currentUid);
                               if (groupIndex != -1) {
-                                print('   - [Navigation] Navigating to StatusScreen for groupIndex: $groupIndex');
                                 await controller.goTo(groupIndex, 0);
                                 Get.toNamed('/statusscreen', arguments: {
                                   'userId': userId,
@@ -347,18 +334,13 @@ class _InboxScreenState extends State<InboxScreen> {
                           } else {
                             for (var status in userStatuses) {
                               if (!status.viewedBy.contains(currentUid)) {
-                                await FirebaseFirestore.instance
-                                    .collection('statuses')
-                                    .doc(status.id)
-                                    .update({
+                                await FirebaseFirestore.instance.collection('statuses').doc(status.id).update({
                                   'viewedBy': FieldValue.arrayUnion([currentUid]),
                                 });
-                                print('   - [Status View Update] Marked status ${status.id} as viewed by $currentUid');
                               }
                             }
                             final groupIndex = statusGroups.indexWhere((group) => group.isNotEmpty && group[0].userId == userId);
                             if (groupIndex != -1) {
-                              print('   - [Navigation] Navigating to StatusScreen for groupIndex: $groupIndex');
                               await controller.goTo(groupIndex, 0);
                               Get.toNamed('/statusscreen', arguments: {
                                 'userId': userId,
@@ -386,6 +368,8 @@ class _InboxScreenState extends State<InboxScreen> {
     });
   }
 }
+
+
 
 class ChatItem extends StatelessWidget {
   final bool isOnline;

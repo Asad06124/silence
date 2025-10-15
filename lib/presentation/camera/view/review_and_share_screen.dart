@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,7 +7,6 @@ import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/camera/view/viewmodel/review_and_share_controller.dart';
-
 
 class ReviewAndShareScreen extends StatelessWidget {
   const ReviewAndShareScreen({super.key});
@@ -19,7 +19,7 @@ class ReviewAndShareScreen extends StatelessWidget {
       backgroundColor: AppColors.secondary,
       body: Column(
         children: [
-          // Header
+          // 🔹 Header
           Container(
             width: double.infinity,
             color: AppColors.primary,
@@ -54,7 +54,7 @@ class ReviewAndShareScreen extends StatelessWidget {
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: SubHeadingDm16(
                         fontSize: 20.sp,
-                        'Review & Share',
+                        easy.tr('review_share'),
                         color: Colors.white,
                       ),
                     ),
@@ -64,14 +64,14 @@ class ReviewAndShareScreen extends StatelessWidget {
             ),
           ),
 
-          // Image Container
+          // 🔹 Image Container
           Expanded(
             child: Obx(() {
               final imageFile = controller.capturedImage.value;
               if (imageFile == null) {
                 return Center(
                   child: Text(
-                    'No Image Captured',
+                    easy.tr('no_image_captured'),
                     style: TextStyle(fontSize: 16.sp, color: Colors.black),
                   ),
                 );
@@ -83,7 +83,7 @@ class ReviewAndShareScreen extends StatelessWidget {
                 errorBuilder: (context, error, stackTrace) {
                   return Center(
                     child: Text(
-                      'Error loading image',
+                      easy.tr('error_loading_image'),
                       style: TextStyle(fontSize: 16.sp, color: Colors.black),
                     ),
                   );
@@ -92,7 +92,7 @@ class ReviewAndShareScreen extends StatelessWidget {
             }),
           ),
 
-          // Bottom Icons Row
+          // 🔹 Bottom Action Buttons
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: 60.w,
@@ -101,7 +101,7 @@ class ReviewAndShareScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Left Cross Icon
+                // ❌ Retake Button
                 GestureDetector(
                   onTap: controller.retakePhoto,
                   child: CircleAvatar(
@@ -118,7 +118,8 @@ class ReviewAndShareScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Right Tick Icon
+
+                // ✅ Confirm Button
                 GestureDetector(
                   onTap: controller.confirmPhoto,
                   child: CircleAvatar(

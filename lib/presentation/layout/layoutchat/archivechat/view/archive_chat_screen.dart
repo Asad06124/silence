@@ -3,12 +3,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/core/repositories/chat_repository.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/view/inbox_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
-
+import 'package:easy_localization/easy_localization.dart' as easy;
 class ArchiveScreen extends StatefulWidget {
   const ArchiveScreen({super.key});
 
@@ -74,7 +75,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                     onChanged: controller.updateSearch,
                                     style: TextStyle(color: Colors.white, fontSize: 16.sp),
                                     decoration: InputDecoration(
-                                      hintText: "Search...",
+                                      hintText:  easy.tr('search_hint'), // "Search..."
                                       hintStyle: TextStyle(
                                         color: Colors.white,
                                         fontSize: 16.sp,
@@ -100,7 +101,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
               child: HeadingText(
-                "Archive",
+                 easy.tr('archive_title'), // "Archive"
                 isBold: true,
                 color: Colors.black,
                 fontSize: 18.sp,
@@ -123,11 +124,11 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                         );
 
                         final userData = controller.userProfiles[otherId]?.toJson() ?? {};
-                        final name = userData['name'] ?? 'Unknown';
+                        final name = userData['name'] ??  easy.tr('unknown_user');
                         final avatar = userData['profileImage'] ?? '';
                         final isOnline = userData['isOnline'] ?? false;
 
-                        final message = chatData['lastMessage'] ?? 'No messages yet';
+                        final message = chatData['lastMessage'] ??  easy.tr('no_messages_yet');
                         final time = (chatData['lastTimestamp'] as Timestamp?)
                                 ?.toDate()
                                 .toLocal()
@@ -138,15 +139,14 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                             (chatData['unread.$currentUid'] as int?) ??
                             0;
 
-                        print('   - [Archive Chat #$index] Document ID: ${chat.id}, Data: $chatData');
-                        print('   - [Unread Map Debug] Unread data: ${chatData['unread']}');
-                        print('   - [Unread Check] User: $currentUid, Count: $unreadCount');
-
                         return GestureDetector(
                           onLongPress: () {
                             _chatRepository.unarchiveChat(otherId);
-                            Get.snackbar('Chat Unarchived', 'Moved back to inbox',
-                                snackPosition: SnackPosition.BOTTOM);
+                            Get.snackbar(
+                               easy.tr('chat_unarchived'),
+                               easy.tr('moved_back_to_inbox'),
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
                           },
                           child: ChatItem(
                             isOnline: isOnline,

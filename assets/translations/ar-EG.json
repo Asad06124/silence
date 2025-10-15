@@ -8,5 +8,141 @@
   "english": "الإنجليزية",
   "error_fetch_user": "فشل في جلب بيانات المستخدم",
   "user_name": "اسم المستخدم",
-  "user_email": "user@example.com"
+  
+  "user_email": "user@example.com",
+  "good_morning": "صباح الخير!",
+  "good_afternoon": "مساء الخير!",
+  "good_evening": "مساء الخير!",
+  "good_night": "تصبح على خير!",
+  "no_messages_yet": "لا توجد رسائل بعد",
+  "chat_archived": "تم أرشفة الدردشة",
+  "moved_to_archive": "تم النقل إلى شاشة الأرشيف",
+  "unknown": "مجهول",
+  "user": "المستخدم",
+  "your_status": "حالتك",
+  
+  "edit_profile": "تعديل الملف الشخصي",
+  "enter_name": "أدخل الاسم",
+  "enter_your_name": "أدخل اسمك",
+  "save_changes": "حفظ التغييرات",
+  "saving": "جارٍ الحفظ...",
+
+  
+  "contacts": "جهات الاتصال",
+  "search_contacts": "ابحث في جهات الاتصال...",
+  "import": "استيراد",
+  "scan_qr": "مسح QR",
+  "recent_contacts": "جهات الاتصال الأخيرة",
+"no_contacts_found": "لم يتم العثور على جهات الاتصال",  
+
+
+  "scan_qr_code": "مسح رمز الاستجابة السريعة",
+  "position_qr_in_frame": "ضع رمز الاستجابة السريعة داخل الإطار",
+  "hold_device_steady": "ثبت جهازك وحاذِ رمز الاستجابة السريعة",
+
+
+  "add_contact": "إضافة جهة اتصال",
+  "scanned_contact_info": "معلومات جهة الاتصال الممسوحة",
+  "name": "الاسم",
+  "phone_number": "رقم الهاتف",
+ 
+  "save_to_contacts": "حفظ في جهات الاتصال",
+  "cancel": "إلغاء",
+  "permission_denied": "تم رفض الإذن",
+  "allow_contact_permission": "يرجى السماح بإذن الوصول لجهات الاتصال",
+  "error": "خطأ",
+  "phone_required": "رقم الهاتف مطلوب لحفظ جهة الاتصال",
+ 
+  "success": "نجاح",
+  "contact_saved_success": "تم حفظ جهة الاتصال بنجاح!",
+  "contact_save_failed": "فشل حفظ جهة الاتصال: {0}",
+
+
+
+  "search_people": "ابحث عن الأشخاص",
+  "people": "الأشخاص",
+  "no_people_found": "لم يتم العثور على أي شخص",
+  "chats": "المحادثات",
+  "no_chats_found": "لم يتم العثور على أي محادثات",
+ 
+
+  "no_name": "لا يوجد اسم",
+  "no_phone": "لا يوجد رقم هاتف",
+  "help_support": "المساعدة والدعم",
+  "archive": "الأرشيف",
+  "rate_play_store": "قيم على متجر ",
+  "logout": "تسجيل الخروج",
+
+"take_photo": "التقط الصورة",
+
+"review_video_share": "مراجعة الفيديو والمشاركة",
+"review_share": "مراجعة ومشاركة",
+"no_image_captured": "لم يتم التقاط أي صورة",
+"error_loading_image": "حدث خطأ أثناء تحميل الصورة",
+"your_name": "اسمك",
+"your_contact_number": "رقم الاتصال الخاص بك",
+"your_email": "بريدك الإلكتروني",
+"feedback_hint": "ملاحظاتك مهمة بالنسبة لنا...",
+"send": "إرسال",
+"sending": "جارٍ الإرسال...",
+"we_are_available_on": "نحن متاحون على",
+
+  "delete_account_title": "حذف الحساب؟",
+  "delete_account_message": "هل أنت متأكد أنك تريد حذف حسابك؟",
+  "cancel": "إلغاء",
+  "yes_delete": "نعم، احذف",
+
+  "logout_account_title": "تسجيل الخروج من الحساب؟",
+  "logout_account_message": "هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟",
+  "cancel": "إلغاء",
+  "yes_logout": "نعم، سجل الخروج",
+
+
+  "login_title": "هيا نبدأ!",
+  "login_subtitle": "يرجى إدخال رقم هاتفك للتحقق من هويتك. ستتلقى رمزًا على هذا الرقم.",
+  "phone_label": "رقم الهاتف",
+  "send_code": "إرسال الرمز",
+  "sending": "جارٍ الإرسال...",
+
+  
+  "otp_title": "التحقق من رقم الهاتف",
+  "otp_subtitle": "أدخل رمز التحقق الذي أرسلناه إلى رقم هاتفك {phoneNumber}.",
+  "verify": "تحقق",
+  "verifying": "جارٍ التحقق...",
+  "didnt_receive_code": "لم تتلق الرمز؟",
+  "resend_in": "إعادة الإرسال بعد {seconds} ثوانٍ",
+  "resend": "أعد الإرسال",
+
+  
+  "create_last_step": "الخطوة الأخيرة البسيطة",
+  "create_your_profile": "أنشئ ملفك الشخصي",
+  "add_photo_optional": "أضف صورة (اختياري)",
+  "add_details": "أضف التفاصيل",
+  "enter_user_name": "أدخل اسم المستخدم",
+  "saving": "جارٍ الحفظ...",
+  "complete": "إكمال",
+
+
+  "search_hint": "بحث...",
+  "archive_title": "الأرشيف",
+  "unknown_user": "مستخدم غير معروف",
+
+
+  "chat_unarchived": "تم إلغاء أرشفة المحادثة",
+  "moved_back_to_inbox": "تمت إعادتها إلى البريد الوارد",
+
+
+  "language": "اللغة",
+  "Done": "تم",
+  "english": "الإنجليزية",
+  "arabic": "العربية",
+  "hebrew": "العبرية",
+  "united_states": "الولايات المتحدة",
+  "egypt": "مصر",
+  "israel": "إسرائيل"
+
+
+
+
+
 }

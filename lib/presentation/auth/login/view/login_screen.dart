@@ -2,7 +2,6 @@
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_text_styles.dart';
@@ -10,6 +9,7 @@ import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
 import 'package:silence/presentation/auth/login/widgets/custom_phone_input.dart';
 import 'package:silence/presentation/widgets/custom_button.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -18,8 +18,8 @@ class LoginScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final AuthController authController = Get.find<AuthController>();
 
-// Reset data each time LoginScreen rebuilds
-authController.resetState();
+    // Reset data each time LoginScreen rebuilds
+    authController.resetState();
 
     final TextEditingController phoneController = TextEditingController();
 
@@ -50,7 +50,7 @@ authController.resetState();
                     /// Title
                     Center(
                       child: HeadingText(
-                        'Let’s Get Started!',
+                        easy.tr('login_title'), // "Let’s Get Started!"
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -61,7 +61,9 @@ authController.resetState();
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 33.w),
                       child: BodyText(
-                        'Please enter your phone number to verify your identity. You will receive a code on this number',
+                        easy.tr(
+                          'login_subtitle',
+                        ), // "Please enter your phone number..."
                         align: TextAlign.center,
                         color: AppColors.textPrimary,
                       ),
@@ -73,7 +75,7 @@ authController.resetState();
                     Padding(
                       padding: EdgeInsets.only(left: 40.w, bottom: 8.h),
                       child: BodyText(
-                        'Phone',
+                        easy.tr('phone_label'), // "Phone"
                         align: TextAlign.left,
                         color: AppColors.secondary,
                       ),
@@ -83,35 +85,44 @@ authController.resetState();
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 40.w),
                       child: Obx(
-                        () => CustomPhoneInput(
-                          controller: phoneController,
-                          countryCode: authController.selectedCountryCode.value,
-                          flagAsset: authController.selectedCountryFlag.value,
-                          downArrowAsset: 'assets/icons/arrow_drop_down.svg',
-                          style: const TextStyle(color: Colors.black),
-                          onCountrySelected: (Country country) {
-                            authController.setCountry(
-                              country.phoneCode,
-                              country.flagEmoji,
-                            );
-                          },
-                          onChanged: (value) {
-                            authController.setPhoneNumber(
-                              '+' + authController.selectedCountryCode.value + value,
-                            );
-                          },
+                        () => Directionality(
+                          textDirection: TextDirection
+                              .ltr, // 👈 Always keep phone input left-to-right
+                          child: CustomPhoneInput(
+                            controller: phoneController,
+                            countryCode:
+                                authController.selectedCountryCode.value,
+                            flagAsset: authController.selectedCountryFlag.value,
+                            downArrowAsset: 'assets/icons/arrow_drop_down.svg',
+                            style: const TextStyle(color: Colors.black),
+                            onCountrySelected: (Country country) {
+                              authController.setCountry(
+                                country.phoneCode,
+                                country.flagEmoji,
+                              );
+                            },
+                            onChanged: (value) {
+                              authController.setPhoneNumber(
+                                '+' +
+                                    authController.selectedCountryCode.value +
+                                    value,
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),
 
                     SizedBox(height: 40.h),
 
-                    /// Send Code Button (CustomButton)
+                    /// Send Code Button
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 40.w),
                       child: Obx(
                         () => CustomButton(
-                          text: authController.isLoading.value ? 'Sending...' : 'Send Code',
+                          text: authController.isLoading.value
+                              ? easy.tr('sending') // "Sending..."
+                              : easy.tr('send_code'), // "Send Code"
                           onPressed: () {
                             if (!authController.isLoading.value) {
                               authController.sendOtp();
@@ -128,16 +139,20 @@ authController.resetState();
             },
           ),
           // Loading Overlay
-          Obx(() => authController.isLoading.value
-              ? Container(
-                  color: AppColors.primary.withOpacity(0.7),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.secondary),
+          Obx(
+            () => authController.isLoading.value
+                ? Container(
+                    color: AppColors.primary.withOpacity(0.7),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.secondary,
+                        ),
+                      ),
                     ),
-                  ),
-                )
-              : const SizedBox.shrink()),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );

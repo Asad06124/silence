@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
-import 'package:cached_network_image/cached_network_image.dart'; // Import for image caching
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/viewmodel/drawer_controller.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class SideDrawerScreen extends StatelessWidget {
   const SideDrawerScreen({super.key});
 
-  // Lightweight widget used as a placeholder when no image URL is available or loading fails.
   Widget _buildDefaultFallback(double size) {
     return Container(
       width: size,
@@ -20,7 +20,7 @@ class SideDrawerScreen extends StatelessWidget {
         child: Icon(
           Icons.person,
           size: size * 0.7,
-          color: AppColors.primary, // Use primary color for contrast
+          color: AppColors.primary,
         ),
       ),
     );
@@ -28,7 +28,6 @@ class SideDrawerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Get/Put the controller which handles data streaming
     final drawerController = Get.put(DrawerControllerX(), permanent: false);
 
     return Drawer(
@@ -45,9 +44,8 @@ class SideDrawerScreen extends StatelessWidget {
           padding: EdgeInsets.only(bottom: 20.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              /// Header (Dynamic User Info)
+              /// Header
               Container(
                 alignment: AlignmentDirectional.topStart,
                 height: 214.h,
@@ -63,7 +61,6 @@ class SideDrawerScreen extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // 🖼️ Dynamic Profile Picture
                     Obx(
                       () => Container(
                         margin: EdgeInsets.only(right: 10.w),
@@ -75,22 +72,19 @@ class SideDrawerScreen extends StatelessWidget {
                           border: Border.all(color: Colors.white70, width: 2.w),
                         ),
                         child: ClipOval(
-                          child: (drawerController
-                                  .drawerProfileImageUrl.value.isNotEmpty)
+                          child: (drawerController.drawerProfileImageUrl.value.isNotEmpty)
                               ? CachedNetworkImage(
-                                  // Uses the cached URL for instant display
                                   imageUrl: drawerController.drawerProfileImageUrl.value,
                                   fit: BoxFit.cover,
                                   width: 60.w,
                                   height: 60.h,
-                                  // 🚀 SHOW LOADING INDICATOR HERE
                                   placeholder: (context, url) => Center(
                                     child: SizedBox(
                                       width: 30.w,
                                       height: 30.h,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white, // Visible against primary background
+                                        color: Colors.white,
                                       ),
                                     ),
                                   ),
@@ -101,7 +95,6 @@ class SideDrawerScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // 👤 Dynamic Name and Phone Number
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(left: 10.w),
@@ -109,7 +102,6 @@ class SideDrawerScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Name
                             Obx(
                               () => HeadingDm20(
                                 drawerController.drawerUserName.value,
@@ -119,14 +111,16 @@ class SideDrawerScreen extends StatelessWidget {
                               ),
                             ),
                             SizedBox(height: 10.h),
-                            // Phone Number (fetched from Firestore doc)
                             Obx(
-                              () => SubHeadingDm16(
-                                fontSize: 13.sp,
-                                drawerController.drawerPhoneNumber.value,
-                                color: Colors.white,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                              () => Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: SubHeadingDm16(
+                                  fontSize: 13.sp,
+                                  drawerController.drawerPhoneNumber.value,
+                                  color: Colors.white,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                           ],
@@ -145,16 +139,12 @@ class SideDrawerScreen extends StatelessWidget {
                   height: 24.h,
                   colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
-                title: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(width: 0),
-                    SubHeadingDm16('Help & Support', color: AppColors.textDark),
-                  ],
+                title: SubHeadingDm16(
+                  easy.tr('help_support'),
+                  color: AppColors.textDark,
                 ),
                 onTap: drawerController.goToHelpSupport,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
               ),
 
               /// Archive
@@ -165,16 +155,12 @@ class SideDrawerScreen extends StatelessWidget {
                   height: 24.h,
                   colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
-                title: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(width: 0),
-                    SubHeadingDm16('Archive', color: AppColors.textDark),
-                  ],
+                title: SubHeadingDm16(
+                  easy.tr('archive'),
+                  color: AppColors.textDark,
                 ),
                 onTap: drawerController.goToArchive,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
               ),
 
               /// Rate on Play Store
@@ -185,16 +171,12 @@ class SideDrawerScreen extends StatelessWidget {
                   height: 24.h,
                   colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
-                title: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(width: 0),
-                    SubHeadingDm16('Rate on Play Store', color: AppColors.textDark),
-                  ],
+                title: SubHeadingDm16(
+                  easy.tr('rate_play_store'),
+                  color: AppColors.textDark,
                 ),
                 onTap: drawerController.rateOnPlayStore,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 1.h),
               ),
 
               const Divider(height: 1, thickness: 1, color: Color(0x1A000000)),
@@ -207,16 +189,12 @@ class SideDrawerScreen extends StatelessWidget {
                   height: 24.h,
                   colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                 ),
-                title: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(width: 0),
-                    SubHeadingDm16('Logout', color: AppColors.textDark),
-                  ],
+                title: SubHeadingDm16(
+                  easy.tr('logout'),
+                  color: AppColors.textDark,
                 ),
                 onTap: drawerController.logout,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               ),
             ],
           ),
