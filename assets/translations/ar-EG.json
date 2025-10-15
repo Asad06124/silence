@@ -1,0 +1,12 @@
+{
+  "edit_profile_info": "تعديل الملف الشخصي",
+  "language": "اللغة",
+  "terms_conditions": "الشروط والأحكام",
+  "privacy_policy": "سياسة الخصوصية",
+  "delete_account": "حذف الحساب",
+  "logout_account": "تسجيل الخروج",
+  "english": "الإنجليزية",
+  "error_fetch_user": "فشل في جلب بيانات المستخدم",
+  "user_name": "اسم المستخدم",
+  "user_email": "user@example.com"
+}

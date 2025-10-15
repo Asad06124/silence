@@ -1,0 +1,12 @@
+{
+  "edit_profile_info": "Edit profile info",
+  "language": "Language",
+  "terms_conditions": "Terms & Conditions",
+  "privacy_policy": "Privacy Policy",
+  "delete_account": "Delete Account",
+  "logout_account": "Logout Account",
+  "english": "English",
+  "error_fetch_user": "Failed to fetch user data",
+  "user_name": "User Name",
+  "user_email": "user@example.com"
+}

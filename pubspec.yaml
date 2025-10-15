@@ -64,6 +64,8 @@ dependencies:
   video_compress: ^3.1.4
   firebase_messaging: ^16.0.3
   flutter_local_notifications: ^19.4.2
+  easy_localization: ^3.0.8
+  error_handler: ^1.0.1
  
 
 dev_dependencies:
@@ -92,6 +94,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/translations/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

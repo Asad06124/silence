@@ -1,0 +1,12 @@
+{
+  "edit_profile_info": "ערוך פרופיל",
+  "language": "שפה",
+  "terms_conditions": "תנאים והגבלות",
+  "privacy_policy": "מדיניות פרטיות",
+  "delete_account": "מחק חשבון",
+  "logout_account": "התנתקות",
+  "english": "אנגלית",
+  "error_fetch_user": "שגיאה בטעינת נתוני המשתמש",
+  "user_name": "שם משתמש",
+  "user_email": "user@example.com"
+}

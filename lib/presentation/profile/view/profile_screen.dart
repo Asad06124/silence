@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
+
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/profile/viewmodel/profile_controller.dart';
 import 'package:silence/presentation/profile/widgets/delete_bottom_sheet.dart';
 import 'package:silence/presentation/profile/widgets/logout_bottom_sheet.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -21,7 +23,7 @@ class ProfileScreen extends StatelessWidget {
   static const String svgDelete = 'assets/icons/delete_profile.svg';
   static const String svgLogout = 'assets/icons/profile_logout.svg';
 
-  // Lightweight widget to use as a fallback when profile image URL is empty or fails to load.
+  // Fallback if no image
   Widget _buildDefaultFallback(double size) {
     return Container(
       width: size,
@@ -62,18 +64,22 @@ class ProfileScreen extends StatelessWidget {
                   .snapshots()
               : null,
           builder: (context, snapshot) {
-            String name = 'User Name';
-            String email = 'user@example.com';
+            String name = easy.tr('user_name');
+            String email = easy.tr('user_email');
             String profileImage = '';
 
             if (snapshot.hasData && snapshot.data!.exists) {
               final data = snapshot.data!.data() as Map<String, dynamic>;
-              name = data['name'] ?? 'User Name';
-              email = data['email'] ?? user?.email ?? 'user@example.com';
+              name = data['name'] ?? easy.tr('user_name');
+              email = data['email'] ?? user?.email ?? easy.tr('user_email');
               profileImage = data['profileImage'] ?? '';
             } else if (snapshot.hasError) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                Get.snackbar('Error', 'Failed to fetch user data', duration: const Duration(seconds: 5));
+                Get.snackbar(
+                  easy.tr('error_title'),
+                  easy.tr('error_fetch_user_data'),
+                  duration: const Duration(seconds: 5),
+                );
               });
             }
 
@@ -82,26 +88,28 @@ class ProfileScreen extends StatelessWidget {
                 SingleChildScrollView(
                   child: Column(
                     children: [
-                      // 🔵 Header covers status bar
+                      // Header
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
                           Container(
                             width: double.infinity,
-                            height: headerHeight + MediaQuery.of(context).padding.top,
+                            height: headerHeight +
+                                MediaQuery.of(context).padding.top,
                             color: AppColors.primary,
                           ),
                           Positioned(
-                            top: avatarTopOverlap + MediaQuery.of(context).padding.top,
+                            top: avatarTopOverlap +
+                                MediaQuery.of(context).padding.top,
                             left: (w - avatarSize) / 2,
                             child: Container(
                               width: avatarSize,
                               height: avatarSize,
-                              // Outer Circle for the border
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 6.w),
-                                color: Colors.grey.shade200, // Placeholder background
+                                border:
+                                    Border.all(color: Colors.white, width: 6.w),
+                                color: Colors.grey.shade200,
                               ),
                               child: ClipOval(
                                 child: profileImage.isNotEmpty
@@ -110,7 +118,6 @@ class ProfileScreen extends StatelessWidget {
                                         width: avatarSize,
                                         height: avatarSize,
                                         fit: BoxFit.cover,
-                                        // Loading indicator placeholder for the network image
                                         placeholder: (context, url) => Center(
                                           child: SizedBox(
                                             width: avatarSize / 2,
@@ -121,11 +128,9 @@ class ProfileScreen extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                        // Error widget uses the lightweight fallback
                                         errorWidget: (context, url, error) =>
                                             _buildDefaultFallback(avatarSize),
                                       )
-                                    // Use the lightweight fallback if profileImage URL is empty (e.g., initial state)
                                     : _buildDefaultFallback(avatarSize),
                               ),
                             ),
@@ -134,7 +139,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       SizedBox(height: avatarSize / 2 + 12.h),
 
-                      // 🟢 Name + Email
+                      // Name + Email
                       Text(
                         name,
                         style: TextStyle(
@@ -156,35 +161,35 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       SizedBox(height: 20.h),
 
-                      // 🟡 First container: Edit Profile
+                      // Section 1: Edit Profile
                       _buildSection(
                         children: [
                           _buildRow(
                             context,
                             iconPath: svgEdit,
-                            title: 'Edit profile info',
-                            onTap: () => Navigator.pushNamed(context, '/editprofile'),
+                            title: easy.tr('edit_profile_info'),
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/editprofile'),
                           ),
                         ],
                       ),
-
                       SizedBox(height: 16.h),
 
-                      // 🟠 Second container: Language, Terms, Privacy
+                      // Section 2: Language, Terms, Privacy
                       _buildSection(
                         children: [
                           _buildRow(
                             context,
                             iconPath: svgLanguage,
-                            title: 'Language',
+                            title: easy.tr('language'),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 TextButton(
-                                  onPressed: () =>
-                                      Navigator.pushNamed(context, '/language'),
+                                  onPressed: () => Navigator.pushNamed(
+                                      context, '/language'),
                                   child: Text(
-                                    "English",
+                                    easy.tr('english'),
                                     style: TextStyle(
                                       fontFamily: 'DM Sans',
                                       fontWeight: FontWeight.w500,
@@ -203,28 +208,29 @@ class ProfileScreen extends StatelessWidget {
                           _buildRow(
                             context,
                             iconPath: svgTerms,
-                            title: 'Terms & Conditions',
-                            onTap: () => Navigator.pushNamed(context, '/termsofservice'),
+                            title: easy.tr('terms_conditions'),
+                            onTap: () => Navigator.pushNamed(
+                                context, '/termsofservice'),
                           ),
                           _buildDivider(),
                           _buildRow(
                             context,
                             iconPath: svgPrivacy,
-                            title: 'Privacy Policy',
-                            onTap: () => Navigator.pushNamed(context, '/privacypolicy'),
+                            title: easy.tr('privacy_policy'),
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/privacypolicy'),
                           ),
                         ],
                       ),
-
                       SizedBox(height: 16.h),
 
-                      // 🔴 Third container: Delete + Logout
+                      // Section 3: Delete & Logout
                       _buildSection(
                         children: [
                           _buildRow(
                             context,
                             iconPath: svgDelete,
-                            title: 'Delete Account',
+                            title: easy.tr('delete_account'),
                             titleColor: Colors.red,
                             onTap: () => _confirmDelete(context),
                           ),
@@ -232,7 +238,7 @@ class ProfileScreen extends StatelessWidget {
                           _buildRow(
                             context,
                             iconPath: svgLogout,
-                            title: 'Logout Account',
+                            title: easy.tr('logout_account'),
                             titleColor: AppColors.primary,
                             onTap: () => _confirmLogout(context),
                           ),
@@ -242,13 +248,15 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Global loading indicator (for controller operations like logout/delete)
+
+                // Loading overlay
                 Obx(() => controller.isLoading.value
                     ? Container(
                         color: Colors.white.withOpacity(0.7),
                         child: const Center(
                           child: CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                                AppColors.primary),
                           ),
                         ),
                       )
