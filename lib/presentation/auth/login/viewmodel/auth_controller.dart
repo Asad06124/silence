@@ -1,6 +1,7 @@
-// lib/presentation/auth/login/viewmodel/auth_controller.dart
+
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/services/auth_service.dart';
 import 'dart:developer' as developer;
@@ -24,6 +25,40 @@ class AuthController extends GetxController {
     '91': 10, // India
   };
 
+  @override
+  void onInit() {
+    super.onInit();
+    _initializeFcm();
+    developer.log('AuthController initialized', name: 'AuthController');
+  }
+
+  Future<void> _initializeFcm() async {
+    try {
+      // Request notification permissions (required for iOS, optional for Android)
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+        developer.log('Notification permissions granted', name: 'AuthController');
+      } else {
+        developer.log('Notification permissions denied', name: 'AuthController');
+      }
+      // Start listening for FCM token refresh
+      authService.listenForTokenRefresh();
+      // Update FCM token for already-signed-in user
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await authService.updateFcmToken(user.uid);
+      }
+      developer.log('FCM initialized and token refresh listener started', name: 'AuthController');
+    } catch (e) {
+      developer.log('Error initializing FCM: $e', name: 'AuthController');
+      Get.snackbar('Error', 'Failed to initialize notifications: $e', duration: const Duration(seconds: 5));
+    }
+  }
+
   void setCountry(String code, String flag) {
     selectedCountryCode.value = code;
     selectedCountryFlag.value = flag;
@@ -39,38 +74,35 @@ class AuthController extends GetxController {
     }
     phoneNumber.value = cleanedNumber;
   }
-bool _validatePhoneNumber(String number) {
-  if (number.isEmpty) {
-    Get.snackbar('Error', 'Please enter a phone number');
-    return false;
+
+  bool _validatePhoneNumber(String number) {
+    if (number.isEmpty) {
+      Get.snackbar('Error', 'Please enter a phone number');
+      return false;
+    }
+
+    final countryCode = selectedCountryCode.value;
+    final expectedLength = _countryPhoneLength[countryCode] ?? 10;
+
+    String digitsOnly = number.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitsOnly.startsWith(countryCode)) {
+      digitsOnly = digitsOnly.substring(countryCode.length);
+    }
+
+    if (digitsOnly.length != expectedLength) {
+      Get.snackbar('Error', 'Phone number must be $expectedLength digits for +$countryCode');
+      return false;
+    }
+
+    return true;
   }
-
-  final countryCode = selectedCountryCode.value;
-  final expectedLength = _countryPhoneLength[countryCode] ?? 10;
-
-  // Extract only digits (remove + and non-numeric chars)
-  String digitsOnly = number.replaceAll(RegExp(r'[^0-9]'), '');
-
-  // Remove the country code digits only once from the start (if present)
-  if (digitsOnly.startsWith(countryCode)) {
-    digitsOnly = digitsOnly.substring(countryCode.length);
-  }
-
-  if (digitsOnly.length != expectedLength) {
-    Get.snackbar('Error', 'Phone number must be $expectedLength digits for +$countryCode');
-    return false;
-  }
-
-  return true;
-}
-
 
   Future<void> sendOtp() async {
     if (!_validatePhoneNumber(phoneNumber.value)) return;
 
     isLoading.value = true;
     try {
-      clearOtp(); // clear any previous OTP before sending new
+      clearOtp();
       await authService.sendOtp(phoneNumber.value);
       startResendTimer();
       developer.log('OTP sent for: ${phoneNumber.value}', name: 'AuthController');
@@ -137,7 +169,6 @@ bool _validatePhoneNumber(String number) {
     }
   }
 
-  /// ✅ Completely reset controller data
   void resetState() {
     phoneNumber.value = '';
     clearOtp();
@@ -150,7 +181,7 @@ bool _validatePhoneNumber(String number) {
 
   Future<void> logout() async {
     await FirebaseAuth.instance.signOut();
-    resetState(); // clear old data
+    resetState();
     Get.offAllNamed('/login');
     developer.log('User logged out and state cleared', name: 'AuthController');
   }
@@ -161,3 +192,4 @@ bool _validatePhoneNumber(String number) {
     super.onClose();
   }
 }
+

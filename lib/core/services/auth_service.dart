@@ -1,15 +1,18 @@
-// lib/core/services/auth_service.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get/get.dart';
 import 'dart:developer' as developer;
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
 
   String? _verificationId;
   int? _resendToken;
 
-  // Public getters
   String? get verificationId => _verificationId;
   int? get resendToken => _resendToken;
 
@@ -92,6 +95,7 @@ class AuthService {
     try {
       final userCredential = await _auth.signInWithCredential(credential);
       if (userCredential.user != null) {
+        await _storeFcmToken(userCredential.user!.uid);
         Get.toNamed('/createAccount');
         developer.log('Sign-in successful: uid=${userCredential.user!.uid}', name: 'AuthService');
       }
@@ -99,5 +103,67 @@ class AuthService {
       Get.snackbar('Error', 'Sign-in failed: $e', duration: const Duration(seconds: 5));
       developer.log('Sign-in failed: $e', name: 'AuthService');
     }
+  }
+
+  Future<void> _storeFcmToken(String uid) async {
+    try {
+      final token = await _messaging.getToken();
+      if (token == null) {
+        developer.log('Failed to retrieve FCM token', name: 'AuthService');
+        return;
+      }
+      await _firestore.collection('users').doc(uid).set(
+        {
+          'fcmToken': token,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      developer.log('FCM token stored for uid=$uid: $token', name: 'AuthService');
+    } catch (e) {
+      developer.log('Error storing FCM token: $e', name: 'AuthService');
+      Get.snackbar('Error', 'Failed to store FCM token: $e', duration: const Duration(seconds: 5));
+    }
+  }
+
+  Future<void> updateFcmToken(String uid) async {
+    try {
+      final token = await _messaging.getToken();
+      if (token == null) {
+        developer.log('Failed to retrieve FCM token for update', name: 'AuthService');
+        return;
+      }
+      await _firestore.collection('users').doc(uid).set(
+        {
+          'fcmToken': token,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      developer.log('FCM token updated for uid=$uid: $token', name: 'AuthService');
+    } catch (e) {
+      developer.log('Error updating FCM token: $e', name: 'AuthService');
+      Get.snackbar('Error', 'Failed to update FCM token: $e', duration: const Duration(seconds: 5));
+    }
+  }
+
+  void listenForTokenRefresh() {
+    _messaging.onTokenRefresh.listen((newToken) async {
+      final user = _auth.currentUser;
+      if (user != null) {
+        await _firestore.collection('users').doc(user.uid).set(
+          {
+            'fcmToken': newToken,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+        developer.log('FCM token refreshed and updated for uid=${user.uid}: $newToken', name: 'AuthService');
+      } else {
+        developer.log('No user logged in during token refresh', name: 'AuthService');
+      }
+    }).onError((e) {
+      developer.log('Error in FCM token refresh listener: $e', name: 'AuthService');
+    });
   }
 }
