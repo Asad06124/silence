@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silence/core/bindings/app_binding.dart';
 import 'package:silence/core/services/auth_service.dart';
 import 'package:silence/core/services/notifications_service.dart';
+import 'package:silence/core/services/user_status_service.dart';
 import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
@@ -64,6 +65,7 @@ Future<void> main() async {
   // ✅ Step 3: Local storage and services
   await GetStorage.init();
   Get.put(AuthService(), permanent: true);
+  Get.put(UserStatusService(), permanent: true);
   Get.put(AuthController(), permanent: true);
   Get.put(NotificationService(), permanent: true);
   Get.lazyPut(() => StatusController());

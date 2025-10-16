@@ -36,7 +36,9 @@ class _InboxScreenState extends State<InboxScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<InboxController>();
+   
+     final controller = Get.put(InboxController());
+    //final controller = Get.find<InboxController>();
     final statusController = Get.find<StatusController>();
     final currentUid = FirebaseAuth.instance.currentUser!.uid;
 

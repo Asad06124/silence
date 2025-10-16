@@ -1,6 +1,6 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:get/get.dart';
 import 'package:silence/presentation/layout/layoutchat/model/message_model.dart';
 import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 import 'package:silence/presentation/layout/layoutchat/model/chat_model.dart';
@@ -55,20 +55,20 @@ class ChatRepository {
     });
   }
 
-  Future<void> sendText(String otherUid, String text) async {
+  Future<void> sendText(String otherUid, String text, {String type = 'text'}) async {
     final chatId = _chatId(otherUid);
     final msgRef = _db.collection('chats').doc(chatId).collection('messages').doc();
 
     await msgRef.set({
       'senderId': currentUid,
       'text': text,
-      'type': 'text',
+      'type': type,
       'timestamp': FieldValue.serverTimestamp(),
       'isRead': false,
     });
 
     await _db.collection('chats').doc(chatId).set({
-      'lastMessage': text,
+      'lastMessage': type == 'text' ? text : '[${type.capitalizeFirst}]',
       'lastSender': currentUid,
       'lastTimestamp': FieldValue.serverTimestamp(),
       'unread': {
@@ -77,7 +77,7 @@ class ChatRepository {
       },
     }, SetOptions(merge: true));
 
-    print('   - [Send Text] Sent message to $chatId, Updated unread for $otherUid');
+    print('   - [Send Text] Sent $type message to $chatId, Updated unread for $otherUid');
   }
 
   Future<void> markRead(String otherUid) async {

@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -20,6 +19,7 @@ class StatusScreen extends StatefulWidget {
 class _StatusScreenState extends State<StatusScreen> {
   final StatusController controller = Get.find<StatusController>();
   final currentUid = FirebaseAuth.instance.currentUser!.uid;
+  Future<void>? _videoInitFuture;
 
   @override
   void initState() {
@@ -27,29 +27,22 @@ class _StatusScreenState extends State<StatusScreen> {
     controller.isStatusScreenActive.value = true;
     controller.disposeVideo();
     controller.cancelImageTimer();
+
     final arguments = Get.arguments;
-    if (kDebugMode) {
-      print('   - [StatusScreen Init] Arguments: $arguments');
-    }
+    if (kDebugMode) print('   - [StatusScreen Init] Arguments: $arguments');
+
     if (arguments != null && arguments['userId'] != null) {
       final userId = arguments['userId'] as String;
-      final groupIndex = controller.groupedStatuses.indexWhere((group) => group.isNotEmpty && group[0].userId == userId);
+      final groupIndex = controller.groupedStatuses.indexWhere(
+        (group) => group.isNotEmpty && group[0].userId == userId,
+      );
       if (groupIndex != -1) {
         controller.goTo(groupIndex, 0);
-        if (kDebugMode) {
-          print('   - [StatusScreen Init] Navigated to groupIndex: $groupIndex');
-        }
       } else {
         controller.goTo(0, 0);
-        if (kDebugMode) {
-          print('   - [StatusScreen Init] UserId not found, defaulting to groupIndex: 0');
-        }
       }
     } else {
       controller.goTo(0, 0);
-      if (kDebugMode) {
-        print('   - [StatusScreen Init] No arguments, defaulting to groupIndex: 0');
-      }
     }
   }
 
@@ -58,9 +51,6 @@ class _StatusScreenState extends State<StatusScreen> {
     controller.isStatusScreenActive.value = false;
     controller.disposeVideo();
     controller.cancelImageTimer();
-    if (kDebugMode) {
-      print('   - [StatusScreen] Disposed, isStatusScreenActive set to false');
-    }
     super.dispose();
   }
 
@@ -70,21 +60,12 @@ class _StatusScreenState extends State<StatusScreen> {
       backgroundColor: Colors.black,
       body: Obx(() {
         if (controller.isLoading.value) {
-          if (kDebugMode) {
-            print('   - [StatusScreen Build] Showing loading indicator');
-          }
           return const Center(child: CircularProgressIndicator());
         }
 
         if (controller.groupedStatuses.isEmpty) {
-          if (kDebugMode) {
-            print('   - [StatusScreen Build] No active statuses');
-          }
           return const Center(
-            child: Text(
-              'No active statuses',
-              style: TextStyle(color: Colors.white),
-            ),
+            child: Text('No active statuses', style: TextStyle(color: Colors.white)),
           );
         }
 
@@ -94,36 +75,52 @@ class _StatusScreenState extends State<StatusScreen> {
         final current = currentGroup[itemIndex];
 
         Widget mediaWidget;
-        if (current.mediaType == 'video' && controller.isVideoInitialized.value && controller.videoController != null) {
-          if (kDebugMode) {
-            print('   - [StatusScreen Build] Rendering video for status: ${current.id}');
+
+        // ✅ FIXED VIDEO RENDERING LOGIC
+        if (current.mediaType == 'video') {
+          if (controller.videoController == null ||
+              controller.videoController?.dataSource != current.mediaUrl) {
+            _videoInitFuture = controller.initializeVideo(current.mediaUrl);
           }
-          mediaWidget = SizedBox.expand(
-            child: FittedBox(
-              fit: BoxFit.cover,
-              clipBehavior: Clip.hardEdge,
-              child: SizedBox(
-                width: controller.videoController!.value.size.width,
-                height: controller.videoController!.value.size.height,
-                child: VideoPlayerWidget(controller.videoController!),
-              ),
-            ),
+
+          mediaWidget = FutureBuilder(
+            future: _videoInitFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done ||
+                  controller.videoController == null ||
+                  !controller.videoController!.value.isInitialized) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              return SizedBox.expand(
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox(
+                    width: controller.videoController!.value.size.width,
+                    height: controller.videoController!.value.size.height,
+                    child: VideoPlayer(controller.videoController!),
+                  ),
+                ),
+              );
+            },
           );
         } else {
-          if (kDebugMode) {
-            print('   - [StatusScreen Build] Rendering image for status: ${current.id}, URL: ${current.mediaUrl}');
-          }
+          // ✅ Image
           mediaWidget = CachedNetworkImage(
             imageUrl: current.mediaUrl,
             fit: BoxFit.cover,
             width: double.infinity,
             height: double.infinity,
-            placeholder: (context, url) => const Center(child: CircularProgressIndicator()),
+            placeholder: (context, url) =>
+                const Center(child: CircularProgressIndicator()),
             errorWidget: (context, url, error) {
               if (kDebugMode) {
-                print('   - [StatusScreen Build] Image load error: $error, URL: $url');
+                print('   - [StatusScreen] Image load error: $error, URL: $url');
               }
-              return const Center(child: Text('Failed to load image', style: TextStyle(color: Colors.white)));
+              return const Center(
+                child: Text('Failed to load image', style: TextStyle(color: Colors.white)),
+              );
             },
           );
         }
@@ -135,14 +132,8 @@ class _StatusScreenState extends State<StatusScreen> {
             final dx = details.globalPosition.dx;
             if (dx < w * 0.4) {
               controller.previous();
-              if (kDebugMode) {
-                print('   - [StatusScreen Tap] Navigated to previous status');
-              }
             } else {
               controller.next();
-              if (kDebugMode) {
-                print('   - [StatusScreen Tap] Navigated to next status');
-              }
             }
           },
           child: Stack(
@@ -177,7 +168,9 @@ class _StatusScreenState extends State<StatusScreen> {
                         child: Container(
                           height: 4.h,
                           decoration: BoxDecoration(
-                            color: isFilled ? const Color(0xFFE5E7EB) : const Color(0xFFE5E7EB).withOpacity(0.4),
+                            color: isFilled
+                                ? const Color(0xFFE5E7EB)
+                                : const Color(0xFFE5E7EB).withOpacity(0.4),
                             borderRadius: BorderRadius.circular(100.r),
                           ),
                         ),
@@ -197,27 +190,36 @@ class _StatusScreenState extends State<StatusScreen> {
                       onPressed: () {
                         Get.back();
                         controller.isStatusScreenActive.value = false;
-                        if (kDebugMode) {
-                          print('   - [StatusScreen] Back button pressed');
-                        }
                       },
                     ),
                     SizedBox(width: 2.w),
                     CircleAvatar(
                       radius: 24.r,
-                      backgroundImage: current.profileImage.isNotEmpty ? NetworkImage(current.profileImage) : const AssetImage('assets/images/user_profile.png') as ImageProvider,
+                      backgroundImage: current.profileImage.isNotEmpty
+                          ? NetworkImage(current.profileImage)
+                          : const AssetImage('assets/images/user_profile.png')
+                              as ImageProvider,
                       backgroundColor: AppColors.primary.withOpacity(0.5),
                     ),
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(current.userName, style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.bold)),
+                          Text(
+                            current.userName,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           Text(
                             _formatTimeAgo(current.createdAt.toDate()),
-                            style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14.sp),
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.7),
+                              fontSize: 14.sp,
+                            ),
                           ),
                         ],
                       ),
@@ -226,12 +228,7 @@ class _StatusScreenState extends State<StatusScreen> {
                       PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert, color: Colors.white, size: 28),
                         onSelected: (value) {
-                          if (value == 'delete') {
-                            if (kDebugMode) {
-                              print('   - [StatusScreen] Delete status selected for statusId: ${current.id}');
-                            }
-                            controller.deleteStatus(current.id);
-                          }
+                          if (value == 'delete') controller.deleteStatus(current.id);
                         },
                         itemBuilder: (context) => [
                           const PopupMenuItem(
@@ -239,15 +236,6 @@ class _StatusScreenState extends State<StatusScreen> {
                             child: Text('Delete Status'),
                           ),
                         ],
-                      ),
-                    if (current.userId != currentUid)
-                      IconButton(
-                        icon: const Icon(Icons.more_vert, color: Colors.white, size: 28),
-                        onPressed: () {
-                          if (kDebugMode) {
-                            print('   - [StatusScreen] More options for other user status');
-                          }
-                        },
                       ),
                   ],
                 ),
@@ -258,12 +246,7 @@ class _StatusScreenState extends State<StatusScreen> {
                 child: Row(
                   children: [
                     GestureDetector(
-                      onTap: () {
-                        controller.likeStatus(current.id);
-                        if (kDebugMode) {
-                          print('   - [StatusScreen] Like button tapped for statusId: ${current.id}');
-                        }
-                      },
+                      onTap: () => controller.likeStatus(current.id),
                       child: CircleAvatar(
                         radius: 32.r,
                         backgroundColor: const Color(0x33000000),
@@ -273,7 +256,9 @@ class _StatusScreenState extends State<StatusScreen> {
                             SvgPicture.asset(
                               'assets/icons/like_button.svg',
                               colorFilter: ColorFilter.mode(
-                                current.likes.contains(currentUid) ? Colors.red : Colors.white,
+                                current.likes.contains(currentUid)
+                                    ? Colors.red
+                                    : Colors.white,
                                 BlendMode.srcIn,
                               ),
                               height: 28.h,
@@ -289,12 +274,7 @@ class _StatusScreenState extends State<StatusScreen> {
                     ),
                     SizedBox(width: 10.w),
                     GestureDetector(
-                      onTap: () {
-                        controller.previous();
-                        if (kDebugMode) {
-                          print('   - [StatusScreen] Left share icon tapped, navigating to previous status');
-                        }
-                      },
+                      onTap: controller.previous,
                       child: CircleAvatar(
                         radius: 32.r,
                         backgroundColor: const Color(0x33000000),
@@ -308,12 +288,7 @@ class _StatusScreenState extends State<StatusScreen> {
                     ),
                     SizedBox(width: 10.w),
                     GestureDetector(
-                      onTap: () {
-                        controller.next();
-                        if (kDebugMode) {
-                          print('   - [StatusScreen] Right share icon tapped, navigating to next status');
-                        }
-                      },
+                      onTap: controller.next,
                       child: CircleAvatar(
                         radius: 32.r,
                         backgroundColor: const Color(0x33000000),
@@ -341,51 +316,5 @@ class _StatusScreenState extends State<StatusScreen> {
     if (diff.inMinutes < 60) return '${diff.inMinutes} minutes ago';
     if (diff.inHours < 24) return '${diff.inHours} hours ago';
     return '${diff.inDays} days ago';
-  }
-}
-
-class VideoPlayerWidget extends StatefulWidget {
-  final VideoPlayerController controller;
-  const VideoPlayerWidget(this.controller, {super.key});
-
-  @override
-  State<VideoPlayerWidget> createState() => _VideoPlayerWidgetState();
-}
-
-class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_listener);
-    if (kDebugMode) {
-      print('   - [VideoPlayerWidget] Initialized for controller');
-    }
-  }
-
-  void _listener() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_listener);
-    if (kDebugMode) {
-      print('   - [VideoPlayerWidget] Disposed');
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.controller.value.isInitialized) {
-      if (kDebugMode) {
-        print('   - [VideoPlayerWidget] Controller not initialized');
-      }
-      return const Center(child: CircularProgressIndicator());
-    }
-    return AspectRatio(
-      aspectRatio: widget.controller.value.aspectRatio,
-      child: VideoPlayer(widget.controller),
-    );
   }
 }

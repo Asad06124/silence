@@ -116,6 +116,11 @@
   "resend": "שלח שוב",
 
 
+  "didnt_receive_code": "לא קיבלת את הקוד? ",
+  "resend_code_in": "שלח שוב בעוד",
+    "resend": "שלח שוב",
+
+
   "create_last_step": "השלב הפשוט האחרון",
   "create_your_profile": "צור את הפרופיל שלך",
   "add_photo_optional": "הוסף תמונה (אופציונלי)",

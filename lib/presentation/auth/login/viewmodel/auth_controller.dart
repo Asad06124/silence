@@ -1,13 +1,16 @@
-
 import 'dart:async';
+import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/services/auth_service.dart';
+import 'package:silence/core/services/user_status_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:developer' as developer;
 
 class AuthController extends GetxController {
   final AuthService authService = Get.put(AuthService(), permanent: true);
+  final UserStatusService userStatusService = Get.find<UserStatusService>();
 
   final RxString phoneNumber = ''.obs;
   final RxList<String> otpDigits = List.generate(6, (_) => '').obs;
@@ -51,6 +54,8 @@ class AuthController extends GetxController {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
         await authService.updateFcmToken(user.uid);
+        // Ensure status is updated on init for already-signed-in user
+        await _updateUserStatusWithRetry(user.uid);
       }
       developer.log('FCM initialized and token refresh listener started', name: 'AuthController');
     } catch (e) {
@@ -145,6 +150,28 @@ class AuthController extends GetxController {
     if (index >= 0 && index < otpDigits.length) otpDigits[index] = value;
   }
 
+ Future<void> _updateUserStatusWithRetry(String uid, {int retries = 3, int delayMs = 500}) async {
+    for (int attempt = 1; attempt <= retries; attempt++) {
+      try {
+        await userStatusService.setOnline(uid, true);
+        // Verify the write
+        final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+        final data = doc.data();
+        if (data != null && data['isOnline'] == true && data['lastSeen'] != null) {
+          developer.log('Status verified: uid=$uid, isOnline=true, lastSeen=${data['lastSeen']}', name: 'AuthController');
+          return;
+        } else {
+          developer.log('Status verification failed: uid=$uid, data=$data', name: 'AuthController');
+        }
+      } catch (e) {
+        developer.log('Status update attempt $attempt failed: $e', name: 'AuthController');
+      }
+      if (attempt < retries) {
+        await Future.delayed(Duration(milliseconds: delayMs));
+      }
+    }
+    Get.snackbar('Warning', 'Failed to update online status after $retries attempts');
+  }
   Future<void> verifyOtp() async {
     final otp = otpDigits.join();
     if (otp.length != 6) {
@@ -155,6 +182,13 @@ class AuthController extends GetxController {
     isLoading.value = true;
     try {
       await authService.verifyOtp(otp);
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        // Force status update after OTP verification
+        await _updateUserStatusWithRetry(user.uid);
+        // Update FCM token
+        await authService.updateFcmToken(user.uid);
+      }
       developer.log('OTP verified successfully', name: 'AuthController');
     } catch (e) {
       Get.snackbar('Error', 'Failed to verify OTP: $e');
@@ -180,6 +214,10 @@ class AuthController extends GetxController {
   }
 
   Future<void> logout() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await userStatusService.updateStatusOnAppStateChange(user.uid, AppLifecycleState.detached);
+    }
     await FirebaseAuth.instance.signOut();
     resetState();
     Get.offAllNamed('/login');
@@ -192,4 +230,3 @@ class AuthController extends GetxController {
     super.onClose();
   }
 }
-

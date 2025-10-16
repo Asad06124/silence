@@ -1,5 +1,4 @@
-// lib/presentation/chat/chat_screen.dart
-import 'package:cached_network_image/cached_network_image.dart'; // <-- MODIFICATION: Add import
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -7,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
+import 'package:silence/presentation/layout/layoutchat/model/message_model.dart';
 import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
 
 class ChatScreen extends StatelessWidget {
@@ -14,7 +14,6 @@ class ChatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Expect `otherUid` to be passed via Get.arguments as a String
     final args = Get.arguments as Map<String, dynamic>? ?? {};
     final otherUid = args['otherUid'] as String? ?? '';
 
@@ -55,7 +54,6 @@ class ChatScreen extends StatelessWidget {
                   /// Avatar with online dot
                   Stack(
                     children: [
-                      // --- MODIFICATION START: Replaced CircleAvatar with CachedNetworkImage ---
                       ClipOval(
                         child: SizedBox(
                           width: 44.r,
@@ -76,8 +74,6 @@ class ChatScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      // --- MODIFICATION END ---
-                      
                       if (other?.isOnline == true)
                         Positioned(
                           bottom: 0,
@@ -110,7 +106,7 @@ class ChatScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        other?.name ?? 'User',
+                        other?.name ?? 'Loading...',
                         style: GoogleFonts.poppins(
                           fontSize: 17.82.sp,
                           fontWeight: FontWeight.w700,
@@ -136,7 +132,7 @@ class ChatScreen extends StatelessWidget {
                                     ? 'Online'
                                     : (other.lastSeen != null
                                         ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
-                                        : 'Offline')),
+                                        : 'Unknown')),
                             style: GoogleFonts.poppins(
                               fontSize: 13.36.sp,
                               fontWeight: FontWeight.w500,
@@ -154,31 +150,9 @@ class ChatScreen extends StatelessWidget {
             );
           }),
 
-          /// DATE CENTER (static for now)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 12.h),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-              child: Text(
-                "Today, ${_humanReadableDate(DateTime.now())}",
-                style: TextStyle(
-                  fontFamily: "Poppins",
-                  fontWeight: FontWeight.w400,
-                  fontSize: 13.84.sp,
-                  color: const Color(0xFF6B7280),
-                ),
-              ),
-            ),
-          ),
-
           /// CHAT LIST
           Expanded(
             child: Obx(() {
-              // --- MODIFICATION START: Added loading logic ---
               if (controller.isLoading.value) {
                 return const Center(child: CircularProgressIndicator());
               }
@@ -187,29 +161,78 @@ class ChatScreen extends StatelessWidget {
                 return const Center(child: Text('No messages yet'));
               }
 
+              // Group messages by date
+              final groupedMessages = <DateTime, List<dynamic>>{};
+              for (var i = 0; i < controller.messages.length; i++) {
+                final message = controller.messages[i];
+                final messageDate = DateTime(
+                  message.timestamp.year,
+                  message.timestamp.month,
+                  message.timestamp.day,
+                );
+                if (!groupedMessages.containsKey(messageDate)) {
+                  groupedMessages[messageDate] = [];
+                }
+                groupedMessages[messageDate]!.add({'type': 'message', 'data': message});
+                // Add date header if this is the first message of the day
+                if (i == 0 || !isSameDay(message.timestamp, controller.messages[i - 1].timestamp)) {
+                  groupedMessages[messageDate]!.insert(0, {'type': 'date', 'data': messageDate});
+                }
+              }
+
+              // Flatten the grouped messages into a single list
+              final flatItems = groupedMessages.entries
+                  .expand((entry) => entry.value)
+                  .toList()
+                  .reversed
+                  .toList();
+
               return ListView.builder(
                 controller: controller.scrollController,
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                itemCount: controller.messages.length,
+                itemCount: flatItems.length,
                 itemBuilder: (context, index) {
-                  final m = controller.messages[index];
-                  if (m.senderId == controller.currentUid) {
+                  final item = flatItems[index];
+                  if (item['type'] == 'date') {
+                    final date = item['data'] as DateTime;
+                    return Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5E7EB),
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Text(
+                          _formatDateHeader(date),
+                          style: TextStyle(
+                            fontFamily: "Poppins",
+                            fontWeight: FontWeight.w400,
+                            fontSize: 13.84.sp,
+                            color: const Color(0xFF6B7280),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final message = item['data'] as MessageModel;
+                  if (message.senderId == controller.currentUid) {
                     return SenderTile(
                       name: 'You',
-                      message: m.text,
-                      time: _formatTime(m.timestamp),
-                      isSeen: m.isRead,
+                      message: message.text,
+                      time: _formatTime(message.timestamp),
+                      isSeen: message.isRead,
                     );
                   } else {
                     return ReceiverTile(
                       name: controller.otherUser.value?.name ?? 'User',
-                      message: m.text,
-                      time: _formatTime(m.timestamp),
+                      message: message.text,
+                      time: _formatTime(message.timestamp),
                     );
                   }
                 },
               );
-              // --- MODIFICATION END ---
             }),
           ),
 
@@ -310,13 +333,33 @@ class ChatScreen extends StatelessWidget {
   static String _formatLastSeen(DateTime d) {
     final now = DateTime.now();
     final diff = now.difference(d);
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} minutes ago';
+    if (diff.inHours < 24) return '${diff.inHours} hours ago';
+    if (diff.inDays < 7) return '${diff.inDays} days ago';
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul',
+      'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
+  static String _formatDateHeader(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final messageDate = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(messageDate).inDays;
+
+    if (diff == 0) return 'Today, ${_humanReadableDate(d)}';
+    if (diff == 1) return 'Yesterday, ${_humanReadableDate(d)}';
+    return '${_humanReadableDate(d)}, ${d.year}';
+  }
+
+  static bool isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
   static String _humanReadableDate(DateTime d) {
-    // simple month day
     final months = [
       'January', 'February', 'March', 'April', 'May', 'June', 'July',
       'August', 'September', 'October', 'November', 'December',

@@ -102,15 +102,17 @@
   "send_code": "Send Code",
   "sending": "Sending...",
 
+
   
-  "otp_title": "Phone Verification",
-  "otp_subtitle": "Enter the verification code we just sent on your Phone Number.",
-  "verify": "Verify",
+  "otp_title": "Verify your phone number",
+  "otp_subtitle": "We have sent an OTP to",
   "verifying": "Verifying...",
-  "didnt_receive_code": "Didn’t receive code?",
-  
-  "resend_code_in": "Resend code in {seconds}s",
+  "verify": "Verify",
+  "didnt_receive_code": "Didn't receive the code? ",
+  "resend_code_in": "Resend code in",
   "resend": "Resend",
+
+
 
   "create_last_step": "Last Simple Step",
   "create_your_profile": "Create Your Profile",
