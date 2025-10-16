@@ -1,8 +1,12 @@
+import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 import 'package:video_player/video_player.dart';
@@ -19,7 +23,7 @@ class StatusScreen extends StatefulWidget {
 class _StatusScreenState extends State<StatusScreen> {
   final StatusController controller = Get.find<StatusController>();
   final currentUid = FirebaseAuth.instance.currentUser!.uid;
-  Future<void>? _videoInitFuture;
+  final GetStorage box = GetStorage();
 
   @override
   void initState() {
@@ -54,6 +58,32 @@ class _StatusScreenState extends State<StatusScreen> {
     super.dispose();
   }
 
+  Future<File?> _cacheMedia(String url, String id) async {
+    try {
+      // Check if already cached
+      if (box.hasData(id)) {
+        final cachedPath = box.read(id);
+        if (File(cachedPath).existsSync()) {
+          return File(cachedPath);
+        }
+      }
+
+      // Download and cache new file
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode == 200) {
+        final dir = await getTemporaryDirectory();
+        final filePath = '${dir.path}/status_cache_$id';
+        final file = File(filePath);
+        await file.writeAsBytes(response.bodyBytes);
+        await box.write(id, filePath);
+        return file;
+      }
+    } catch (e) {
+      if (kDebugMode) print('Cache error: $e');
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -74,237 +104,259 @@ class _StatusScreenState extends State<StatusScreen> {
         final currentGroup = controller.groupedStatuses[groupIndex];
         final current = currentGroup[itemIndex];
 
-        Widget mediaWidget;
+        return FutureBuilder<File?>(
+          future: _cacheMedia(current.mediaUrl, current.id),
+          builder: (context, snapshot) {
+            Widget mediaWidget;
 
-        // ✅ FIXED VIDEO RENDERING LOGIC
-        if (current.mediaType == 'video') {
-          if (controller.videoController == null ||
-              controller.videoController?.dataSource != current.mediaUrl) {
-            _videoInitFuture = controller.initializeVideo(current.mediaUrl);
-          }
-
-          mediaWidget = FutureBuilder(
-            future: _videoInitFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done ||
-                  controller.videoController == null ||
-                  !controller.videoController!.value.isInitialized) {
-                return const Center(child: CircularProgressIndicator());
+            if (current.mediaType == 'video') {
+              // Video Handling
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                mediaWidget = const Center(child: CircularProgressIndicator());
+              } else if (snapshot.hasData && snapshot.data != null) {
+                controller.initializeVideo(snapshot.data!.path);
+                if (controller.isVideoInitialized.value &&
+                    controller.videoController != null) {
+                  mediaWidget = SizedBox.expand(
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      clipBehavior: Clip.hardEdge,
+                      child: SizedBox(
+                        width: controller.videoController!.value.size.width,
+                        height: controller.videoController!.value.size.height,
+                        child: VideoPlayerWidget(controller.videoController!),
+                      ),
+                    ),
+                  );
+                } else {
+                  mediaWidget = const Center(child: CircularProgressIndicator());
+                }
+              } else {
+                mediaWidget = const Center(
+                    child: Text('Failed to load video',
+                        style: TextStyle(color: Colors.white)));
               }
-
-              return SizedBox.expand(
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  clipBehavior: Clip.hardEdge,
-                  child: SizedBox(
-                    width: controller.videoController!.value.size.width,
-                    height: controller.videoController!.value.size.height,
-                    child: VideoPlayer(controller.videoController!),
-                  ),
-                ),
-              );
-            },
-          );
-        } else {
-          // ✅ Image
-          mediaWidget = CachedNetworkImage(
-            imageUrl: current.mediaUrl,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            placeholder: (context, url) =>
-                const Center(child: CircularProgressIndicator()),
-            errorWidget: (context, url, error) {
-              if (kDebugMode) {
-                print('   - [StatusScreen] Image load error: $error, URL: $url');
-              }
-              return const Center(
-                child: Text('Failed to load image', style: TextStyle(color: Colors.white)),
-              );
-            },
-          );
-        }
-
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) {
-            final w = MediaQuery.of(context).size.width;
-            final dx = details.globalPosition.dx;
-            if (dx < w * 0.4) {
-              controller.previous();
             } else {
-              controller.next();
-            }
-          },
-          child: Stack(
-            children: [
-              mediaWidget,
-              Container(
-                width: double.infinity,
-                height: double.infinity,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black26,
-                      Colors.transparent,
-                      Colors.transparent,
-                      Colors.black38,
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 50.h,
-                left: 20.w,
-                right: 20.w,
-                child: Row(
-                  children: List.generate(currentGroup.length, (index) {
-                    final isFilled = index <= itemIndex;
-                    return Flexible(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 2.w),
-                        child: Container(
-                          height: 4.h,
-                          decoration: BoxDecoration(
-                            color: isFilled
-                                ? const Color(0xFFE5E7EB)
-                                : const Color(0xFFE5E7EB).withOpacity(0.4),
-                            borderRadius: BorderRadius.circular(100.r),
-                          ),
-                        ),
-                      ),
+              // Image Handling
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                mediaWidget = const Center(child: CircularProgressIndicator());
+              } else if (snapshot.hasData && snapshot.data != null) {
+                mediaWidget = Image.file(
+                  snapshot.data!,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                );
+              } else {
+                mediaWidget = CachedNetworkImage(
+                  imageUrl: current.mediaUrl,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  placeholder: (context, url) =>
+                      const Center(child: CircularProgressIndicator()),
+                  errorWidget: (context, url, error) {
+                    if (kDebugMode) {
+                      print('   - [StatusScreen] Image load error: $error, URL: $url');
+                    }
+                    return const Center(
+                      child: Text('Failed to load image',
+                          style: TextStyle(color: Colors.white)),
                     );
-                  }),
-                ),
-              ),
-              Positioned(
-                top: 80.h,
-                left: 10.w,
-                right: 10.w,
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
-                      onPressed: () {
-                        Get.back();
-                        controller.isStatusScreenActive.value = false;
-                      },
-                    ),
-                    SizedBox(width: 2.w),
-                    CircleAvatar(
-                      radius: 24.r,
-                      backgroundImage: current.profileImage.isNotEmpty
-                          ? NetworkImage(current.profileImage)
-                          : const AssetImage('assets/images/user_profile.png')
-                              as ImageProvider,
-                      backgroundColor: AppColors.primary.withOpacity(0.5),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            current.userName,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            _formatTimeAgo(current.createdAt.toDate()),
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 14.sp,
-                            ),
-                          ),
+                  },
+                );
+              }
+            }
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (details) {
+                final w = MediaQuery.of(context).size.width;
+                final dx = details.globalPosition.dx;
+                if (dx < w * 0.4) {
+                  controller.previous();
+                } else {
+                  controller.next();
+                }
+              },
+              child: Stack(
+                children: [
+                  mediaWidget,
+                  Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black26,
+                          Colors.transparent,
+                          Colors.transparent,
+                          Colors.black38,
                         ],
                       ),
                     ),
-                    if (current.userId == currentUid)
-                      PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert, color: Colors.white, size: 28),
-                        onSelected: (value) {
-                          if (value == 'delete') controller.deleteStatus(current.id);
-                        },
-                        itemBuilder: (context) => [
-                          const PopupMenuItem(
-                            value: 'delete',
-                            child: Text('Delete Status'),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-              Positioned(
-                right: 20.w,
-                bottom: 40.h,
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => controller.likeStatus(current.id),
-                      child: CircleAvatar(
-                        radius: 32.r,
-                        backgroundColor: const Color(0x33000000),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SvgPicture.asset(
-                              'assets/icons/like_button.svg',
-                              colorFilter: ColorFilter.mode(
-                                current.likes.contains(currentUid)
-                                    ? Colors.red
-                                    : Colors.white,
-                                BlendMode.srcIn,
+                  ),
+                  Positioned(
+                    top: 50.h,
+                    left: 20.w,
+                    right: 20.w,
+                    child: Row(
+                      children: List.generate(currentGroup.length, (index) {
+                        final isFilled = index <= itemIndex;
+                        return Flexible(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 2.w),
+                            child: Container(
+                              height: 4.h,
+                              decoration: BoxDecoration(
+                                color: isFilled
+                                    ? const Color(0xFFE5E7EB)
+                                    : const Color(0xFFE5E7EB).withOpacity(0.4),
+                                borderRadius: BorderRadius.circular(100.r),
                               ),
-                              height: 28.h,
-                              width: 28.w,
                             ),
-                            Text(
-                              current.likes.length.toString(),
-                              style: TextStyle(color: Colors.white, fontSize: 12.sp),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  Positioned(
+                    top: 80.h,
+                    left: 10.w,
+                    right: 10.w,
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back,
+                              color: Colors.white, size: 28),
+                          onPressed: () {
+                            Get.back();
+                            controller.isStatusScreenActive.value = false;
+                          },
+                        ),
+                        SizedBox(width: 2.w),
+                        CircleAvatar(
+                          radius: 24.r,
+                          backgroundImage: current.profileImage.isNotEmpty
+                              ? NetworkImage(current.profileImage)
+                              : const AssetImage('assets/images/user_profile.png')
+                                  as ImageProvider,
+                          backgroundColor: AppColors.primary.withOpacity(0.5),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                current.userName,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                _formatTimeAgo(current.createdAt.toDate()),
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.7),
+                                  fontSize: 14.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (current.userId == currentUid)
+                          PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_vert,
+                                color: Colors.white, size: 28),
+                            onSelected: (value) {
+                              if (value == 'delete') {
+                                controller.deleteStatus(current.id);
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Delete Status'),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    right: 20.w,
+                    bottom: 40.h,
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => controller.likeStatus(current.id),
+                          child: CircleAvatar(
+                            radius: 32.r,
+                            backgroundColor: const Color(0x33000000),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SvgPicture.asset(
+                                  'assets/icons/like_button.svg',
+                                  colorFilter: ColorFilter.mode(
+                                    current.likes.contains(currentUid)
+                                        ? Colors.red
+                                        : Colors.white,
+                                    BlendMode.srcIn,
+                                  ),
+                                  height: 28.h,
+                                  width: 28.w,
+                                ),
+                                Text(
+                                  current.likes.length.toString(),
+                                  style: TextStyle(
+                                      color: Colors.white, fontSize: 12.sp),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    GestureDetector(
-                      onTap: controller.previous,
-                      child: CircleAvatar(
-                        radius: 32.r,
-                        backgroundColor: const Color(0x33000000),
-                        child: SvgPicture.asset(
-                          'assets/icons/left_share.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                          height: 25.h,
-                          width: 25.w,
+                        SizedBox(width: 10.w),
+                        GestureDetector(
+                          onTap: controller.previous,
+                          child: CircleAvatar(
+                            radius: 32.r,
+                            backgroundColor: const Color(0x33000000),
+                            child: SvgPicture.asset(
+                              'assets/icons/left_share.svg',
+                              colorFilter: const ColorFilter.mode(
+                                  Colors.white, BlendMode.srcIn),
+                              height: 25.h,
+                              width: 25.w,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    GestureDetector(
-                      onTap: controller.next,
-                      child: CircleAvatar(
-                        radius: 32.r,
-                        backgroundColor: const Color(0x33000000),
-                        child: SvgPicture.asset(
-                          'assets/icons/right_share.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                          height: 25.h,
-                          width: 25.w,
+                        SizedBox(width: 10.w),
+                        GestureDetector(
+                          onTap: controller.next,
+                          child: CircleAvatar(
+                            radius: 32.r,
+                            backgroundColor: const Color(0x33000000),
+                            child: SvgPicture.asset(
+                              'assets/icons/right_share.svg',
+                              colorFilter: const ColorFilter.mode(
+                                  Colors.white, BlendMode.srcIn),
+                              height: 25.h,
+                              width: 25.w,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       }),
     );
@@ -316,5 +368,42 @@ class _StatusScreenState extends State<StatusScreen> {
     if (diff.inMinutes < 60) return '${diff.inMinutes} minutes ago';
     if (diff.inHours < 24) return '${diff.inHours} hours ago';
     return '${diff.inDays} days ago';
+  }
+}
+
+class VideoPlayerWidget extends StatefulWidget {
+  final VideoPlayerController controller;
+  const VideoPlayerWidget(this.controller, {super.key});
+
+  @override
+  State<VideoPlayerWidget> createState() => _VideoPlayerWidgetState();
+}
+
+class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_listener);
+  }
+
+  void _listener() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.controller.value.isInitialized) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return AspectRatio(
+      aspectRatio: widget.controller.value.aspectRatio,
+      child: VideoPlayer(widget.controller),
+    );
   }
 }

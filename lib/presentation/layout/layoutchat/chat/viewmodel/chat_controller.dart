@@ -31,15 +31,15 @@ class ChatController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (otherUid.isEmpty) {
+      developer.log('Error: otherUid is empty', name: 'ChatController');
+      Get.snackbar('Error', 'Invalid chat: user ID is empty');
+      return;
+    }
     _initStreams();
   }
 
   Future<void> _initStreams() async {
-    if (otherUid.isEmpty) {
-      Get.snackbar('Error', 'Invalid chat: user ID is empty');
-      return;
-    }
-
     await _repo.ensureChatWith(otherUid);
 
     await _messagesSub?.cancel();
@@ -61,16 +61,25 @@ class ChatController extends GetxController {
       }
       await Future.delayed(const Duration(milliseconds: 100));
       scrollToBottom();
+    }, onError: (e) {
+      developer.log('Messages stream error: $e', name: 'ChatController');
+      Get.snackbar('Error', 'Failed to load messages: $e');
     });
 
     _otherUserSub = _repo.otherUserStream(otherUid).listen((u) {
       otherUser.value = u;
       developer.log('Fetched user data for $otherUid: ${u.toJson()}', name: 'ChatController');
+    }, onError: (e) {
+      developer.log('User stream error: $e', name: 'ChatController');
+      Get.snackbar('Error', 'Failed to load user data: $e');
     });
   }
 
   void updateCurrentDate(int firstVisibleIndex) {
-    if (messages.isEmpty || firstVisibleIndex < 0 || firstVisibleIndex >= messages.length) return;
+    if (messages.isEmpty || firstVisibleIndex < 0 || firstVisibleIndex >= messages.length) {
+      developer.log('Invalid index for date update: $firstVisibleIndex', name: 'ChatController');
+      return;
+    }
     final message = messages[firstVisibleIndex];
     currentDate.value = DateTime(
       message.timestamp.year,
@@ -112,6 +121,7 @@ class ChatController extends GetxController {
       await _repo.sendText(otherUid, text);
     } catch (e) {
       Get.snackbar('Error', 'Failed to send message: $e');
+      developer.log('Send text error: $e', name: 'ChatController');
     }
   }
 

@@ -4,10 +4,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
-import 'package:silence/presentation/layout/layoutchat/model/message_model.dart';
 import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+import 'dart:developer' as developer;
 
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
@@ -16,9 +18,11 @@ class ChatScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final args = Get.arguments as Map<String, dynamic>? ?? {};
     final otherUid = args['otherUid'] as String? ?? '';
+    developer.log('ChatScreen initialized with otherUid: $otherUid', name: 'ChatScreen');
 
     final ChatController controller = Get.put(
       ChatController(otherUid: otherUid),
+      tag: otherUid, // Unique tag to avoid controller conflicts
     );
 
     return Scaffold(
@@ -150,6 +154,30 @@ class ChatScreen extends StatelessWidget {
             );
           }),
 
+          /// DATE BAR
+          Obx(() {
+            final date = controller.currentDate.value;
+            return Padding(
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5E7EB),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Text(
+                  date != null ? _formatDateHeader(date) : 'Today, ${_humanReadableDate(DateTime.now())}',
+                  style: TextStyle(
+                    fontFamily: "Poppins",
+                    fontWeight: FontWeight.w400,
+                    fontSize: 13.84.sp,
+                    color: const Color(0xFF6B7280),
+                  ),
+                ),
+              ),
+            );
+          }),
+
           /// CHAT LIST
           Expanded(
             child: Obx(() {
@@ -161,76 +189,35 @@ class ChatScreen extends StatelessWidget {
                 return const Center(child: Text('No messages yet'));
               }
 
-              // Group messages by date
-              final groupedMessages = <DateTime, List<dynamic>>{};
-              for (var i = 0; i < controller.messages.length; i++) {
-                final message = controller.messages[i];
-                final messageDate = DateTime(
-                  message.timestamp.year,
-                  message.timestamp.month,
-                  message.timestamp.day,
-                );
-                if (!groupedMessages.containsKey(messageDate)) {
-                  groupedMessages[messageDate] = [];
-                }
-                groupedMessages[messageDate]!.add({'type': 'message', 'data': message});
-                // Add date header if this is the first message of the day
-                if (i == 0 || !isSameDay(message.timestamp, controller.messages[i - 1].timestamp)) {
-                  groupedMessages[messageDate]!.insert(0, {'type': 'date', 'data': messageDate});
-                }
-              }
-
-              // Flatten the grouped messages into a single list
-              final flatItems = groupedMessages.entries
-                  .expand((entry) => entry.value)
-                  .toList()
-                  .reversed
-                  .toList();
-
               return ListView.builder(
                 controller: controller.scrollController,
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                itemCount: flatItems.length,
+                itemCount: controller.messages.length,
                 itemBuilder: (context, index) {
-                  final item = flatItems[index];
-                  if (item['type'] == 'date') {
-                    final date = item['data'] as DateTime;
-                    return Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12.h),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE5E7EB),
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Text(
-                          _formatDateHeader(date),
-                          style: TextStyle(
-                            fontFamily: "Poppins",
-                            fontWeight: FontWeight.w400,
-                            fontSize: 13.84.sp,
-                            color: const Color(0xFF6B7280),
+                  return VisibilityDetector(
+                    key: Key('message_$index'),
+                    onVisibilityChanged: (info) {
+                      if (info.visibleFraction > 0.5) {
+                        final firstVisibleIndex = index - 1 >= 0 ? index - 1 : index;
+                        controller.updateCurrentDate(firstVisibleIndex);
+                        developer.log('Visibility changed for index $index: ${info.visibleFraction}, updating date to ${controller.currentDate.value}', name: 'ChatScreen');
+                      }
+                    },
+                    child: controller.messages[index].senderId == controller.currentUid
+                        ? SenderTile(
+                            name: 'You',
+                            message: controller.messages[index].text,
+                            time: _formatTime(controller.messages[index].timestamp),
+                            isSeen: controller.messages[index].isRead,
+                            type: controller.messages[index].type,
+                          )
+                        : ReceiverTile(
+                            name: controller.otherUser.value?.name ?? 'User',
+                            message: controller.messages[index].text,
+                            time: _formatTime(controller.messages[index].timestamp),
+                            type: controller.messages[index].type,
                           ),
-                        ),
-                      ),
-                    );
-                  }
-
-                  final message = item['data'] as MessageModel;
-                  if (message.senderId == controller.currentUid) {
-                    return SenderTile(
-                      name: 'You',
-                      message: message.text,
-                      time: _formatTime(message.timestamp),
-                      isSeen: message.isRead,
-                    );
-                  } else {
-                    return ReceiverTile(
-                      name: controller.otherUser.value?.name ?? 'User',
-                      message: message.text,
-                      time: _formatTime(message.timestamp),
-                    );
-                  }
+                  );
                 },
               );
             }),
@@ -245,10 +232,22 @@ class ChatScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                /// + Button (TODO: file picker)
+                /// + Button (Gallery Picker)
                 GestureDetector(
-                  onTap: () {
-                    Get.snackbar('Attach', 'Media / attachments coming soon');
+                  onTap: () async {
+                    try {
+                      final picker = ImagePicker();
+                      final file = await picker.pickMedia();
+                      if (file != null) {
+                        await controller.sendMediaMessage(file);
+                        developer.log('Media selected and sent', name: 'ChatScreen');
+                      } else {
+                        Get.snackbar('Cancelled', 'No media selected');
+                      }
+                    } catch (e) {
+                      Get.snackbar('Error', 'Failed to access gallery: $e');
+                      developer.log('Error accessing gallery: $e', name: 'ChatScreen');
+                    }
                   },
                   child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
                 ),
@@ -355,10 +354,6 @@ class ChatScreen extends StatelessWidget {
     return '${_humanReadableDate(d)}, ${d.year}';
   }
 
-  static bool isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
-
   static String _humanReadableDate(DateTime d) {
     final months = [
       'January', 'February', 'March', 'April', 'May', 'June', 'July',
@@ -373,12 +368,14 @@ class ReceiverTile extends StatelessWidget {
   final String name;
   final String message;
   final String time;
+  final String type;
 
   const ReceiverTile({
     super.key,
     required this.name,
     required this.message,
     required this.time,
+    required this.type,
   });
 
   @override
@@ -425,16 +422,40 @@ class ReceiverTile extends StatelessWidget {
                 ],
               ),
               SizedBox(height: 9.h),
-              Text(
-                message,
-                style: TextStyle(
-                  fontFamily: "Poppins",
-                  fontWeight: FontWeight.w400,
-                  fontSize: 16.15.sp,
-                  color: Colors.black,
-                  height: 1.0,
+              if (type == 'text')
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontFamily: "Poppins",
+                    fontWeight: FontWeight.w400,
+                    fontSize: 16.15.sp,
+                    color: Colors.black,
+                    height: 1.0,
+                  ),
+                )
+              else if (type == 'image')
+                CachedNetworkImage(
+                  imageUrl: message,
+                  width: 200.w,
+                  height: 200.h,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  errorWidget: (context, url, error) => const Icon(Icons.error),
+                )
+              else if (type == 'video')
+                Container(
+                  width: 200.w,
+                  height: 200.h,
+                  color: Colors.grey[300],
+                  child: const Center(
+                    child: Text(
+                      'Video (Tap to play)',
+                      style: TextStyle(color: Colors.black),
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -458,13 +479,15 @@ class SenderTile extends StatelessWidget {
   final String message;
   final String time;
   final bool isSeen;
+  final String type;
 
   const SenderTile({
     super.key,
     required this.name,
     required this.message,
     required this.time,
-    this.isSeen = false,
+    required this.isSeen,
+    required this.type,
   });
 
   @override
@@ -511,16 +534,40 @@ class SenderTile extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 6.h),
-                Text(
-                  message,
-                  style: TextStyle(
-                    fontFamily: "Poppins",
-                    fontWeight: FontWeight.w400,
-                    fontSize: 16.15.sp,
-                    color: Colors.white,
-                    height: 1.0,
+                if (type == 'text')
+                  Text(
+                    message,
+                    style: TextStyle(
+                      fontFamily: "Poppins",
+                      fontWeight: FontWeight.w400,
+                      fontSize: 16.15.sp,
+                      color: Colors.white,
+                      height: 1.0,
+                    ),
+                  )
+                else if (type == 'image')
+                  CachedNetworkImage(
+                    imageUrl: message,
+                    width: 200.w,
+                    height: 200.h,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                    errorWidget: (context, url, error) => const Icon(Icons.error),
+                  )
+                else if (type == 'video')
+                  Container(
+                    width: 200.w,
+                    height: 200.h,
+                    color: Colors.grey[300],
+                    child: const Center(
+                      child: Text(
+                        'Video (Tap to play)',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
