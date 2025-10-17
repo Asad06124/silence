@@ -1,6 +1,7 @@
 
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/repositories/chat_repository.dart';
 import 'package:silence/presentation/layout/layoutchat/model/chat_model.dart';
@@ -24,29 +25,34 @@ class InboxController extends GetxController {
   void onInit() {
     super.onInit();
     _listenInbox();
-    _listenArchive();
+    //_listenArchive();
     // Update filtered lists when search query changes
     searchQuery.listen((query) {
       _filterChats(query);
     });
   }
 
-  void _listenInbox() {
-    _inboxSub = _repo.inboxStream().listen((list) {
-      chats.assignAll(list);
-      _filterChats(searchQuery.value); // Apply filter on update
-      _updateUserProfiles(list);
-      isLoading.value = false;
-    });
-  }
+void _listenInbox() {
+  final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return; // 🔒 Prevent listener when unauthenticated
 
-  void _listenArchive() {
-    _archiveSub = _repo.archiveStream().listen((list) {
-      archivedChats.assignAll(list);
-      _filterChats(searchQuery.value); // Apply filter on update
-      _updateUserProfiles(list);
-    });
-  }
+
+  _inboxSub = _repo.inboxStream().listen((list) {
+    chats.assignAll(list);
+    _filterChats(searchQuery.value); // Apply filter on update
+    _updateUserProfiles(list);
+    isLoading.value = false;
+  });
+}
+
+
+  // void _listenArchive() {
+  //   _archiveSub = _repo.archiveStream().listen((list) {
+  //     archivedChats.assignAll(list);
+  //     _filterChats(searchQuery.value); // Apply filter on update
+  //     _updateUserProfiles(list);
+  //   });
+  // }
 
   void _updateUserProfiles(List<ChatModel> chatList) {
     for (var chat in chatList) {

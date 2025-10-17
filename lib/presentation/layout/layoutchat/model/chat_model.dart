@@ -1,4 +1,3 @@
-// lib/domain/models/chat_model.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 
@@ -13,6 +12,9 @@ class ChatModel {
   final Map<String, dynamic>? unreadCounts;
   final Map<String, dynamic>? extra;
 
+  /// 🔹 Locally used (not stored in Firestore) — for UI convenience
+  final int unreadCount;
+
   ChatModel({
     required this.id,
     required this.participants,
@@ -21,6 +23,7 @@ class ChatModel {
     this.typing,
     this.unreadCounts,
     this.extra,
+    this.unreadCount = 0,
   });
 
   /// 🔹 Factory to create from Firestore
@@ -42,6 +45,7 @@ class ChatModel {
       extra: data['extra'] != null
           ? Map<String, dynamic>.from(data['extra'])
           : {},
+      unreadCount: 0, // will be overridden in repo
     );
   }
 
@@ -82,5 +86,28 @@ class ChatModel {
       'unreadCounts': unreadCounts ?? {},
       'extra': extra ?? {},
     };
+  }
+
+  /// 🔹 Add missing copyWith for flexibility
+  ChatModel copyWith({
+    String? id,
+    List<String>? participants,
+    String? lastMessage,
+    DateTime? lastMessageTime,
+    Map<String, dynamic>? typing,
+    Map<String, dynamic>? unreadCounts,
+    Map<String, dynamic>? extra,
+    int? unreadCount,
+  }) {
+    return ChatModel(
+      id: id ?? this.id,
+      participants: participants ?? this.participants,
+      lastMessage: lastMessage ?? this.lastMessage,
+      lastMessageTime: lastMessageTime ?? this.lastMessageTime,
+      typing: typing ?? this.typing,
+      unreadCounts: unreadCounts ?? this.unreadCounts,
+      extra: extra ?? this.extra,
+      unreadCount: unreadCount ?? this.unreadCount,
+    );
   }
 }

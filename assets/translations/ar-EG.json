@@ -139,10 +139,12 @@
   "hebrew": "العبرية",
   "united_states": "الولايات المتحدة",
   "egypt": "مصر",
-  "israel": "إسرائيل"
+  "israel": "إسرائيل",
 
 
 
+  "success": "تم بنجاح",
+  "Profile Updated Successfully": "تم تحديث الملف الشخصي بنجاح"
 
 
 }

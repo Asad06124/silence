@@ -1,5 +1,3 @@
-// lib/presentation/status/viewmodel/status_controller.dart
-
 import 'dart:async';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -9,9 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:video_player/video_player.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart';
+import 'package:path_provider/path_provider.dart';
 import 'dart:convert';
 
 class StatusModel {
@@ -93,6 +91,7 @@ class StatusController extends GetxController {
   final RxBool isLoading = false.obs;
   VideoPlayerController? videoController;
   final RxBool isVideoInitialized = false.obs;
+  final RxBool isVideoFailed = false.obs;
   final RxBool isStatusScreenActive = false.obs;
   bool _isNavigating = false;
 
@@ -115,16 +114,17 @@ class StatusController extends GetxController {
 
   @override
   void onClose() {
-    // called when controller is disposed
     cancelImageTimer();
-    // disposeVideo is async but we call it here without await (safe final cleanup happens elsewhere)
+
     disposeVideo();
     _clearCachedMedia();
     _statusSubscription?.cancel();
+    
     if (kDebugMode) {
       print('   - [StatusController] Closed');
     }
     super.onClose();
+    
   }
 
   void _loadCachedStatuses() {
@@ -158,9 +158,7 @@ class StatusController extends GetxController {
         if (entity is File && entity.path.contains('status_media_')) {
           try {
             await entity.delete();
-            if (kDebugMode) {
-              print('   - [Media Cache] Cleared cached file: ${entity.path}');
-            }
+            if (kDebugMode) print('   - [Media Cache] Cleared cached file: ${entity.path}');
           } catch (e) {
             if (kDebugMode) print('   - [Media Cache Delete Error] $e');
           }
@@ -231,35 +229,44 @@ class StatusController extends GetxController {
     }
   }
 
-  void _startListeningToActiveStatuses() {
-    isLoading.value = true;
-
-    _statusSubscription = _firestore
-        .collection(statusesCollection)
-        .orderBy('createdAt', descending: false)
-        .snapshots()
-        .listen((snapshot) {
-      final now = DateTime.now();
-      final list = snapshot.docs
-          .map((d) => StatusModel.fromDoc(d))
-          .where((status) => now.difference(status.createdAt.toDate()).inHours < storyTTLHours)
-          .toList();
-
-      flatStatuses.assignAll(list);
-      _cacheStatuses(list);
-      _regroupAndApply(list);
-      isLoading.value = false;
-      if (kDebugMode) {
-        print('   - [StatusController] Loaded ${list.length} active statuses');
-      }
-    }, onError: (err) {
-      isLoading.value = false;
-      Get.snackbar('Error', 'Failed to load statuses: $err');
-      if (kDebugMode) {
-        print('   - [Status Stream Error] $err');
-      }
-    });
+void _startListeningToActiveStatuses() {
+  final user = _auth.currentUser;
+  if (user == null) {
+    if (kDebugMode) {
+      print('   - [StatusController] Skipping status listener: no user signed in');
+    }
+    return; // 🔒 Prevent listener when unauthenticated
   }
+
+  isLoading.value = true;
+
+  _statusSubscription = _firestore
+      .collection(statusesCollection)
+      .orderBy('createdAt', descending: false)
+      .snapshots()
+      .listen((snapshot) {
+    final now = DateTime.now();
+    final list = snapshot.docs
+        .map((d) => StatusModel.fromDoc(d))
+        .where((status) => now.difference(status.createdAt.toDate()).inHours < storyTTLHours)
+        .toList();
+
+    flatStatuses.assignAll(list);
+    _cacheStatuses(list);
+    _regroupAndApply(list);
+    isLoading.value = false;
+    if (kDebugMode) {
+      print('   - [StatusController] Loaded ${list.length} active statuses');
+    }
+  }, onError: (err) {
+    isLoading.value = false;
+    Get.snackbar('Error', 'Failed to load statuses: $err');
+    if (kDebugMode) {
+      print('   - [Status Stream Error] $err');
+    }
+  });
+}
+
 
   void _regroupAndApply(List<StatusModel> list) {
     final Map<String, List<StatusModel>> map = {};
@@ -287,7 +294,6 @@ class StatusController extends GetxController {
     }
 
     if (isStatusScreenActive.value) {
-      // safe init (we don't await here because regroup can be called from stream handler)
       _maybeInitMediaForCurrent();
     }
     if (kDebugMode) {
@@ -295,49 +301,43 @@ class StatusController extends GetxController {
     }
   }
 
-  Future<String> _getLocalMediaPath(String url) async {
+  Future<String> getLocalMediaPath(String url) async {
     final directory = await getTemporaryDirectory();
     final hash = md5.convert(utf8.encode(url)).toString();
     return '${directory.path}/status_media_$hash';
   }
 
-  /// Downloads media to a local cached file if possible.
-  /// Returns the local file path if download succeeded, otherwise returns the original URL.
-  Future<String> _cacheMedia(String url) async {
-    final localPath = await _getLocalMediaPath(url);
+  Future<String> cacheMedia(String url) async {
+    final localPath = await getLocalMediaPath(url);
     final file = File(localPath);
+
     if (await file.exists()) {
-      if (kDebugMode) {
-        print('   - [Media Cache] Using cached media: $localPath');
+      final stats = await file.stat();
+      if (stats.size > 0) {
+        if (kDebugMode) print('   - [Media Cache] Using cached media: $localPath');
+        return localPath;
+      } else {
+        await file.delete();
+        if (kDebugMode) print('   - [Media Cache] Deleted empty/invalid cache: $localPath');
       }
-      return localPath;
     }
 
     try {
-      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
-      if (response.statusCode == 200) {
+      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
         await file.writeAsBytes(response.bodyBytes);
-        if (kDebugMode) {
-          print('   - [Media Cache] Downloaded and cached media: $localPath');
-        }
+        if (kDebugMode) print('   - [Media Cache] Downloaded and cached: $localPath');
         return localPath;
       } else {
-        if (kDebugMode) {
-          print('   - [Media Cache] Server returned ${response.statusCode}, fallback to network URL');
-        }
+        if (kDebugMode) print('   - [Media Cache] Failed to download, status: ${response.statusCode}, falling back to URL');
         return url;
       }
     } catch (e) {
-      if (kDebugMode) {
-        print('   - [Media Cache Error] $e');
-      }
-      // fallback to original URL on any error
+      if (kDebugMode) print('   - [Media Cache Error] $e, falling back to URL');
       return url;
     }
   }
 
-  /// Synchronous listener wrapper for video controller.
-  /// We avoid making this `async` to prevent subtle re-entrancy issues in the video_player callbacks.
   void _videoListener() {
     try {
       final controller = videoController;
@@ -347,12 +347,10 @@ class StatusController extends GetxController {
       final atEnd = controller.value.position >= controller.value.duration;
       final isPlaying = controller.value.isPlaying;
       if (atEnd && !isPlaying) {
-        // remove listener to avoid re-entry, then navigate to next
         try {
           controller.removeListener(_videoListener);
         } catch (_) {}
         if (kDebugMode) print('   - [Video Listener] Video ended, navigating to next');
-        // call next but don't await here (keeps listener synchronous)
         next();
       }
     } catch (e) {
@@ -360,19 +358,16 @@ class StatusController extends GetxController {
     }
   }
 
-  /// Fully dispose existing video controller and clear flags.
   Future<void> disposeVideo() async {
     if (videoController != null) {
       try {
         final controller = videoController!;
-        // detach early to avoid listener being called during disposal
         try {
           controller.removeListener(_videoListener);
         } catch (_) {}
-        // set to null first to avoid races
         videoController = null;
         isVideoInitialized.value = false;
-        // pause/stop and dispose safely
+        isVideoFailed.value = false;
         try {
           await controller.pause();
         } catch (_) {}
@@ -390,7 +385,6 @@ class StatusController extends GetxController {
     }
   }
 
-  /// Public cancellation method used by UI (keeps semantics you expect).
   void cancelImageTimer() {
     if (_imageTimer != null) {
       try {
@@ -403,65 +397,67 @@ class StatusController extends GetxController {
     }
   }
 
-  Future<bool> _tryInitializeVideo(String path, bool preferLocal) async {
-    final isRemote = path.startsWith('http://') || path.startsWith('https://');
-    final shouldUseLocal = !isRemote && preferLocal;
-
+  Future<bool> tryInitializeVideo(String path, bool preferLocal) async {
     try {
-      // Ensure previous controller is fully disposed
-      if (videoController != null) {
-        await disposeVideo();
-      }
+      await disposeVideo();
+      isVideoFailed.value = false;
+      final isRemote = path.startsWith('http://') || path.startsWith('https://');
+      final shouldUseLocal = !isRemote && preferLocal;
 
       if (shouldUseLocal) {
-        final f = File(path);
-        if (!await f.exists()) {
-          if (kDebugMode) print('   - [Video Init] Local file not found, will try network fallback');
-          return await _tryInitializeVideo(path, false);
+        final file = File(path);
+        if (!await file.exists()) {
+          if (kDebugMode) print('   - [Video Init] Local file not found: $path, falling back to network');
+          return await tryInitializeVideo(path, false);
         }
-        videoController = VideoPlayerController.file(f);
+        videoController = VideoPlayerController.file(
+          file,
+          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+        );
       } else {
-        videoController = VideoPlayerController.networkUrl(Uri.parse(path));
+        videoController = VideoPlayerController.networkUrl(
+          Uri.parse(path),
+          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+        );
       }
 
-      // initialize with timeout
-      final completer = Completer<void>();
-      late Timer timeoutTimer;
-      timeoutTimer = Timer(const Duration(seconds: 12), () {
-        if (!completer.isCompleted) completer.completeError(Exception('Video init timeout'));
+      final completer = Completer<bool>();
+      final timeoutTimer = Timer(const Duration(seconds: 10), () {
+        if (!completer.isCompleted) {
+          completer.completeError(Exception('Video initialization timeout'));
+        }
       });
 
-      // Run initialize and complete the completer when done
-      unawaited(videoController!.initialize().then((_) {
-        if (!completer.isCompleted) completer.complete();
-      }).catchError((err) {
-        if (!completer.isCompleted) completer.completeError(err);
-      }));
+      await videoController!.initialize().then((_) {
+        if (videoController!.value.size.width == 0 || videoController!.value.size.height == 0) {
+          if (kDebugMode) print('   - [Video Init] Invalid video dimensions: ${videoController!.value.size}');
+          completer.completeError(Exception('Invalid video dimensions'));
+          return;
+        }
+        if (!completer.isCompleted) completer.complete(true);
+      }).catchError((error) {
+        if (!completer.isCompleted) completer.completeError(error);
+      });
 
       await completer.future;
       timeoutTimer.cancel();
 
-      // set it up
       videoController!.setLooping(false);
-      try {
-        videoController!.addListener(_videoListener);
-      } catch (_) {}
-      try {
-        await videoController!.play();
-      } catch (_) {}
-
+      videoController!.addListener(_videoListener);
+      await videoController!.play();
       isVideoInitialized.value = true;
+      isVideoFailed.value = false;
+
       if (kDebugMode) {
-        print('   - [Video Init] Video initialized successfully (${shouldUseLocal ? 'local' : 'network'}): $path');
+        print('   - [Video Init] Successfully initialized (${shouldUseLocal ? 'local' : 'network'}): $path, size=${videoController!.value.size}, aspectRatio=${videoController!.value.aspectRatio}');
       }
       return true;
     } catch (e) {
-      try {
-        await disposeVideo();
-      } catch (_) {}
+      await disposeVideo();
       isVideoInitialized.value = false;
+      isVideoFailed.value = true;
       if (kDebugMode) {
-        print('   - [Video Init Error] Initialization failed for ($path): $e');
+        print('   - [Video Init Error] Failed for $path: $e');
       }
       return false;
     }
@@ -485,7 +481,6 @@ class StatusController extends GetxController {
     _isNavigating = true;
     isLoading.value = true;
 
-    // Cancel any timers and dispose prior video (await disposal)
     cancelImageTimer();
     await disposeVideo();
 
@@ -510,21 +505,33 @@ class StatusController extends GetxController {
 
     try {
       if (current.mediaType == 'video') {
-        final cachedOrUrl = await _cacheMedia(current.mediaUrl);
+        final cachedOrUrl = await cacheMedia(current.mediaUrl);
         final isLocalCandidate = !(cachedOrUrl.startsWith('http://') || cachedOrUrl.startsWith('https://'));
         bool initialized = false;
 
         if (isLocalCandidate) {
-          initialized = await _tryInitializeVideo(cachedOrUrl, true);
+          initialized = await tryInitializeVideo(cachedOrUrl, true);
         }
 
         if (!initialized) {
-          initialized = await _tryInitializeVideo(current.mediaUrl, false);
+          initialized = await tryInitializeVideo(current.mediaUrl, false);
         }
 
         if (!initialized) {
           Get.snackbar('Error', 'Failed to load video');
           if (kDebugMode) print('   - [StatusController] Video failed to initialize for ${current.mediaUrl}');
+        }
+
+        if (itemIndex.value + 1 < currentGroup.length) {
+          final nextStatus = currentGroup[itemIndex.value + 1];
+          if (nextStatus.mediaType == 'video') {
+            cacheMedia(nextStatus.mediaUrl); // Pre-cache
+          }
+        } else if (groupIndex.value + 1 < groupedStatuses.length) {
+          final nextGroup = groupedStatuses[groupIndex.value + 1];
+          if (nextGroup.isNotEmpty && nextGroup[0].mediaType == 'video') {
+            cacheMedia(nextGroup[0].mediaUrl); // Pre-cache
+          }
         }
       } else {
         _imageTimer = Timer(Duration(seconds: imageDisplaySeconds), () {
@@ -535,7 +542,6 @@ class StatusController extends GetxController {
         }
       }
 
-      // mark viewed (if not owner)
       final uid = _auth.currentUser?.uid;
       if (uid != null && current.userId != uid && !current.viewedBy.contains(uid)) {
         try {
@@ -570,7 +576,6 @@ class StatusController extends GetxController {
     }
     _isNavigating = true;
 
-    // cancel and dispose previous
     cancelImageTimer();
     await disposeVideo();
 
@@ -602,7 +607,6 @@ class StatusController extends GetxController {
       }
     }
 
-    // initialize new media
     await _maybeInitMediaForCurrent();
     if (kDebugMode) {
       print('   - [Navigation] Navigated to next: groupIndex=${groupIndex.value}, itemIndex=${itemIndex.value}');
@@ -713,7 +717,6 @@ class StatusController extends GetxController {
           print('   - [StatusController] Status deleted: $statusId');
         }
 
-        // After deletion, adapt indexes safely
         if (groupedStatuses.isNotEmpty && groupIndex.value < groupedStatuses.length) {
           final currentGroup = groupedStatuses[groupIndex.value];
           if (itemIndex.value >= currentGroup.length - 1) {
@@ -752,21 +755,6 @@ class StatusController extends GetxController {
       }
     }
   }
-Future<void> initializeVideo(String url) async {
-  try {
-    disposeVideo(); // if you do this already
-    videoController = VideoPlayerController.network(url);
-
-    await videoController!.initialize();
-    videoController!.setLooping(true);
-    videoController!.play();
-
-    isVideoInitialized.value = true;
-  } catch (e) {
-    debugPrint('Error initializing video: $e');
-    isVideoInitialized.value = false;
-  }
-}
 
   Future<void> likeStatus(String statusId) async {
     final user = _auth.currentUser;

@@ -7,11 +7,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart' as easy;
+import 'package:silence/core/services/permission_manager.dart';
 
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/side_drawer_screen.dart';
-import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart' hide CachedNetworkImage;
 import 'package:silence/core/repositories/chat_repository.dart';
 
@@ -25,7 +25,15 @@ class InboxScreen extends StatefulWidget {
 class _InboxScreenState extends State<InboxScreen> {
   int _selectedIndex = -1;
   final ChatRepository _chatRepository = ChatRepository();
-
+  @override
+  void initState() {
+    super.initState();
+    _requestPermissions();
+  }
+  Future<void> _requestPermissions() async {
+    final permissionManager = Get.find<PermissionManager>();
+    await permissionManager.requestAllRequiredPermissions();
+  }
   String _getGreeting() {
     final hour = DateTime.now().hour;
     if (hour >= 5 && hour < 12) return easy.tr('good_morning');
@@ -36,11 +44,9 @@ class _InboxScreenState extends State<InboxScreen> {
 
   @override
   Widget build(BuildContext context) {
-   
-     final controller = Get.put(InboxController());
-    //final controller = Get.find<InboxController>();
-    final statusController = Get.find<StatusController>();
+    final statusController = Get.put(StatusController());
     final currentUid = FirebaseAuth.instance.currentUser!.uid;
+    
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -51,66 +57,56 @@ class _InboxScreenState extends State<InboxScreen> {
       child: Scaffold(
         drawer: const SideDrawerScreen(),
         backgroundColor: AppColors.secondary,
-        body: Obx(() {
-          if (controller.isLoading.value) {
-            return const Center(child: CircularProgressIndicator());
-          }
+        body: StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('chats')
+              .where('participants', arrayContains: currentUid)
+              .orderBy('lastTimestamp', descending: true)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final chats = snapshot.data?.docs ?? [];
 
-          return Column(
-            children: [
-              _buildHeader(context),
-              SizedBox(height: 15.h),
-              _buildStatusRow(statusController),
-              Expanded(
-                child: ListView.builder(
-                  padding: EdgeInsets.only(top: 10.h),
-                  itemCount: controller.chats.length,
-                  itemBuilder: (context, index) {
-                    final chat = controller.chats[index];
-                    final chatData = chat.toMap();
-                    final participants = List<String>.from(chatData['participants'] ?? []);
-                    final otherId = participants.firstWhere(
-                      (id) => id != currentUid,
-                      orElse: () => '',
-                    );
+            return Column(
+              children: [
+                _buildHeader(context),
+                SizedBox(height: 15.h),
+                _buildStatusRow(statusController),
+                Expanded(
+                  child: ListView.builder(
+                    padding: EdgeInsets.only(top: 10.h),
+                    itemCount: chats.length,
+                    itemBuilder: (context, index) {
+                      final chatDoc = chats[index];
+                      final chatData = chatDoc.data() as Map<String, dynamic>;
+                      final participants = List<String>.from(chatData['participants'] ?? []);
+                      final otherId = participants.firstWhere((id) => id != currentUid, orElse: () => '');
 
-                    final unreadCount = (chatData['unread']?[currentUid] as int?) ??
-                        (chatData['unread.$currentUid'] as int?) ??
-                        0;
+                      final unreadCount = (chatData['unread.$currentUid'] as int?) ??
+                          (chatData['unread']?[currentUid] as int?) ??
+                          0;
 
-                    final message = chatData['lastMessage'] ?? easy.tr('no_messages_yet');
-                    final time = (chatData['lastTimestamp'] as Timestamp?)
-                            ?.toDate()
-                            .toLocal()
-                            .toString()
-                            .substring(11, 16) ??
-                        '';
+                      final message = chatData['lastMessage'] ?? easy.tr('no_messages_yet');
+                      final time = (chatData['lastTimestamp'] as Timestamp?)
+                              ?.toDate()
+                              .toLocal()
+                              .toString()
+                              .substring(11, 16) ??
+                          '';
 
-                    return StreamBuilder<DocumentSnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection('users')
-                          .doc(otherId)
-                          .snapshots(),
-                      builder: (context, userSnap) {
-                        if (!userSnap.hasData) {
-                          return const SizedBox.shrink();
-                        }
+                      return StreamBuilder<DocumentSnapshot>(
+                        stream: FirebaseFirestore.instance.collection('users').doc(otherId).snapshots(),
+                        builder: (context, userSnap) {
+                          if (!userSnap.hasData) return const SizedBox.shrink();
 
-                        final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
-                        final name = userData['name'] ?? easy.tr('unknown');
-                        final avatar = userData['profileImage'] ?? '';
-                        final isOnline = userData['isOnline'] ?? false;
+                          final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
+                          final name = userData['name'] ?? easy.tr('unknown');
+                          final avatar = userData['profileImage'] ?? '';
+                          final isOnline = userData['isOnline'] ?? false;
 
-                        return GestureDetector(
-                          onLongPress: () {
-                            _chatRepository.archiveChat(otherId);
-                            Get.snackbar(
-                              easy.tr('chat_archived'),
-                              easy.tr('moved_to_archive'),
-                              snackPosition: SnackPosition.BOTTOM,
-                            );
-                          },
-                          child: ChatItem(
+                          return ChatItem(
                             isOnline: isOnline,
                             avatarPath: avatar,
                             name: name,
@@ -128,107 +124,76 @@ class _InboxScreenState extends State<InboxScreen> {
                                 arguments: {'otherUid': otherId},
                               );
                             },
-                          ),
-                        );
-                      },
-                    );
-                  },
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
-          );
-        }),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
-
+  
   Widget _buildHeader(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser!;
-
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance.collection('users').doc(currentUser.uid).snapshots(),
       builder: (context, snapshot) {
         final userData = snapshot.data?.data() as Map<String, dynamic>? ?? {};
         final name = userData['name'] ?? easy.tr('user');
 
-        return easy.EasyLocalization.of(context)!.locale != null
-            ? Builder(builder: (context) {
-                return Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(36.67.r),
-                      bottomRight: Radius.circular(36.67.r),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
-                        offset: const Offset(0, 2),
-                        blurRadius: 4,
-                        spreadRadius: 1,
-                      ),
-                    ],
+        return Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(36.67.r),
+              bottomRight: Radius.circular(36.67.r),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                offset: const Offset(0, 2),
+                blurRadius: 4,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          padding: EdgeInsets.only(top: 40.h, left: 20.w, right: 20.w, bottom: 14.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Builder(
+                  builder: (innerCtx) => GestureDetector(
+                    onTap: () => Scaffold.of(innerCtx).openDrawer(),
+                    child: SvgPicture.asset('assets/icons/menu.svg', width: 45.w, height: 45.h),
                   ),
-                  padding: EdgeInsets.only(
-                    top: 40.h,
-                    left: 20.w,
-                    right: 20.w,
-                    bottom: 14.h,
+                ),
+                GestureDetector(
+                  onTap: () => Get.toNamed('/contactscreen'),
+                  child: SvgPicture.asset('assets/icons/add_contact.svg', width: 45.w, height: 45.h),
+                ),
+              ]),
+              SizedBox(height: 16.h),
+              BodyText(_getGreeting(), color: AppColors.textPrimary, style: TextStyle(fontSize: 20.sp)),
+              Row(
+                children: [
+                  SubHeadingDm16(name, color: AppColors.textPrimary),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Get.toNamed('/searchchat'),
+                    child: SvgPicture.asset('assets/icons/search_chat.svg', width: 28.w, height: 28.h),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Builder(
-                            builder: (innerCtx) {
-                              return GestureDetector(
-                                onTap: () => Scaffold.of(innerCtx).openDrawer(),
-                                child: SvgPicture.asset(
-                                  'assets/icons/menu.svg',
-                                  width: 45.w,
-                                  height: 45.h,
-                                ),
-                              );
-                            },
-                          ),
-                          GestureDetector(
-                            onTap: () => Get.toNamed('/contactscreen'),
-                            child: SvgPicture.asset(
-                              'assets/icons/add_contact.svg',
-                              width: 45.w,
-                              height: 45.h,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 16.h),
-                      BodyText(
-                        _getGreeting(),
-                        color: AppColors.textPrimary,
-                        style: TextStyle(fontSize: 20.sp),
-                      ),
-                      Row(
-                        children: [
-                          SubHeadingDm16(name, color: AppColors.textPrimary),
-                          const Spacer(),
-                          GestureDetector(
-                            onTap: () => Get.toNamed('/searchchat'),
-                            child: SvgPicture.asset(
-                              'assets/icons/search_chat.svg',
-                              width: 28.w,
-                              height: 28.h,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              })
-            : const SizedBox.shrink();
+                ],
+              ),
+            ],
+          ),
+        );
       },
     );
   }
@@ -489,8 +454,8 @@ class OnlineAvatar extends StatelessWidget {
   Widget _buildFallbackIcon(double size) {
     return Icon(
       Icons.person,
-      size: size * 0.7,
-      color: Colors.grey.shade500,
+      size: size * 0.6,
+      color: Colors.grey.shade400,
     );
   }
 
@@ -509,8 +474,8 @@ class OnlineAvatar extends StatelessWidget {
         ),
         placeholder: (context, url) => Center(
           child: SizedBox(
-            width: size * 0.5,
-            height: size * 0.5,
+            width: size * 0.4,
+            height: size * 0.4,
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: AppColors.primary,
@@ -520,9 +485,7 @@ class OnlineAvatar extends StatelessWidget {
         errorWidget: (context, url, error) => _buildFallbackIcon(size),
       );
     } else {
-      return Center(
-        child: _buildFallbackIcon(size),
-      );
+      return _buildFallbackIcon(size);
     }
   }
 
@@ -530,13 +493,11 @@ class OnlineAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final containerSize = radius * 2;
 
-    Color borderColor;
+    Color borderColor = Colors.transparent;
     if (hasUnseenStatus) {
       borderColor = AppColors.primary;
     } else if (hasSeenStatus) {
       borderColor = const Color(0xFFD1D5DB);
-    } else {
-      borderColor = Colors.transparent;
     }
 
     return Container(
@@ -544,10 +505,9 @@ class OnlineAvatar extends StatelessWidget {
       height: containerSize,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.grey.shade200,
         border: Border.all(
           color: borderColor,
-          width: 2.w,
+          width: hasUnseenStatus || hasSeenStatus ? 2.w : 0,
         ),
       ),
       child: ClipOval(
@@ -556,6 +516,7 @@ class OnlineAvatar extends StatelessWidget {
     );
   }
 }
+
 
 class UnreadBadge extends StatelessWidget {
   final int count;

@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'dart:developer' as developer;
 
+import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
+
 class DrawerControllerX extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -102,15 +104,19 @@ class DrawerControllerX extends GetxController {
   }
 
   /// Handle Logout
-  Future<void> logout() async {
-    try {
-      Get.back(); // Close drawer
-      await _auth.signOut();
-      Get.offAllNamed('/login');
-      developer.log('User logged out successfully', name: 'DrawerController');
-    } catch (e) {
-      developer.log('Error during logout: $e', name: 'DrawerController');
-      Get.snackbar('Error', 'Failed to logout: $e', snackPosition: SnackPosition.BOTTOM);
-    }
+ Future<void> logout() async {
+  try {
+    Get.back(); // Close drawer
+
+    final authController = Get.find<AuthController>();
+    await authController.logout(); // ✅ use centralized logout logic
+
+    developer.log('User logged out via AuthController', name: 'DrawerController');
+    Get.snackbar('Success', 'Logged out successfully', snackPosition: SnackPosition.BOTTOM);
+  } catch (e) {
+    developer.log('Error during logout: $e', name: 'DrawerController');
+    Get.snackbar('Error', 'Failed to logout: $e', snackPosition: SnackPosition.BOTTOM);
   }
+}
+
 }

@@ -24,22 +24,21 @@ class CreateAccountController extends GetxController {
     _loadExistingUserData();
   }
 
+  Future<void> loadExistingUserData() async {
+    try {
+      final user = _auth.currentUser;
+      if (user == null) return;
 
-Future<void> loadExistingUserData() async {
-  try {
-    final user = _auth.currentUser;
-    if (user == null) return;
-
-    final doc = await _firestore.collection('users').doc(user.uid).get();
-    if (doc.exists) {
-      final data = doc.data()!;
-      name.value = data['name'] ?? '';
-      profileImageUrl.value = data['profileImage'] ?? '';
+      final doc = await _firestore.collection('users').doc(user.uid).get();
+      if (doc.exists) {
+        final data = doc.data()!;
+        name.value = data['name'] ?? '';
+        profileImageUrl.value = data['profileImage'] ?? '';
+      }
+    } catch (e) {
+      print('Error loading existing user data: $e');
     }
-  } catch (e) {
-    print('Error loading existing user data: $e');
   }
-}
 
   Future<void> _loadExistingUserData() async {
     final user = _auth.currentUser;
@@ -48,19 +47,27 @@ Future<void> loadExistingUserData() async {
     try {
       final doc = await _firestore.collection('users').doc(user.uid).get();
       if (doc.exists) {
-        final data = doc.data()!;
-        name.value = data['name'] ?? '';
-        profileImageUrl.value = data['profileImage'] ?? '';
-
-        developer.log('Existing user data loaded: $data',
-            name: 'CreateAccountController');
-      } else {
-        developer.log('No existing user document found',
-            name: 'CreateAccountController');
+        final doc = await _firestore.collection('users').doc(user.uid).get();
+        final data = doc.data();
+        if (data != null) {
+          name.value = data['name'] ?? '';
+          profileImageUrl.value = data['profileImage'] ?? '';
+          developer.log(
+            'Existing user data loaded: $data',
+            name: 'CreateAccountController',
+          );
+        } else {
+          developer.log(
+            'No existing user document found',
+            name: 'CreateAccountController',
+          );
+        }
       }
     } catch (e) {
-      developer.log('Error loading user data: $e',
-          name: 'CreateAccountController');
+      developer.log(
+        'Error loading user data: $e',
+        name: 'CreateAccountController',
+      );
     }
   }
 
@@ -96,8 +103,9 @@ Future<void> loadExistingUserData() async {
 
       // Upload new profile image if user picked one
       if (profileImage.value != null) {
-        final storageRef =
-            _storage.ref().child('user_profiles/${user.uid}.jpg');
+        final storageRef = _storage.ref().child(
+          'user_profiles/${user.uid}.jpg',
+        );
         await storageRef.putFile(File(profileImage.value!.path));
         downloadUrl = await storageRef.getDownloadURL();
       }
@@ -118,8 +126,11 @@ Future<void> loadExistingUserData() async {
 
       Get.offAllNamed('/navigationbar');
     } catch (e, st) {
-      developer.log('Error completing profile: $e',
-          name: 'CreateAccountController', stackTrace: st);
+      developer.log(
+        'Error completing profile: $e',
+        name: 'CreateAccountController',
+        stackTrace: st,
+      );
       Get.snackbar('Error', 'Failed to save profile: $e');
     } finally {
       isLoading.value = false;

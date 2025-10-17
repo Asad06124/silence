@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
 import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
+import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'dart:developer' as developer;
 
@@ -234,20 +235,96 @@ class ChatScreen extends StatelessWidget {
               children: [
                 /// + Button (Gallery Picker)
                 GestureDetector(
-                  onTap: () async {
-                    try {
-                      final picker = ImagePicker();
-                      final file = await picker.pickMedia();
-                      if (file != null) {
-                        await controller.sendMediaMessage(file);
-                        developer.log('Media selected and sent', name: 'ChatScreen');
-                      } else {
-                        Get.snackbar('Cancelled', 'No media selected');
-                      }
-                    } catch (e) {
-                      Get.snackbar('Error', 'Failed to access gallery: $e');
-                      developer.log('Error accessing gallery: $e', name: 'ChatScreen');
-                    }
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        title: Text(
+                          'Select Media',
+                          style: GoogleFonts.poppins(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ListTile(
+                              leading: Icon(Icons.image, color: AppColors.primary, size: 24.sp),
+                              title: Text(
+                                'Photo',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              onTap: () async {
+                                Navigator.pop(context);
+                                try {
+                                  final picker = ImagePicker();
+                                  final file = await picker.pickImage(source: ImageSource.gallery);
+                                  if (file != null) {
+                                    await controller.sendMediaMessage(file, 'image');
+                                    developer.log('Photo selected and sent', name: 'ChatScreen');
+                                  } else {
+                                    Get.snackbar('Cancelled', 'No photo selected');
+                                  }
+                                } catch (e) {
+                                  Get.snackbar('Error', 'Failed to select photo: $e');
+                                  developer.log('Error selecting photo: $e', name: 'ChatScreen');
+                                }
+                              },
+                            ),
+                            ListTile(
+                              leading: Icon(Icons.videocam, color: AppColors.primary, size: 24.sp),
+                              title: Text(
+                                'Video',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              onTap: () async {
+                                Navigator.pop(context);
+                                try {
+                                  final picker = ImagePicker();
+                                  final file = await picker.pickVideo(source: ImageSource.gallery);
+                                  if (file != null) {
+                                    await controller.sendMediaMessage(file, 'video');
+                                    developer.log('Video selected and sent', name: 'ChatScreen');
+                                  } else {
+                                    Get.snackbar('Cancelled', 'No video selected');
+                                  }
+                                } catch (e) {
+                                  Get.snackbar('Error', 'Failed to select video: $e');
+                                  developer.log('Error selecting video: $e', name: 'ChatScreen');
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text(
+                              'Cancel',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
                   },
                   child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
                 ),
@@ -363,6 +440,112 @@ class ChatScreen extends StatelessWidget {
   }
 }
 
+/// FULL-SCREEN MEDIA VIEWER
+class MediaViewerScreen extends StatefulWidget {
+  final String url;
+  final String type;
+
+  const MediaViewerScreen({super.key, required this.url, required this.type});
+
+  @override
+  State<MediaViewerScreen> createState() => _MediaViewerScreenState();
+}
+
+class _MediaViewerScreenState extends State<MediaViewerScreen> {
+  VideoPlayerController? _videoController;
+  bool _isInitialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.type == 'video') {
+      _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+        ..initialize().then((_) {
+          if (mounted) {
+            setState(() {
+              _isInitialized = true;
+            });
+          }
+        }).catchError((e) {
+          developer.log('Error initializing video: $e', name: 'MediaViewerScreen');
+          Get.snackbar('Error', 'Failed to load video');
+        });
+    }
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Center(
+            child: widget.type == 'image'
+                ? CachedNetworkImage(
+                    imageUrl: widget.url,
+                    fit: BoxFit.contain,
+                    placeholder: (context, url) => const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    ),
+                    errorWidget: (context, url, error) => const Icon(
+                      Icons.error,
+                      color: Colors.white,
+                      size: 40,
+                    ),
+                  )
+                : _isInitialized && _videoController != null
+                    ? AspectRatio(
+                        aspectRatio: _videoController!.value.aspectRatio,
+                        child: VideoPlayer(_videoController!),
+                      )
+                    : const Center(child: CircularProgressIndicator(color: Colors.white)),
+          ),
+          if (widget.type == 'video' && _isInitialized)
+            Center(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    if (_videoController!.value.isPlaying) {
+                      _videoController!.pause();
+                    } else {
+                      _videoController!.play();
+                    }
+                  });
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.4),
+                    shape: BoxShape.circle,
+                  ),
+                  padding: EdgeInsets.all(10.w),
+                  child: Icon(
+                    _videoController!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                    color: Colors.white,
+                    size: 60.sp,
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            top: 40.h,
+            left: 16.w,
+            child: IconButton(
+              icon: Icon(Icons.close, color: Colors.white, size: 30.sp),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// RECEIVER MESSAGE TILE
 class ReceiverTile extends StatelessWidget {
   final String name;
@@ -433,27 +616,38 @@ class ReceiverTile extends StatelessWidget {
                     height: 1.0,
                   ),
                 )
-              else if (type == 'image')
-                CachedNetworkImage(
-                  imageUrl: message,
-                  width: 200.w,
-                  height: 200.h,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                  errorWidget: (context, url, error) => const Icon(Icons.error),
-                )
-              else if (type == 'video')
-                Container(
-                  width: 200.w,
-                  height: 200.h,
-                  color: Colors.grey[300],
-                  child: const Center(
-                    child: Text(
-                      'Video (Tap to play)',
-                      style: TextStyle(color: Colors.black),
-                    ),
+              else
+                GestureDetector(
+                  onTap: () {
+                    Get.to(() => MediaViewerScreen(url: message, type: type));
+                  },
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      type == 'image'
+                          ? CachedNetworkImage(
+                              imageUrl: message,
+                              width: 100.w,
+                              height: 100.h,
+                              fit: BoxFit.cover,
+                              placeholder: (context, url) => const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                              errorWidget: (context, url, error) => const Icon(Icons.error),
+                            )
+                          : Container(
+                              width: 100.w,
+                              height: 100.h,
+                              color: Colors.grey[300],
+                              child: const Icon(Icons.videocam, color: Colors.black, size: 40),
+                            ),
+                      if (type == 'video')
+                        Icon(
+                          Icons.play_circle_outline,
+                          color: Colors.white.withOpacity(0.8),
+                          size: 40.sp,
+                        ),
+                    ],
                   ),
                 ),
             ],
@@ -545,27 +739,38 @@ class SenderTile extends StatelessWidget {
                       height: 1.0,
                     ),
                   )
-                else if (type == 'image')
-                  CachedNetworkImage(
-                    imageUrl: message,
-                    width: 200.w,
-                    height: 200.h,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => const Center(
-                      child: CircularProgressIndicator(),
-                    ),
-                    errorWidget: (context, url, error) => const Icon(Icons.error),
-                  )
-                else if (type == 'video')
-                  Container(
-                    width: 200.w,
-                    height: 200.h,
-                    color: Colors.grey[300],
-                    child: const Center(
-                      child: Text(
-                        'Video (Tap to play)',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                else
+                  GestureDetector(
+                    onTap: () {
+                      Get.to(() => MediaViewerScreen(url: message, type: type));
+                    },
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        type == 'image'
+                            ? CachedNetworkImage(
+                                imageUrl: message,
+                                width: 100.w,
+                                height: 100.h,
+                                fit: BoxFit.cover,
+                                placeholder: (context, url) => const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                                errorWidget: (context, url, error) => const Icon(Icons.error),
+                              )
+                            : Container(
+                                width: 100.w,
+                                height: 100.h,
+                                color: Colors.grey[300],
+                                child: const Icon(Icons.videocam, color: Colors.black, size: 40),
+                              ),
+                        if (type == 'video')
+                          Icon(
+                            Icons.play_circle_outline,
+                            color: Colors.white.withOpacity(0.8),
+                            size: 40.sp,
+                          ),
+                      ],
                     ),
                   ),
               ],

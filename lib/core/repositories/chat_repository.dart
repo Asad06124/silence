@@ -9,8 +9,8 @@ class ChatRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  String get currentUid => _auth.currentUser!.uid;
-
+  //String get currentUid => _auth.currentUser!.uid;
+ String? get currentUid => FirebaseAuth.instance.currentUser?.uid;
   String _chatId(String otherUid) {
     final ids = [currentUid, otherUid]..sort();
     return ids.join('_');

@@ -123,9 +123,19 @@ class LoginScreen extends StatelessWidget {
                           text: authController.isLoading.value
                               ? easy.tr('sending') // "Sending..."
                               : easy.tr('send_code'), // "Send Code"
-                          onPressed: () {
+                          onPressed: () async {
                             if (!authController.isLoading.value) {
-                              authController.sendOtp();
+                              authController.isLoading.value = true;
+
+                              // ⏳ Add a short delay before sending OTP
+                              await Future.delayed(
+                                const Duration(milliseconds: 800),
+                              );
+
+                              await authController.sendOtp();
+
+                              // ✅ Keep loading overlay until sendOtp completes
+                              authController.isLoading.value = false;
                             }
                           },
                         ),

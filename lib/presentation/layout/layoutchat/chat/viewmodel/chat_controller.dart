@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:silence/core/repositories/chat_repository.dart';
 import 'package:silence/presentation/layout/layoutchat/model/message_model.dart';
 import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
@@ -12,7 +14,7 @@ import 'dart:developer' as developer;
 
 class ChatController extends GetxController {
   final ChatRepository _repo = ChatRepository();
-  String get currentUid => _repo.currentUid;
+  String? get currentUid => _repo.currentUid;
   final String otherUid;
 
   ChatController({required this.otherUid});
@@ -31,15 +33,21 @@ class ChatController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    if (otherUid.isEmpty) {
-      developer.log('Error: otherUid is empty', name: 'ChatController');
-      Get.snackbar('Error', 'Invalid chat: user ID is empty');
-      return;
-    }
     _initStreams();
   }
 
   Future<void> _initStreams() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      developer.log('⛔ Skipping chat listeners: no user signed in', name: 'ChatController');
+      return; // 🔒 Prevent listeners when unauthenticated
+    }
+
+    if (otherUid.isEmpty) {
+      Get.snackbar('Error', 'Invalid chat: user ID is empty');
+      return;
+    }
+
     await _repo.ensureChatWith(otherUid);
 
     await _messagesSub?.cancel();
@@ -52,7 +60,6 @@ class ChatController extends GetxController {
       }
       if (list.isNotEmpty) {
         await _repo.markRead(otherUid);
-        // Set initial date to the most recent message
         currentDate.value = DateTime(
           list.first.timestamp.year,
           list.first.timestamp.month,
@@ -61,25 +68,16 @@ class ChatController extends GetxController {
       }
       await Future.delayed(const Duration(milliseconds: 100));
       scrollToBottom();
-    }, onError: (e) {
-      developer.log('Messages stream error: $e', name: 'ChatController');
-      Get.snackbar('Error', 'Failed to load messages: $e');
     });
 
     _otherUserSub = _repo.otherUserStream(otherUid).listen((u) {
       otherUser.value = u;
       developer.log('Fetched user data for $otherUid: ${u.toJson()}', name: 'ChatController');
-    }, onError: (e) {
-      developer.log('User stream error: $e', name: 'ChatController');
-      Get.snackbar('Error', 'Failed to load user data: $e');
     });
   }
 
   void updateCurrentDate(int firstVisibleIndex) {
-    if (messages.isEmpty || firstVisibleIndex < 0 || firstVisibleIndex >= messages.length) {
-      developer.log('Invalid index for date update: $firstVisibleIndex', name: 'ChatController');
-      return;
-    }
+    if (messages.isEmpty || firstVisibleIndex < 0 || firstVisibleIndex >= messages.length) return;
     final message = messages[firstVisibleIndex];
     currentDate.value = DateTime(
       message.timestamp.year,
@@ -121,16 +119,12 @@ class ChatController extends GetxController {
       await _repo.sendText(otherUid, text);
     } catch (e) {
       Get.snackbar('Error', 'Failed to send message: $e');
-      developer.log('Send text error: $e', name: 'ChatController');
     }
   }
 
-  Future<void> sendMediaMessage(XFile file) async {
+  Future<void> sendMediaMessage(XFile file, String mediaType) async {
     try {
-      // Determine file type
-      final isImage = file.mimeType?.startsWith('image/') ?? file.path.endsWith('.jpg') || file.path.endsWith('.png');
-      final type = isImage ? 'image' : 'video';
-      final fileName = '${DateTime.now().millisecondsSinceEpoch}_${type}_${currentUid}';
+      final fileName = '${DateTime.now().millisecondsSinceEpoch}_${mediaType}_${currentUid}';
       final storageRef = FirebaseStorage.instance.ref().child('chat_media/$otherUid/$fileName');
 
       // Upload file to Firebase Storage
@@ -140,9 +134,9 @@ class ChatController extends GetxController {
       // Create optimistic message
       final optimistic = MessageModel(
         id: 'local_${DateTime.now().millisecondsSinceEpoch}',
-        senderId: currentUid,
+        senderId: currentUid!,
         text: downloadUrl,
-        type: type,
+        type: mediaType,
         timestamp: DateTime.now(),
         isRead: false,
       );
@@ -151,14 +145,27 @@ class ChatController extends GetxController {
       scrollToBottom();
 
       // Send message via repository
-      await _repo.sendText(otherUid, downloadUrl, type: type);
-      developer.log('Sent $type message with URL: $downloadUrl', name: 'ChatController');
+      await _repo.sendText(otherUid, downloadUrl, type: mediaType);
+      developer.log('Sent $mediaType message with URL: $downloadUrl', name: 'ChatController');
     } catch (e) {
       Get.snackbar('Error', 'Failed to send media: $e');
       developer.log('Error sending media: $e', name: 'ChatController');
     }
   }
-
+// In chat_controller.dart
+Future<void> sendIconMessage(String assetPath) async {
+  try {
+    final byteData = await rootBundle.load(assetPath);
+    final directory = await getTemporaryDirectory();
+    final file = File('${directory.path}/temp_icon.webp');
+    await file.writeAsBytes(byteData.buffer.asUint8List());
+    await sendMediaMessage(file as XFile, 'image');
+    developer.log('Icon sent: $assetPath', name: 'ChatController');
+  } catch (e) {
+    Get.snackbar('Error', 'Failed to send icon: $e');
+    developer.log('Error sending icon: $e', name: 'ChatController');
+  }
+}
   @override
   void onClose() {
     _messagesSub?.cancel();

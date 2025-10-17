@@ -20,42 +20,38 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _navigateBasedOnAuthState();
+    _navigateFromSplash();
   }
 
-  Future<void> _navigateBasedOnAuthState() async {
-    await Future.delayed(const Duration(seconds: 2)); // splash delay
-
-    // 🕑 Wait briefly for Firebase to restore user state
+  Future<void> _navigateFromSplash() async {
+    await Future.delayed(const Duration(seconds: 2));
     await Future.delayed(const Duration(milliseconds: 500));
 
-    final FirebaseAuth auth = FirebaseAuth.instance;
-    final User? user = auth.currentUser;
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
+    final user = FirebaseAuth.instance.currentUser;
 
-    if (user != null) {
-      bool isProfileCompleted = false;
+    if (!hasSeenOnboarding) {
+      Get.offAllNamed('/onboarding1');
+      return;
+    }
 
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        isProfileCompleted = prefs.getBool('isProfileCompleted_${user.uid}') ?? false;
-      } catch (_) {
-        // fallback to Firestore if SharedPref fails
-        final docSnapshot = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-        if (docSnapshot.exists) {
-          isProfileCompleted = docSnapshot.data()?['isProfileCompleted'] ?? false;
-        }
-      }
-
-      if (isProfileCompleted) {
-        // ✅ Profile completed → Go to BottomNav
-        Get.offAllNamed('/navigationbar');
-      } else {
-        // ⚠️ Not completed → Go to Complete Profile screen
-        Get.offAllNamed('/createAccount');
-      }
-    } else {
-      // 🔴 No user → Go to Login
+    if (user == null) {
       Get.offAllNamed('/login');
+      return;
+    }
+
+    bool isProfileCompleted = prefs.getBool('isProfileCompleted_${user.uid}') ?? false;
+
+    if (!isProfileCompleted) {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      isProfileCompleted = doc.data()?['isProfileCompleted'] ?? false;
+    }
+
+    if (isProfileCompleted) {
+      Get.offAllNamed('/navigationbar');
+    } else {
+      Get.offAllNamed('/createAccount');
     }
   }
 
@@ -78,7 +74,6 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ),
-
               Center(
                 child: Padding(
                   padding: EdgeInsets.only(top: 600.h),
@@ -90,7 +85,6 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ),
-
               Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(

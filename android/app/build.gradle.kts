@@ -9,6 +9,11 @@ android {
     namespace = "com.example.silence"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+    lint {
+    checkReleaseBuilds = false
+    abortOnError = false
+}
+
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

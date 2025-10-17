@@ -14,6 +14,24 @@ class EditProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final EditProfileController controller = Get.put(EditProfileController());
 
+    // ✅ Updated save logic wrapper
+    Future<void> _handleSaveProfile() async {
+      await controller.saveProfileChanges();
+      if (!controller.isLoading.value) {
+        Get.snackbar(
+          easy.tr('success'),
+          easy.tr('Profile Updated Successfully'),
+          backgroundColor: Colors.green.shade600,
+          colorText: Colors.white,
+          snackPosition: SnackPosition.BOTTOM,
+          margin: const EdgeInsets.all(12),
+          borderRadius: 10,
+          duration: const Duration(seconds: 2),
+        );
+        Get.back(); // ✅ Pop to previous screen
+      }
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -58,7 +76,8 @@ class EditProfileScreen extends StatelessWidget {
                         radius: avatarRadius,
                         backgroundColor: Colors.grey.shade200,
                         backgroundImage: imageUrl.isEmpty
-                            ? const AssetImage('assets/images/user_profile.png') as ImageProvider
+                            ? const AssetImage('assets/images/user_profile.png')
+                                as ImageProvider
                             : null,
                         child: imageUrl.isNotEmpty
                             ? ClipOval(
@@ -77,7 +96,8 @@ class EditProfileScreen extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  errorWidget: (context, url, error) => Image.asset(
+                                  errorWidget: (context, url, error) =>
+                                      Image.asset(
                                     'assets/images/user_profile.png',
                                     fit: BoxFit.cover,
                                   ),
@@ -157,45 +177,48 @@ class EditProfileScreen extends StatelessWidget {
                 SizedBox(
                   width: 358.w,
                   height: 52.h,
-                  child: Obx(() => ElevatedButton(
-                        onPressed: controller.isLoading.value
-                            ? null
-                            : controller.saveProfileChanges,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
+                  child: Obx(
+                    () => ElevatedButton(
+                      onPressed:
+                          controller.isLoading.value ? null : _handleSaveProfile,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
                         ),
-                        child: Text(
-                          controller.isLoading.value
-                              ? easy.tr('saving')
-                              : easy.tr('save_changes'),
-                          style: TextStyle(
-                            fontFamily: "DM Sans",
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18.sp,
-                            color: Colors.white,
-                            height: 24 / 18,
-                          ),
+                      ),
+                      child: Text(
+                        controller.isLoading.value
+                            ? easy.tr('saving')
+                            : easy.tr('save_changes'),
+                        style: TextStyle(
+                          fontFamily: "DM Sans",
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18.sp,
+                          color: Colors.white,
+                          height: 24 / 18,
                         ),
-                      )),
+                      ),
+                    ),
+                  ),
                 ),
                 SizedBox(height: 40.h),
               ],
             ),
           ),
-          Obx(() => controller.isLoading.value
-              ? Container(
-                  color: Colors.white.withOpacity(0.7),
-                  child: const Center(
-                    child: CircularProgressIndicator(
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColors.primary),
+          Obx(
+            () => controller.isLoading.value
+                ? Container(
+                    color: Colors.white.withOpacity(0.7),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(AppColors.primary),
+                      ),
                     ),
-                  ),
-                )
-              : const SizedBox.shrink()),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:developer' as developer;
 
+import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
+
 class ProfileController extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -86,17 +88,20 @@ class ProfileController extends GetxController {
 
   /// Handles user sign-out and navigation to the login screen.
   Future<void> logout() async {
-    try {
-      isLoading.value = true;
-      await _auth.signOut();
-      developer.log('User signed out', name: 'ProfileController');
-      Get.snackbar('Success', 'Logged out successfully', duration: const Duration(seconds: 5));
-      Get.offAllNamed('/login');
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to log out: $e', duration: const Duration(seconds: 5));
-      developer.log('Logout error: $e', name: 'ProfileController');
-    } finally {
-      isLoading.value = false;
-    }
+  try {
+    isLoading.value = true;
+
+    final authController = Get.find<AuthController>();
+    await authController.logout(); // ✅ use centralized logout logic
+
+    developer.log('User signed out via AuthController', name: 'ProfileController');
+    Get.snackbar('Success', 'Logged out successfully', duration: const Duration(seconds: 5));
+  } catch (e) {
+    Get.snackbar('Error', 'Failed to log out: $e', duration: const Duration(seconds: 5));
+    developer.log('Logout error: $e', name: 'ProfileController');
+  } finally {
+    isLoading.value = false;
   }
+}
+
 }

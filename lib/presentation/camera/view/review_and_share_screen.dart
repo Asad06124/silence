@@ -29,7 +29,6 @@ class ReviewAndShareScreen extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 16.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     Padding(
                       padding: EdgeInsets.only(top: 10.h),
@@ -53,9 +52,9 @@ class ReviewAndShareScreen extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: SubHeadingDm16(
-                        fontSize: 20.sp,
                         easy.tr('review_share'),
                         color: Colors.white,
+                        fontSize: 20.sp,
                       ),
                     ),
                   ],
@@ -80,28 +79,17 @@ class ReviewAndShareScreen extends StatelessWidget {
                 imageFile,
                 fit: BoxFit.cover,
                 width: double.infinity,
-                errorBuilder: (context, error, stackTrace) {
-                  return Center(
-                    child: Text(
-                      easy.tr('error_loading_image'),
-                      style: TextStyle(fontSize: 16.sp, color: Colors.black),
-                    ),
-                  );
-                },
               );
             }),
           ),
 
-          // 🔹 Bottom Action Buttons
+          // 🔹 Bottom Buttons
           Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 60.w,
-              vertical: 30.h,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 60.w, vertical: 30.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // ❌ Retake Button
+                // ❌ Retake
                 GestureDetector(
                   onTap: controller.retakePhoto,
                   child: CircleAvatar(
@@ -119,23 +107,32 @@ class ReviewAndShareScreen extends StatelessWidget {
                   ),
                 ),
 
-                // ✅ Confirm Button
-                GestureDetector(
-                  onTap: controller.confirmPhoto,
-                  child: CircleAvatar(
-                    radius: 30.r,
-                    backgroundColor: AppColors.primary,
-                    child: SvgPicture.asset(
-                      'assets/icons/tick_icon.svg',
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                      width: 24.sp,
-                      height: 24.sp,
+                // ✅ Confirm
+                Obx(() {
+                  return GestureDetector(
+                    onTap: controller.isUploading.value
+                        ? null
+                        : controller.confirmPhoto,
+                    child: CircleAvatar(
+                      radius: 30.r,
+                      backgroundColor: controller.isUploading.value
+                          ? Colors.grey
+                          : AppColors.primary,
+                      child: controller.isUploading.value
+                          ? const CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2)
+                          : SvgPicture.asset(
+                              'assets/icons/tick_icon.svg',
+                              colorFilter: const ColorFilter.mode(
+                                Colors.white,
+                                BlendMode.srcIn,
+                              ),
+                              width: 24.sp,
+                              height: 24.sp,
+                            ),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ],
             ),
           ),

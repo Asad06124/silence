@@ -67,7 +67,7 @@ dependencies:
   easy_localization: ^3.0.8
   error_handler: ^1.0.1
   visibility_detector: ^0.4.0+2
- 
+  path_provider:
 
 dev_dependencies:
   flutter_test:
@@ -96,6 +96,9 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/translations/
+    - assets/signs/arabic
+    - assets/signs/english
+    - assets/signs/israel
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

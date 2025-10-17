@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silence/core/bindings/app_binding.dart';
 import 'package:silence/core/services/auth_service.dart';
 import 'package:silence/core/services/notifications_service.dart';
+import 'package:silence/core/services/permission_manager.dart';
 import 'package:silence/core/services/user_status_service.dart';
 import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
@@ -27,7 +29,10 @@ import 'core/routes/app_routes.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  developer.log('Handling background message: ${message.messageId}', name: 'FirebaseMessaging');
+  developer.log(
+    'Handling background message: ${message.messageId}',
+    name: 'FirebaseMessaging',
+  );
 }
 
 Future<void> main() async {
@@ -36,12 +41,11 @@ Future<void> main() async {
   bool localizationAvailable = true;
   Locale startLocale = const Locale('en', 'US');
 
-  // ✅ Step 1: Try to detect if en-US.json exists
+  // ✅ Step 1: Localization setup
   try {
     await rootBundle.loadString('assets/translations/en-US.json');
     await EasyLocalization.ensureInitialized();
 
-    // Load saved language
     final prefs = await SharedPreferences.getInstance();
     final savedLang = prefs.getString('language');
     if (savedLang != null && savedLang.contains('_')) {
@@ -64,6 +68,13 @@ Future<void> main() async {
 
   // ✅ Step 3: Local storage and services
   await GetStorage.init();
+  final prefs = await SharedPreferences.getInstance();
+  final isFirstLaunch = prefs.getBool('isFirstLaunch') ?? true;
+
+  if (isFirstLaunch) {
+    await prefs.setBool('isFirstLaunch', false);
+  }
+
   Get.put(AuthService(), permanent: true);
   Get.put(UserStatusService(), permanent: true);
   Get.put(AuthController(), permanent: true);
@@ -73,6 +84,7 @@ Future<void> main() async {
   Get.lazyPut(() => ContactsController());
   Get.lazyPut(() => InviteController());
   final languageController = Get.put(LanguageController());
+Get.put(PermissionManager(), permanent: true);
 
   final notificationService = Get.find<NotificationService>();
   await notificationService.initialize();
@@ -82,30 +94,58 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+  );
 
   // ✅ Step 5: Route setup
-  final user = FirebaseAuth.instance.currentUser;
-  final initialRoute = user == null ? AppRoutes.login : AppRoutes.navigationbar;
+  
+  String initialRoute = AppRoutes.splash;
 
-  // ✅ Step 6: Run app (with or without EasyLocalization)
-  runApp(localizationAvailable
-      ? EasyLocalization(
-          supportedLocales: const [
-            Locale('en', 'US'),
-            Locale('ar', 'EG'),
-            Locale('he', 'IL'),
-          ],
-          path: 'assets/translations',
-          fallbackLocale: const Locale('en', 'US'),
-          startLocale: startLocale,
-          child: MyApp(initialRoute: initialRoute),
-        )
-      : MyApp(initialRoute: initialRoute));
+  if (!isFirstLaunch) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      initialRoute = AppRoutes.login;
+    } else {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        final data = doc.data();
+        final isProfileCompleted = data != null && (data['isProfileCompleted'] == true);
+
+        initialRoute = isProfileCompleted
+            ? AppRoutes.navigationbar
+            : AppRoutes.createAccount;
+      } catch (e) {
+        developer.log('Error checking profile completion: $e', name: 'main');
+        initialRoute = AppRoutes.createAccount;
+      }
+    }
+  }
+
+  // ✅ Step 6: Run app
+  runApp(
+    localizationAvailable
+        ? EasyLocalization(
+            supportedLocales: const [
+              Locale('en', 'US'),
+              Locale('ar', 'EG'),
+              Locale('he', 'IL'),
+            ],
+            path: 'assets/translations',
+            fallbackLocale: const Locale('en', 'US'),
+            startLocale: startLocale,
+            child: MyApp(initialRoute: initialRoute),
+          )
+        : MyApp(initialRoute: initialRoute),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -122,12 +162,12 @@ class MyApp extends StatelessWidget {
       builder: (context, child) {
         return GetMaterialApp(
           title: "Silence",
-          
           initialBinding: AppBinding(),
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: ThemeMode.light,
+          
           initialRoute: initialRoute,
           getPages: AppPages.routes,
 
@@ -136,17 +176,19 @@ class MyApp extends StatelessWidget {
               EasyLocalization.of(context)?.delegates ?? const [],
           supportedLocales:
               EasyLocalization.of(context)?.supportedLocales ??
-                  const [Locale('en', 'US')],
+              const [Locale('en', 'US')],
           locale:
               EasyLocalization.of(context)?.locale ?? const Locale('en', 'US'),
 
           // ✅ Global error handler to avoid red error screens
           builder: (context, widget) {
             ErrorWidget.builder = (FlutterErrorDetails details) {
-              developer.log("Flutter UI error: ${details.exceptionAsString()}",
-                  name: "FlutterError",
-                  error: details.exception,
-                  stackTrace: details.stack);
+              developer.log(
+                "Flutter UI error: ${details.exceptionAsString()}",
+                name: "FlutterError",
+                error: details.exception,
+                stackTrace: details.stack,
+              );
               return Material(
                 color: Colors.white,
                 child: Center(

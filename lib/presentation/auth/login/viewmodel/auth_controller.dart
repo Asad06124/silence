@@ -20,44 +20,88 @@ class AuthController extends GetxController {
   final RxString selectedCountryFlag = '🇺🇸'.obs;
 
   Timer? _resendTimer;
+  String? _lastUserId;
+ bool _isLoggingOut = false;
 
   final Map<String, int> _countryPhoneLength = {
-    '1': 10,  // USA
-    '92': 10, // Pakistan
-    '44': 10, // UK
-    '91': 10, // India
+    '1': 10,
+    '92': 10,
+    '44': 10,
+    '91': 10,
+    '972':9,
+  
   };
 
   @override
   void onInit() {
     super.onInit();
     _initializeFcm();
+    _listenForAuthChanges();
+   
+
+    // ✅ Attach lifecycle observer if user already signed in
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      _lastUserId = user.uid;
+      userStatusService.setOnline(user.uid, true);
+      userStatusService.attachLifecycleObserver(user.uid);
+    }
+
     developer.log('AuthController initialized', name: 'AuthController');
   }
 
+  void _listenForAuthChanges() {
+  FirebaseAuth.instance.authStateChanges().listen((user) async {
+    if (_isLoggingOut) {
+      developer.log('⏳ Skipping status update during logout', name: 'AuthController');
+      return;
+    }
+
+    if (user == null) {
+      if (_lastUserId != null) {
+        try {
+          await userStatusService.setOnline(_lastUserId!, false);
+          developer.log('Previous user $_lastUserId set offline', name: 'AuthController');
+        } catch (e) {
+          developer.log('❌ Error setting status offline after signOut: $e', name: 'AuthController');
+        }
+        userStatusService.detachLifecycleObserver();
+        _lastUserId = null;
+      }
+    } else {
+      _lastUserId = user.uid;
+      await userStatusService.setOnline(user.uid, true);
+      userStatusService.attachLifecycleObserver(user.uid);
+      developer.log('User ${user.uid} set online', name: 'AuthController');
+    }
+  });
+}
+
+
   Future<void> _initializeFcm() async {
     try {
-      // Request notification permissions (required for iOS, optional for Android)
       final settings = await FirebaseMessaging.instance.requestPermission(
         alert: true,
         badge: true,
         sound: true,
       );
+
       if (settings.authorizationStatus == AuthorizationStatus.authorized) {
         developer.log('Notification permissions granted', name: 'AuthController');
       } else {
         developer.log('Notification permissions denied', name: 'AuthController');
       }
-      // Start listening for FCM token refresh
+
       authService.listenForTokenRefresh();
-      // Update FCM token for already-signed-in user
+
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
+        _lastUserId = user.uid;
         await authService.updateFcmToken(user.uid);
-        // Ensure status is updated on init for already-signed-in user
         await _updateUserStatusWithRetry(user.uid);
       }
-      developer.log('FCM initialized and token refresh listener started', name: 'AuthController');
+
+      developer.log('FCM initialized', name: 'AuthController');
     } catch (e) {
       developer.log('Error initializing FCM: $e', name: 'AuthController');
       Get.snackbar('Error', 'Failed to initialize notifications: $e', duration: const Duration(seconds: 5));
@@ -67,7 +111,6 @@ class AuthController extends GetxController {
   void setCountry(String code, String flag) {
     selectedCountryCode.value = code;
     selectedCountryFlag.value = flag;
-    developer.log('Country set: code=$code, flag=$flag', name: 'AuthController');
   }
 
   void setPhoneNumber(String number) {
@@ -102,21 +145,24 @@ class AuthController extends GetxController {
     return true;
   }
 
-  Future<void> sendOtp() async {
-    if (!_validatePhoneNumber(phoneNumber.value)) return;
+Future<void> sendOtp() async {
+  if (!_validatePhoneNumber(phoneNumber.value)) return;
 
-    isLoading.value = true;
-    try {
-      clearOtp();
-      await authService.sendOtp(phoneNumber.value);
-      startResendTimer();
-      developer.log('OTP sent for: ${phoneNumber.value}', name: 'AuthController');
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to send OTP: $e');
-    } finally {
-      isLoading.value = false;
-    }
+  isLoading.value = true;
+  try {
+    clearOtp();
+    await authService.sendOtp(phoneNumber.value);
+    startResendTimer();
+
+    // ✅ Give UI time to show loading indicator before navigating
+    await Future.delayed(const Duration(milliseconds: 300));
+    Get.toNamed('/otp');
+  } catch (e) {
+    Get.snackbar('Error', 'Failed to send OTP: $e');
+  } finally {
+    isLoading.value = false;
   }
+}
 
   Future<void> resendOtp() async {
     if (resendSeconds.value > 0) return;
@@ -150,28 +196,18 @@ class AuthController extends GetxController {
     if (index >= 0 && index < otpDigits.length) otpDigits[index] = value;
   }
 
- Future<void> _updateUserStatusWithRetry(String uid, {int retries = 3, int delayMs = 500}) async {
+  Future<void> _updateUserStatusWithRetry(String uid, {int retries = 3, int delayMs = 500}) async {
     for (int attempt = 1; attempt <= retries; attempt++) {
       try {
         await userStatusService.setOnline(uid, true);
-        // Verify the write
         final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
         final data = doc.data();
-        if (data != null && data['isOnline'] == true && data['lastSeen'] != null) {
-          developer.log('Status verified: uid=$uid, isOnline=true, lastSeen=${data['lastSeen']}', name: 'AuthController');
-          return;
-        } else {
-          developer.log('Status verification failed: uid=$uid, data=$data', name: 'AuthController');
-        }
-      } catch (e) {
-        developer.log('Status update attempt $attempt failed: $e', name: 'AuthController');
-      }
-      if (attempt < retries) {
-        await Future.delayed(Duration(milliseconds: delayMs));
-      }
+        if (data != null && data['isOnline'] == true && data['lastSeen'] != null) return;
+      } catch (_) {}
+      if (attempt < retries) await Future.delayed(Duration(milliseconds: delayMs));
     }
-    Get.snackbar('Warning', 'Failed to update online status after $retries attempts');
   }
+
   Future<void> verifyOtp() async {
     final otp = otpDigits.join();
     if (otp.length != 6) {
@@ -184,10 +220,9 @@ class AuthController extends GetxController {
       await authService.verifyOtp(otp);
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        // Force status update after OTP verification
         await _updateUserStatusWithRetry(user.uid);
-        // Update FCM token
         await authService.updateFcmToken(user.uid);
+        await handlePostLoginNavigation();
       }
       developer.log('OTP verified successfully', name: 'AuthController');
     } catch (e) {
@@ -198,9 +233,7 @@ class AuthController extends GetxController {
   }
 
   void clearOtp() {
-    for (int i = 0; i < 6; i++) {
-      otpDigits[i] = '';
-    }
+    for (int i = 0; i < 6; i++) otpDigits[i] = '';
   }
 
   void resetState() {
@@ -210,19 +243,50 @@ class AuthController extends GetxController {
     selectedCountryCode.value = '1';
     selectedCountryFlag.value = '🇺🇸';
     isLoading.value = false;
-    developer.log('AuthController reset', name: 'AuthController');
   }
 
-  Future<void> logout() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      await userStatusService.updateStatusOnAppStateChange(user.uid, AppLifecycleState.detached);
-    }
-    await FirebaseAuth.instance.signOut();
-    resetState();
+  Future<void> handlePostLoginNavigation() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) {
     Get.offAllNamed('/login');
-    developer.log('User logged out and state cleared', name: 'AuthController');
+    return;
   }
+
+  // ✅ Always show Create Account screen after login
+  Get.offAllNamed('/createAccount');
+}
+
+ 
+Future<void> logout() async {
+  _isLoggingOut = true; // ✅ block status updates during logout
+
+  final user = FirebaseAuth.instance.currentUser;
+  if (user != null) {
+    final uid = user.uid;
+
+    try {
+      await userStatusService.setOnline(uid, false);
+      developer.log('✅ User $uid set offline before logout', name: 'AuthController');
+    } catch (e) {
+      developer.log('❌ Failed to set user offline before logout: $e', name: 'AuthController');
+    }
+
+    userStatusService.detachLifecycleObserver();
+    
+  }
+
+  await FirebaseAuth.instance.signOut();
+
+  resetState();
+  Get.offAllNamed('/login');
+
+  _isLoggingOut = false; // ✅ allow future updates
+  Get.reset(); // clears all controllers except permanent ones
+
+}
+
+
+
 
   @override
   void onClose() {
