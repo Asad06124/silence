@@ -1,14 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/constants/sign_language_type.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:flutter/services.dart';
-
 
 class SignKey {
   final String assetPath;
-  final String insertText; // Not used here, but kept for consistency
+  final String insertText;
 
   SignKey({required this.assetPath, required this.insertText});
 }
@@ -17,7 +14,9 @@ class SignKeyboardController extends GetxController {
   final Rx<SignLanguageType> currentSignLanguage = SignLanguageType.english.obs;
   final RxBool isSignKeyboardVisible = false.obs;
 
-  // List of signs based on current language
+  // Holds temporarily selected icons as widgets
+  final RxList<Widget> selectedIcons = <Widget>[].obs;
+
   List<SignKey> get signs => _getSignsForType(currentSignLanguage.value);
 
   void toggleSignKeyboard() {
@@ -28,15 +27,50 @@ class SignKeyboardController extends GetxController {
     currentSignLanguage.value = type;
   }
 
-  // Send icon to ChatController
-  void sendIcon(String assetPath) {
-    final chatController = Get.find<ChatController>(tag: Get.arguments['otherUid'] as String? ?? '');
-    chatController.sendIconMessage(assetPath);
-    isSignKeyboardVisible.value = false; // Hide after sending
+  // Add icon widget to input
+  void addIconToInput(String assetPath) {
+    final chatController = Get.find<ChatController>(
+      tag: Get.arguments['otherUid'] as String? ?? '',
+    );
+
+    // Create icon widget
+    final iconWidget = Image.asset(
+      assetPath,
+      width: 40,
+      height: 40, // Increased size for text field
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => const Icon(Icons.error, color: Colors.red),
+    );
+
+    // Extract identifier for sending
+    final parts = assetPath.split('/');
+    if (parts.length < 4) return;
+    final language = parts[2];
+    final index = parts[3].replaceAll('.webp', '');
+    final iconIdentifier = '${language}_$index';
+
+    selectedIcons.add(iconWidget);
+    // Clear text input to avoid placeholders
+    chatController.inputController.clear();
+  }
+
+  // Called when user hits enter
+  Future<void> sendIconsIfAny(String otherUid) async {
+    if (selectedIcons.isEmpty) return;
+    final chatController = Get.find<ChatController>(tag: otherUid);
+    final iconIdentifiers = selectedIcons.asMap().entries.map((entry) {
+      final parts = signs[entry.key].assetPath.split('/');
+      final language = parts[2];
+      final index = parts[3].replaceAll('.webp', '');
+      return '${language}_$index';
+    }).toList();
+    await chatController.sendMultipleIcons(iconIdentifiers);
+    selectedIcons.clear();
+    chatController.inputController.clear();
   }
 
   List<SignKey> _getSignsForType(SignLanguageType type) {
-    String basePath = ''; // Initialize to avoid error
+    String basePath = '';
     int count = 0;
     switch (type) {
       case SignLanguageType.english:
@@ -54,10 +88,10 @@ class SignKeyboardController extends GetxController {
     }
 
     return List.generate(count, (i) {
-      final key = (i + 1).toString(); // e.g., "1", "2", ..., "20"
+      final key = (i + 1).toString();
       return SignKey(
         assetPath: '$basePath$key.webp',
-        insertText: '', // Not used
+        insertText: '',
       );
     });
   }

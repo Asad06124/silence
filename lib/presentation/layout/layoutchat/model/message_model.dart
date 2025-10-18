@@ -8,6 +8,7 @@ class MessageModel {
   final String type;
   final DateTime timestamp;
   final bool isRead;
+  final String? iconIdentifier;
 
   MessageModel({
     required this.id,
@@ -16,6 +17,7 @@ class MessageModel {
     required this.type,
     required this.timestamp,
     required this.isRead,
+    this.iconIdentifier,
   });
 
   /// Use this everywhere
@@ -28,6 +30,7 @@ class MessageModel {
       type: d['type'] ?? 'text',
       timestamp: (d['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isRead: d['isRead'] == true,
+      
     );
   }
 
@@ -37,5 +40,6 @@ class MessageModel {
         'type': type,
         'timestamp': Timestamp.fromDate(timestamp),
         'isRead': isRead,
+        'iconIdentifier': iconIdentifier,
       };
 }

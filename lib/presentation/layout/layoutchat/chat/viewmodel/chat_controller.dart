@@ -40,7 +40,7 @@ class ChatController extends GetxController {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       developer.log('⛔ Skipping chat listeners: no user signed in', name: 'ChatController');
-      return; // 🔒 Prevent listeners when unauthenticated
+      return;
     }
 
     if (otherUid.isEmpty) {
@@ -127,11 +127,9 @@ class ChatController extends GetxController {
       final fileName = '${DateTime.now().millisecondsSinceEpoch}_${mediaType}_${currentUid}';
       final storageRef = FirebaseStorage.instance.ref().child('chat_media/$otherUid/$fileName');
 
-      // Upload file to Firebase Storage
       final uploadTask = await storageRef.putFile(File(file.path));
       final downloadUrl = await uploadTask.ref.getDownloadURL();
 
-      // Create optimistic message
       final optimistic = MessageModel(
         id: 'local_${DateTime.now().millisecondsSinceEpoch}',
         senderId: currentUid!,
@@ -144,7 +142,6 @@ class ChatController extends GetxController {
       messages.add(optimistic);
       scrollToBottom();
 
-      // Send message via repository
       await _repo.sendText(otherUid, downloadUrl, type: mediaType);
       developer.log('Sent $mediaType message with URL: $downloadUrl', name: 'ChatController');
     } catch (e) {
@@ -152,20 +149,95 @@ class ChatController extends GetxController {
       developer.log('Error sending media: $e', name: 'ChatController');
     }
   }
-// In chat_controller.dart
-Future<void> sendIconMessage(String assetPath) async {
+
+  // ... (keep existing imports and code unchanged until sendIconMessage)
+
+Future<void> sendIconMessage(String iconIdentifier) async {
   try {
-    final byteData = await rootBundle.load(assetPath);
-    final directory = await getTemporaryDirectory();
-    final file = File('${directory.path}/temp_icon.webp');
-    await file.writeAsBytes(byteData.buffer.asUint8List());
-    await sendMediaMessage(file as XFile, 'image');
-    developer.log('Icon sent: $assetPath', name: 'ChatController');
+    final optimistic = MessageModel(
+      id: 'local_${DateTime.now().millisecondsSinceEpoch}_${iconIdentifier.hashCode}',
+      senderId: currentUid!,
+      text: iconIdentifier, // Use iconIdentifier directly
+      type: 'icon',
+      iconIdentifier: iconIdentifier, // Store as is
+      timestamp: DateTime.now(),
+      isRead: false,
+    );
+
+    messages.add(optimistic);
+    scrollToBottom();
+
+    await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
+    developer.log('Icon sent: $iconIdentifier', name: 'ChatController');
   } catch (e) {
     Get.snackbar('Error', 'Failed to send icon: $e');
     developer.log('Error sending icon: $e', name: 'ChatController');
   }
 }
+
+// ... (keep remaining code unchanged, including sendMultipleIcons)
+  // Called when user presses Enter after selecting an icon
+Future<void> sendSelectedIconOnEnter(String? iconIdentifier) async {
+  if (iconIdentifier == null || iconIdentifier.isEmpty) return;
+
+  try {
+    final optimistic = MessageModel(
+      id: 'local_${DateTime.now().millisecondsSinceEpoch}',
+      senderId: currentUid!,
+      text: iconIdentifier,
+      type: 'icon',
+      iconIdentifier: iconIdentifier,
+      timestamp: DateTime.now(),
+      isRead: false,
+    );
+
+    messages.add(optimistic);
+    scrollToBottom();
+
+    await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
+    developer.log('Icon sent via Enter: $iconIdentifier', name: 'ChatController');
+  } catch (e) {
+    Get.snackbar('Error', 'Failed to send icon via Enter: $e');
+    developer.log('Error sending icon via Enter: $e', name: 'ChatController');
+  }
+}
+
+
+  // New method to send multiple icons
+// ... (keep existing imports and code unchanged until sendMultipleIcons)
+
+// ... (keep existing imports and code unchanged until sendMultipleIcons)
+
+Future<void> sendMultipleIcons(List<String> iconIdentifiers) async {
+  try {
+    if (iconIdentifiers.isEmpty) return;
+
+    final combinedIdentifier = iconIdentifiers.join(','); // Combine into single string
+    final optimistic = MessageModel(
+      id: 'local_${DateTime.now().millisecondsSinceEpoch}',
+      senderId: currentUid!,
+      text: combinedIdentifier,
+      type: 'icon',
+      iconIdentifier: combinedIdentifier,
+      timestamp: DateTime.now(),
+      isRead: false,
+    );
+
+    messages.add(optimistic);
+    scrollToBottom();
+
+    await _repo.sendText(otherUid, combinedIdentifier, type: 'icon');
+    developer.log('Multiple icons sent: $combinedIdentifier', name: 'ChatController');
+  } catch (e) {
+    Get.snackbar('Error', 'Failed to send multiple icons: $e');
+    developer.log('Error sending multiple icons: $e', name: 'ChatController');
+  }
+}
+
+// ... (keep remaining code unchanged)
+
+// ... (keep remaining code unchanged)
+
   @override
   void onClose() {
     _messagesSub?.cancel();

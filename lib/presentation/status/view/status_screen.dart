@@ -65,7 +65,9 @@ class _StatusScreenState extends State<StatusScreen> {
 
       for (final key in keys) {
         final data = box.read(key);
-        if (data is Map && data.containsKey('path') && data.containsKey('timestamp')) {
+        if (data is Map &&
+            data.containsKey('path') &&
+            data.containsKey('timestamp')) {
           final ts = DateTime.tryParse(data['timestamp']);
           if (ts != null && now.difference(ts) > cacheDuration) {
             final file = File(data['path']);
@@ -94,7 +96,10 @@ class _StatusScreenState extends State<StatusScreen> {
 
         if (controller.groupedStatuses.isEmpty) {
           return const Center(
-            child: Text('No active statuses', style: TextStyle(color: Colors.white)),
+            child: Text(
+              'No active statuses',
+              style: TextStyle(color: Colors.white),
+            ),
           );
         }
 
@@ -120,9 +125,15 @@ class _StatusScreenState extends State<StatusScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Failed to load video', style: TextStyle(color: Colors.white)),
+                    const Text(
+                      'Failed to load video',
+                      style: TextStyle(color: Colors.white),
+                    ),
                     ElevatedButton(
-                      onPressed: () => controller.tryInitializeVideo(current.mediaUrl, false),
+                      onPressed: () => controller.tryInitializeVideo(
+                        current.mediaUrl,
+                        false,
+                      ),
                       child: const Text('Retry'),
                     ),
                   ],
@@ -137,7 +148,8 @@ class _StatusScreenState extends State<StatusScreen> {
                     width: MediaQuery.of(context).size.width,
                     height: MediaQuery.of(context).size.height,
                     child: AspectRatio(
-                      aspectRatio: controller.videoController!.value.aspectRatio.clamp(0.5, 2.0),
+                      aspectRatio: controller.videoController!.value.aspectRatio
+                          .clamp(0.5, 2.0),
                       child: VideoPlayerWidget(controller.videoController!),
                     ),
                   ),
@@ -154,7 +166,8 @@ class _StatusScreenState extends State<StatusScreen> {
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
-              } else if (snapshot.hasData && File(snapshot.data!).existsSync()) {
+              } else if (snapshot.hasData &&
+                  File(snapshot.data!).existsSync()) {
                 return Image.file(
                   File(snapshot.data!),
                   fit: BoxFit.cover,
@@ -167,11 +180,18 @@ class _StatusScreenState extends State<StatusScreen> {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
-                  placeholder: (context, url) => const Center(child: CircularProgressIndicator()),
+                  placeholder: (context, url) =>
+                      const Center(child: CircularProgressIndicator()),
                   errorWidget: (context, url, error) {
-                    if (kDebugMode) print('   - [StatusScreen] Image load error: $error, URL: $url');
+                    if (kDebugMode)
+                      print(
+                        '   - [StatusScreen] Image load error: $error, URL: $url',
+                      );
                     return const Center(
-                      child: Text('Failed to load image', style: TextStyle(color: Colors.white)),
+                      child: Text(
+                        'Failed to load image',
+                        style: TextStyle(color: Colors.white),
+                      ),
                     );
                   },
                 );
@@ -240,21 +260,43 @@ class _StatusScreenState extends State<StatusScreen> {
                 right: 10.w,
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
-                      onPressed: () {
-                        Get.back();
+                    GestureDetector(
+                      onTap: () {
                         controller.isStatusScreenActive.value = false;
+                        Get.back();
                       },
+                      child: const Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 28,
+                      ),
                     ),
                     SizedBox(width: 2.w),
-                    CircleAvatar(
-                      radius: 24.r,
-                      backgroundImage: current.profileImage.isNotEmpty
-                          ? NetworkImage(current.profileImage)
-                          : const AssetImage('assets/images/user_profile.png') as ImageProvider,
-                      backgroundColor: AppColors.primary.withOpacity(0.5),
+                    ClipOval(
+                      child: CachedNetworkImage(
+                        imageUrl: current.profileImage.isNotEmpty
+                            ? current.profileImage
+                            : '', // fallback handled below
+                        placeholder: (context, url) => Container(
+                          width: 48.r,
+                          height: 48.r,
+                          color: AppColors.primary.withOpacity(0.5),
+                          child: const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                        errorWidget: (context, url, error) => Image.asset(
+                          'assets/images/user_profile.png',
+                          width: 48.r,
+                          height: 48.r,
+                          fit: BoxFit.cover,
+                        ),
+                        width: 48.r,
+                        height: 48.r,
+                        fit: BoxFit.cover,
+                      ),
                     ),
+
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Column(
@@ -280,7 +322,11 @@ class _StatusScreenState extends State<StatusScreen> {
                     ),
                     if (current.userId == currentUid)
                       PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert, color: Colors.white, size: 28),
+                        icon: const Icon(
+                          Icons.more_vert,
+                          color: Colors.white,
+                          size: 28,
+                        ),
                         onSelected: (value) {
                           if (value == 'delete') {
                             controller.deleteStatus(current.id);
@@ -322,7 +368,10 @@ class _StatusScreenState extends State<StatusScreen> {
                             ),
                             Text(
                               current.likes.length.toString(),
-                              style: TextStyle(color: Colors.white, fontSize: 12.sp),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.sp,
+                              ),
                             ),
                           ],
                         ),
@@ -336,7 +385,10 @@ class _StatusScreenState extends State<StatusScreen> {
                         backgroundColor: const Color(0x33000000),
                         child: SvgPicture.asset(
                           'assets/icons/left_share.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
+                          ),
                           height: 25.h,
                           width: 25.w,
                         ),
@@ -350,7 +402,10 @@ class _StatusScreenState extends State<StatusScreen> {
                         backgroundColor: const Color(0x33000000),
                         child: SvgPicture.asset(
                           'assets/icons/right_share.svg',
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
+                          ),
                           height: 25.h,
                           width: 25.w,
                         ),

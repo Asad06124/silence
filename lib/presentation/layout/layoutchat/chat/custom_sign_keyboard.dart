@@ -49,7 +49,8 @@ class SignLanguageKeyboard extends StatelessWidget {
 
             final sign = signs[index];
             return GestureDetector(
-              onTap: () => signKeyboardController.sendIcon(sign.assetPath),
+              onTap: () => signKeyboardController.addIconToInput(sign.assetPath),
+
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.transparent,

@@ -2,11 +2,14 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:get/get.dart';
+import 'package:get/Get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:silence/core/constants/sign_language_type.dart';
 import 'package:silence/core/theme/app_colors.dart';
+import 'package:silence/presentation/layout/layoutchat/chat/custom_sign_keyboard.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
+import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/keyboard_controller.dart';
 import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -19,12 +22,36 @@ class ChatScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final args = Get.arguments as Map<String, dynamic>? ?? {};
     final otherUid = args['otherUid'] as String? ?? '';
-    developer.log('ChatScreen initialized with otherUid: $otherUid', name: 'ChatScreen');
+    final iconScrollController = ScrollController();
+
+    developer.log(
+      'ChatScreen initialized with otherUid: $otherUid',
+      name: 'ChatScreen',
+    );
+    String formatMessagePreview(String message, String type) {
+      if (type == 'image') {
+        return 'Photo';
+      } else if (type == 'video') {
+        return 'Video';
+      }
+      return message; // leave icon untouched
+    }
 
     final ChatController controller = Get.put(
       ChatController(otherUid: otherUid),
-      tag: otherUid, // Unique tag to avoid controller conflicts
+      tag: otherUid,
     );
+    final SignKeyboardController signKeyboardController = Get.put(
+      SignKeyboardController(),
+    );
+
+    // Scroll to the latest message when messages load
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (controller.messages.isNotEmpty) {
+        controller.scrollController.jumpTo(controller.scrollController.position.maxScrollExtent);
+        developer.log('Scrolled to latest message', name: 'ChatScreen');
+      }
+    });
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -72,10 +99,7 @@ class ChatScreen extends StatelessWidget {
                                 strokeWidth: 2.0,
                               ),
                             ),
-                            errorWidget: (context, url, error) => Image.asset(
-                              "assets/images/user_profile.png",
-                              fit: BoxFit.cover,
-                            ),
+                            errorWidget: (context, url, error) => Container(), // Removed static image
                           ),
                         ),
                       ),
@@ -134,10 +158,10 @@ class ChatScreen extends StatelessWidget {
                             other == null
                                 ? 'Loading...'
                                 : (other.isOnline
-                                    ? 'Online'
-                                    : (other.lastSeen != null
-                                        ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
-                                        : 'Unknown')),
+                                      ? 'Online'
+                                      : (other.lastSeen != null
+                                            ? 'Last seen ${_formatLastSeen(other.lastSeen!)}'
+                                            : 'Unknown')),
                             style: GoogleFonts.poppins(
                               fontSize: 13.36.sp,
                               fontWeight: FontWeight.w500,
@@ -167,7 +191,9 @@ class ChatScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
-                  date != null ? _formatDateHeader(date) : 'Today, ${_humanReadableDate(DateTime.now())}',
+                  date != null
+                      ? _formatDateHeader(date)
+                      : 'Today, ${_humanReadableDate(DateTime.now())}',
                   style: TextStyle(
                     fontFamily: "Poppins",
                     fontWeight: FontWeight.w400,
@@ -180,49 +206,59 @@ class ChatScreen extends StatelessWidget {
           }),
 
           /// CHAT LIST
-          Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
-              }
+ Expanded(
+  child: Obx(() {
+    if (controller.isLoading.value) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-              if (controller.messages.isEmpty) {
-                return const Center(child: Text('No messages yet'));
-              }
+    if (controller.messages.isEmpty) {
+      return const Center(child: Text('No messages yet'));
+    }
 
-              return ListView.builder(
-                controller: controller.scrollController,
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                itemCount: controller.messages.length,
-                itemBuilder: (context, index) {
-                  return VisibilityDetector(
-                    key: Key('message_$index'),
-                    onVisibilityChanged: (info) {
-                      if (info.visibleFraction > 0.5) {
-                        final firstVisibleIndex = index - 1 >= 0 ? index - 1 : index;
-                        controller.updateCurrentDate(firstVisibleIndex);
-                        developer.log('Visibility changed for index $index: ${info.visibleFraction}, updating date to ${controller.currentDate.value}', name: 'ChatScreen');
-                      }
-                    },
-                    child: controller.messages[index].senderId == controller.currentUid
-                        ? SenderTile(
-                            name: 'You',
-                            message: controller.messages[index].text,
-                            time: _formatTime(controller.messages[index].timestamp),
-                            isSeen: controller.messages[index].isRead,
-                            type: controller.messages[index].type,
-                          )
-                        : ReceiverTile(
-                            name: controller.otherUser.value?.name ?? 'User',
-                            message: controller.messages[index].text,
-                            time: _formatTime(controller.messages[index].timestamp),
-                            type: controller.messages[index].type,
-                          ),
-                  );
-                },
+    // Scroll to bottom after messages are loaded
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.scrollToBottom();
+    });
+
+    return ListView.builder(
+      controller: controller.scrollController,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      itemCount: controller.messages.length,
+      itemBuilder: (context, index) {
+        return VisibilityDetector(
+          key: Key('message_$index'),
+          onVisibilityChanged: (info) {
+            if (info.visibleFraction > 0.5) {
+              final firstVisibleIndex = index - 1 >= 0 ? index - 1 : index;
+              controller.updateCurrentDate(firstVisibleIndex);
+              developer.log(
+                'Visibility changed for index $index: ${info.visibleFraction}, updating date to ${controller.currentDate.value}',
+                name: 'ChatScreen',
               );
-            }),
-          ),
+            }
+          },
+          child: controller.messages[index].senderId == controller.currentUid
+              ? SenderTile(
+                  name: 'You',
+                  message: controller.messages[index].text,
+                  time: _formatTime(controller.messages[index].timestamp),
+                  isSeen: controller.messages[index].isRead,
+                  type: controller.messages[index].type,
+                )
+              : ReceiverTile(
+                  name: controller.otherUser.value?.name ?? 'User',
+                  message: controller.messages[index].text,
+                  time: _formatTime(controller.messages[index].timestamp),
+                  type: controller.messages[index].type,
+                ),
+        );
+      },
+    );
+  }),
+),
+
+
 
           /// BOTTOM BAR
           Container(
@@ -255,7 +291,11 @@ class ChatScreen extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             ListTile(
-                              leading: Icon(Icons.image, color: AppColors.primary, size: 24.sp),
+                              leading: Icon(
+                                Icons.image,
+                                color: AppColors.primary,
+                                size: 24.sp,
+                              ),
                               title: Text(
                                 'Photo',
                                 style: GoogleFonts.poppins(
@@ -268,21 +308,42 @@ class ChatScreen extends StatelessWidget {
                                 Navigator.pop(context);
                                 try {
                                   final picker = ImagePicker();
-                                  final file = await picker.pickImage(source: ImageSource.gallery);
+                                  final file = await picker.pickImage(
+                                    source: ImageSource.gallery,
+                                  );
                                   if (file != null) {
-                                    await controller.sendMediaMessage(file, 'image');
-                                    developer.log('Photo selected and sent', name: 'ChatScreen');
+                                    await controller.sendMediaMessage(
+                                      file,
+                                      'image',
+                                    );
+                                    developer.log(
+                                      'Photo selected and sent',
+                                      name: 'ChatScreen',
+                                    );
                                   } else {
-                                    Get.snackbar('Cancelled', 'No photo selected');
+                                    Get.snackbar(
+                                      'Cancelled',
+                                      'No photo selected',
+                                    );
                                   }
                                 } catch (e) {
-                                  Get.snackbar('Error', 'Failed to select photo: $e');
-                                  developer.log('Error selecting photo: $e', name: 'ChatScreen');
+                                  Get.snackbar(
+                                    'Error',
+                                    'Failed to select photo: $e',
+                                  );
+                                  developer.log(
+                                    'Error selecting photo: $e',
+                                    name: 'ChatScreen',
+                                  );
                                 }
                               },
                             ),
                             ListTile(
-                              leading: Icon(Icons.videocam, color: AppColors.primary, size: 24.sp),
+                              leading: Icon(
+                                Icons.videocam,
+                                color: AppColors.primary,
+                                size: 24.sp,
+                              ),
                               title: Text(
                                 'Video',
                                 style: GoogleFonts.poppins(
@@ -295,16 +356,33 @@ class ChatScreen extends StatelessWidget {
                                 Navigator.pop(context);
                                 try {
                                   final picker = ImagePicker();
-                                  final file = await picker.pickVideo(source: ImageSource.gallery);
+                                  final file = await picker.pickVideo(
+                                    source: ImageSource.gallery,
+                                  );
                                   if (file != null) {
-                                    await controller.sendMediaMessage(file, 'video');
-                                    developer.log('Video selected and sent', name: 'ChatScreen');
+                                    await controller.sendMediaMessage(
+                                      file,
+                                      'video',
+                                    );
+                                    developer.log(
+                                      'Video selected and sent',
+                                      name: 'ChatScreen',
+                                    );
                                   } else {
-                                    Get.snackbar('Cancelled', 'No video selected');
+                                    Get.snackbar(
+                                      'Cancelled',
+                                      'No video selected',
+                                    );
                                   }
                                 } catch (e) {
-                                  Get.snackbar('Error', 'Failed to select video: $e');
-                                  developer.log('Error selecting video: $e', name: 'ChatScreen');
+                                  Get.snackbar(
+                                    'Error',
+                                    'Failed to select video: $e',
+                                  );
+                                  developer.log(
+                                    'Error selecting video: $e',
+                                    name: 'ChatScreen',
+                                  );
                                 }
                               },
                             ),
@@ -332,53 +410,86 @@ class ChatScreen extends StatelessWidget {
 
                 /// Typing Box
                 Expanded(
-                  child: Container(
-                    height: 52.h,
-                    padding: EdgeInsets.symmetric(horizontal: 18.w),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(1000.r),
-                      border: Border.all(
-                        color: const Color(0xFFF3E8FF),
-                        width: 1.15,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: controller.inputController,
-                            decoration: const InputDecoration(
-                              hintText: "Type your message...",
-                              border: InputBorder.none,
+                  child: Obx(() => Container(
+                        height: 52.h,
+                        padding: EdgeInsets.symmetric(horizontal: 18.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(1000.r),
+                          border: Border.all(
+                            color: const Color(0xFFF3E8FF),
+                            width: 1.15,
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: controller.inputController,
+                                decoration: InputDecoration(
+                                  hintText: signKeyboardController.selectedIcons.isNotEmpty
+                                      ? ''
+                                      : 'Type your message...',
+                                  border: InputBorder.none,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
+                            if (signKeyboardController.selectedIcons.isNotEmpty)
+                              Row(
+                                children: signKeyboardController.selectedIcons
+                                    .map((icon) => Padding(
+                                          padding: EdgeInsets.only(left: 4.w),
+                                          child: icon,
+                                        ))
+                                    .toList(),
+                              ),
 
-                        /// Hand icon → opens language selection dialog
-                        GestureDetector(
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => const LanguageSelectionDialog(),
-                            );
-                          },
-                          child: SvgPicture.asset(
-                            "assets/icons/hand_icon.svg",
-                            width: 20.w,
-                            height: 20.h,
-                          ),
+                            /// Hand icon → toggles sign keyboard, long press opens language dialog
+                            GestureDetector(
+                              onTap: () {
+                                signKeyboardController.toggleSignKeyboard();
+                                if (signKeyboardController.isSignKeyboardVisible.value) {
+                                  FocusScope.of(context).unfocus(); // Hide system keyboard
+                                }
+                              },
+                              onLongPress: () {
+                                final scrollOffset = controller.scrollController.offset; // Save scroll position
+                                showDialog(
+                                  context: context,
+                                  builder: (_) => LanguageSelectionDialog(
+                                    onLanguageSelected: (SignLanguageType type) {
+                                      signKeyboardController.switchLanguage(type);
+                                      FocusScope.of(context).unfocus(); // Hide text keyboard after language change
+                                      Navigator.pop(context);
+                                      // Restore scroll position
+                                      Future.delayed(const Duration(milliseconds: 300), () {
+                                        controller.scrollController.jumpTo(scrollOffset);
+                                      });
+                                    },
+                                  ),
+                                );
+                              },
+                              child: SvgPicture.asset(
+                                "assets/icons/hand_icon.svg",
+                                width: 20.w,
+                                height: 20.h,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      )),
                 ),
                 SizedBox(width: 10.w),
 
                 /// Send button
                 GestureDetector(
-                  onTap: () {
-                    controller.sendTextMessage();
+                  onTap: () async {
+                    if (signKeyboardController.selectedIcons.isNotEmpty) {
+                      await signKeyboardController.sendIconsIfAny(otherUid);
+                    } else {
+                      controller.sendTextMessage();
+                    }
                   },
                   child: CircleAvatar(
                     radius: 20.r,
@@ -393,6 +504,13 @@ class ChatScreen extends StatelessWidget {
               ],
             ),
           ),
+
+          /// Sign Language Keyboard
+          Obx(() {
+            return signKeyboardController.isSignKeyboardVisible.value
+                ? const SignLanguageKeyboard()
+                : const SizedBox.shrink();
+          }),
         ],
       ),
     );
@@ -414,8 +532,18 @@ class ChatScreen extends StatelessWidget {
     if (diff.inHours < 24) return '${diff.inHours} hours ago';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul',
-      'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
@@ -433,13 +561,24 @@ class ChatScreen extends StatelessWidget {
 
   static String _humanReadableDate(DateTime d) {
     final months = [
-      'January', 'February', 'March', 'April', 'May', 'June', 'July',
-      'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return '${months[d.month - 1]} ${d.day}';
   }
 }
 
+// ... (keep MediaViewerScreen, ReceiverTile, SenderTile unchanged)
 /// FULL-SCREEN MEDIA VIEWER
 class MediaViewerScreen extends StatefulWidget {
   final String url;
@@ -460,16 +599,21 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
     super.initState();
     if (widget.type == 'video') {
       _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-        ..initialize().then((_) {
-          if (mounted) {
-            setState(() {
-              _isInitialized = true;
+        ..initialize()
+            .then((_) {
+              if (mounted) {
+                setState(() {
+                  _isInitialized = true;
+                });
+              }
+            })
+            .catchError((e) {
+              developer.log(
+                'Error initializing video: $e',
+                name: 'MediaViewerScreen',
+              );
+              Get.snackbar('Error', 'Failed to load video');
             });
-          }
-        }).catchError((e) {
-          developer.log('Error initializing video: $e', name: 'MediaViewerScreen');
-          Get.snackbar('Error', 'Failed to load video');
-        });
     }
   }
 
@@ -493,18 +637,17 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
                     placeholder: (context, url) => const Center(
                       child: CircularProgressIndicator(color: Colors.white),
                     ),
-                    errorWidget: (context, url, error) => const Icon(
-                      Icons.error,
-                      color: Colors.white,
-                      size: 40,
-                    ),
+                    errorWidget: (context, url, error) =>
+                        const Icon(Icons.error, color: Colors.white, size: 40),
                   )
                 : _isInitialized && _videoController != null
-                    ? AspectRatio(
-                        aspectRatio: _videoController!.value.aspectRatio,
-                        child: VideoPlayer(_videoController!),
-                      )
-                    : const Center(child: CircularProgressIndicator(color: Colors.white)),
+                ? AspectRatio(
+                    aspectRatio: _videoController!.value.aspectRatio,
+                    child: VideoPlayer(_videoController!),
+                  )
+                : const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
           ),
           if (widget.type == 'video' && _isInitialized)
             Center(
@@ -525,7 +668,9 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
                   ),
                   padding: EdgeInsets.all(10.w),
                   child: Icon(
-                    _videoController!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                    _videoController!.value.isPlaying
+                        ? Icons.pause
+                        : Icons.play_arrow,
                     color: Colors.white,
                     size: 60.sp,
                   ),
@@ -546,6 +691,7 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
   }
 }
 
+/// RECEIVER MESSAGE TILE
 /// RECEIVER MESSAGE TILE
 class ReceiverTile extends StatelessWidget {
   final String name;
@@ -616,6 +762,29 @@ class ReceiverTile extends StatelessWidget {
                     height: 1.0,
                   ),
                 )
+              else if (type == 'icon')
+                Wrap(
+                  spacing: 4.w,
+                  runSpacing: 4.h,
+                  children: message.split(',').map((id) {
+                    final parts = id.split('_');
+                    if (parts.length == 2) {
+                      return Image.asset(
+                        'assets/signs/${parts[0]}/${parts[1]}.webp',
+                        width: 40.w,
+                        height: 40.h,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          print(
+                            'Error loading asset for id: $id, error: $error',
+                          ); // Debug log
+                          return const Icon(Icons.error, color: Colors.red);
+                        },
+                      );
+                    }
+                    return const SizedBox.shrink(); // Fallback for invalid format
+                  }).toList(),
+                )
               else
                 GestureDetector(
                   onTap: () {
@@ -633,13 +802,18 @@ class ReceiverTile extends StatelessWidget {
                               placeholder: (context, url) => const Center(
                                 child: CircularProgressIndicator(),
                               ),
-                              errorWidget: (context, url, error) => const Icon(Icons.error),
+                              errorWidget: (context, url, error) =>
+                                  const Icon(Icons.error),
                             )
                           : Container(
                               width: 100.w,
                               height: 100.h,
                               color: Colors.grey[300],
-                              child: const Icon(Icons.videocam, color: Colors.black, size: 40),
+                              child: const Icon(
+                                Icons.videocam,
+                                color: Colors.black,
+                                size: 40,
+                              ),
                             ),
                       if (type == 'video')
                         Icon(
@@ -739,6 +913,29 @@ class SenderTile extends StatelessWidget {
                       height: 1.0,
                     ),
                   )
+                else if (type == 'icon')
+                  Wrap(
+                    spacing: 4.w,
+                    runSpacing: 4.h,
+                    children: message.split(',').map((id) {
+                      final parts = id.split('_');
+                      if (parts.length == 2) {
+                        return Image.asset(
+                          'assets/signs/${parts[0]}/${parts[1]}.webp',
+                          width: 40.w,
+                          height: 40.h,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            print(
+                              'Error loading asset for id: $id, error: $error',
+                            ); // Debug log
+                            return const Icon(Icons.error, color: Colors.red);
+                          },
+                        );
+                      }
+                      return const SizedBox.shrink(); // Fallback for invalid format
+                    }).toList(),
+                  )
                 else
                   GestureDetector(
                     onTap: () {
@@ -756,13 +953,18 @@ class SenderTile extends StatelessWidget {
                                 placeholder: (context, url) => const Center(
                                   child: CircularProgressIndicator(),
                                 ),
-                                errorWidget: (context, url, error) => const Icon(Icons.error),
+                                errorWidget: (context, url, error) =>
+                                    const Icon(Icons.error),
                               )
                             : Container(
                                 width: 100.w,
                                 height: 100.h,
                                 color: Colors.grey[300],
-                                child: const Icon(Icons.videocam, color: Colors.black, size: 40),
+                                child: const Icon(
+                                  Icons.videocam,
+                                  color: Colors.black,
+                                  size: 40,
+                                ),
                               ),
                         if (type == 'video')
                           Icon(

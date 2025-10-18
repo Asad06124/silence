@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,13 +9,19 @@ import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 class InboxController extends GetxController {
   final ChatRepository _repo = ChatRepository();
   ChatRepository get repo => _repo;
-  final RxList<ChatModel> chats = <ChatModel>[].obs; // Inbox chats
-  final RxList<ChatModel> archivedChats = <ChatModel>[].obs; // Archive chats
+
+  // ✅ Inbox + Archive Lists
+  final RxList<ChatModel> chats = <ChatModel>[].obs;
+  final RxList<ChatModel> archivedChats = <ChatModel>[].obs;
+
+  // ✅ Filtered lists (based on search)
+  final RxList<ChatModel> filteredChats = <ChatModel>[].obs;
+  final RxList<ChatModel> filteredArchivedChats = <ChatModel>[].obs;
+
+  // ✅ Other states
   final RxMap<String, AppUser> userProfiles = <String, AppUser>{}.obs;
   final RxBool isLoading = true.obs;
-  final RxString searchQuery = ''.obs; // Search query for both screens
-  final RxList<ChatModel> filteredChats = <ChatModel>[].obs; // Filtered inbox
-  final RxList<ChatModel> filteredArchivedChats = <ChatModel>[].obs; // Filtered archive
+  final RxString searchQuery = ''.obs;
 
   StreamSubscription<List<ChatModel>>? _inboxSub;
   StreamSubscription<List<ChatModel>>? _archiveSub;
@@ -25,35 +30,38 @@ class InboxController extends GetxController {
   void onInit() {
     super.onInit();
     _listenInbox();
-    //_listenArchive();
-    // Update filtered lists when search query changes
-    searchQuery.listen((query) {
-      _filterChats(query);
+    _listenArchive();
+
+    // 🔍 Re-filter when search query changes
+    searchQuery.listen((query) => _filterChats(query));
+  }
+
+  void _listenInbox() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    _inboxSub?.cancel();
+    _inboxSub = _repo.inboxStream().listen((list) {
+      chats.assignAll(list);
+      _filterChats(searchQuery.value);
+      _updateUserProfiles(list);
+      isLoading.value = false;
     });
   }
 
-void _listenInbox() {
-  final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return; // 🔒 Prevent listener when unauthenticated
+  void _listenArchive() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
 
+    _archiveSub?.cancel();
+    _archiveSub = _repo.archiveStream().listen((list) {
+      archivedChats.assignAll(list);
+      _filterChats(searchQuery.value);
+      _updateUserProfiles(list);
+    });
+  }
 
-  _inboxSub = _repo.inboxStream().listen((list) {
-    chats.assignAll(list);
-    _filterChats(searchQuery.value); // Apply filter on update
-    _updateUserProfiles(list);
-    isLoading.value = false;
-  });
-}
-
-
-  // void _listenArchive() {
-  //   _archiveSub = _repo.archiveStream().listen((list) {
-  //     archivedChats.assignAll(list);
-  //     _filterChats(searchQuery.value); // Apply filter on update
-  //     _updateUserProfiles(list);
-  //   });
-  // }
-
+  /// 🧠 Update local cache of user profiles
   void _updateUserProfiles(List<ChatModel> chatList) {
     for (var chat in chatList) {
       final otherId = chat.participants.firstWhere(
@@ -67,41 +75,62 @@ void _listenInbox() {
       }
     }
   }
-Future<void> migrateStatuses() async {
-  final statuses = await FirebaseFirestore.instance.collection('statuses').get();
-  final batch = FirebaseFirestore.instance.batch();
-  for (var doc in statuses.docs) {
-    if (!doc.data().containsKey('viewedBy')) {
-      batch.update(doc.reference, {
-        'viewedBy': [],
-        'likes': [],
-      });
-      print('   - [Migration] Added viewedBy and likes to status ${doc.id}');
-    }
-  }
-  await batch.commit();
-  print('✅ [Migration] Added viewedBy and likes to all statuses');
-}
+
+  /// 🔍 Filters chats in real-time for both inbox & archive
   void _filterChats(String query) {
     if (query.isEmpty) {
       filteredChats.assignAll(chats);
       filteredArchivedChats.assignAll(archivedChats);
     } else {
-      filteredChats.assignAll(chats.where((chat) {
-        final otherId = chat.participants.firstWhere((id) => id != _repo.currentUid);
-        final userName = userProfiles[otherId]?.name.toLowerCase() ?? '';
-        return userName.contains(query.toLowerCase());
-      }).toList());
-      filteredArchivedChats.assignAll(archivedChats.where((chat) {
-        final otherId = chat.participants.firstWhere((id) => id != _repo.currentUid);
-        final userName = userProfiles[otherId]?.name.toLowerCase() ?? '';
-        return userName.contains(query.toLowerCase());
-      }).toList());
+      final q = query.toLowerCase();
+      filteredChats.assignAll(
+        chats.where((chat) {
+          final otherId = chat.participants.firstWhere((id) => id != _repo.currentUid);
+          final userName = userProfiles[otherId]?.name.toLowerCase() ?? '';
+          return userName.contains(q);
+        }).toList(),
+      );
+
+      filteredArchivedChats.assignAll(
+        archivedChats.where((chat) {
+          final otherId = chat.participants.firstWhere((id) => id != _repo.currentUid);
+          final userName = userProfiles[otherId]?.name.toLowerCase() ?? '';
+          return userName.contains(q);
+        }).toList(),
+      );
     }
   }
 
   void updateSearch(String query) {
     searchQuery.value = query;
+  }
+
+  /// 🔄 Move a chat to archive (and remove from inbox automatically)
+  Future<void> archiveChat(String otherUid) async {
+    await _repo.archiveChat(otherUid);
+    // The inbox stream will auto-update (Firestore real-time listener)
+  }
+
+  /// 🔄 Move a chat back to inbox
+  Future<void> unarchiveChat(String otherUid) async {
+    await _repo.unarchiveChat(otherUid);
+    // Archive stream auto-updates
+  }
+
+  /// 🧩 Data migration utility (unchanged)
+  Future<void> migrateStatuses() async {
+    final statuses = await FirebaseFirestore.instance.collection('statuses').get();
+    final batch = FirebaseFirestore.instance.batch();
+
+    for (var doc in statuses.docs) {
+      if (!doc.data().containsKey('viewedBy')) {
+        batch.update(doc.reference, {'viewedBy': [], 'likes': []});
+        print('   - [Migration] Added viewedBy and likes to status ${doc.id}');
+      }
+    }
+
+    await batch.commit();
+    print('✅ [Migration] Added viewedBy and likes to all statuses');
   }
 
   @override

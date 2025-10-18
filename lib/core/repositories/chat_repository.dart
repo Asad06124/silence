@@ -9,8 +9,8 @@ class ChatRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  //String get currentUid => _auth.currentUser!.uid;
- String? get currentUid => FirebaseAuth.instance.currentUser?.uid;
+  String? get currentUid => FirebaseAuth.instance.currentUser?.uid;
+
   String _chatId(String otherUid) {
     final ids = [currentUid, otherUid]..sort();
     return ids.join('_');
@@ -54,31 +54,48 @@ class ChatRepository {
       return AppUser.fromDoc(doc);
     });
   }
+Future<void> sendText(String otherUid, String text, {String type = 'text'}) async {
+  final chatId = _chatId(otherUid);
+  final msgRef = _db.collection('chats').doc(chatId).collection('messages').doc();
 
-  Future<void> sendText(String otherUid, String text, {String type = 'text'}) async {
-    final chatId = _chatId(otherUid);
-    final msgRef = _db.collection('chats').doc(chatId).collection('messages').doc();
+  await msgRef.set({
+    'senderId': currentUid,
+    'text': text,
+    'type': type,
+    'timestamp': FieldValue.serverTimestamp(),
+    'isRead': false,
+  });
 
-    await msgRef.set({
-      'senderId': currentUid,
-      'text': text,
-      'type': type,
-      'timestamp': FieldValue.serverTimestamp(),
-      'isRead': false,
-    });
-
-    await _db.collection('chats').doc(chatId).set({
-      'lastMessage': type == 'text' ? text : '[${type.capitalizeFirst}]',
-      'lastSender': currentUid,
-      'lastTimestamp': FieldValue.serverTimestamp(),
-      'unread': {
-        currentUid: 0,
-        otherUid: FieldValue.increment(1),
-      },
-    }, SetOptions(merge: true));
-
-    print('   - [Send Text] Sent $type message to $chatId, Updated unread for $otherUid');
+  // 👇 Determine a user-friendly preview for the inbox
+  String lastMessage;
+  if (type == 'icon') {
+    lastMessage = 'Sign message';
+  } else if (type == 'image') {
+    lastMessage = '📷 Photo';
+  } else if (type == 'video') {
+    lastMessage = '🎥 Video';
+  } else if (type == 'audio') {
+    lastMessage = '🎧 Audio';
+  } else if (type == 'file') {
+    lastMessage = '📄 File';
+  } else {
+    lastMessage = text;
   }
+
+  // 👇 Save metadata including message type
+  await _db.collection('chats').doc(chatId).set({
+    'lastMessage': lastMessage,
+    'lastMessageType': type,
+    'lastSender': currentUid,
+    'lastTimestamp': FieldValue.serverTimestamp(),
+    'unread': {
+      currentUid: 0,
+      otherUid: FieldValue.increment(1),
+    },
+  }, SetOptions(merge: true));
+
+  print('   - [Send Text] Sent $type message to $chatId, Updated unread for $otherUid');
+}
 
   Future<void> markRead(String otherUid) async {
     final chatId = _chatId(otherUid);

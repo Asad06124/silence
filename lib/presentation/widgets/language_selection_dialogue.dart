@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
 import 'package:silence/core/theme/app_colors.dart';
+import 'package:silence/core/constants/sign_language_type.dart'; // Import the enum
 
 class LanguageSelectionDialog extends StatelessWidget {
-  const LanguageSelectionDialog({super.key});
+  final Function(SignLanguageType)? onLanguageSelected;
+
+  const LanguageSelectionDialog({super.key, this.onLanguageSelected});
 
   @override
   Widget build(BuildContext context) {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-      child: SingleChildScrollView( // Added for responsiveness
+      child: SingleChildScrollView(
         child: Container(
           width: 180.w,
           padding: EdgeInsets.all(16.w),
@@ -21,14 +26,13 @@ class LanguageSelectionDialog extends StatelessWidget {
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.9, // Limit height to 90% of screen
+              maxHeight: MediaQuery.of(context).size.height * 0.9,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min, // Use minimum space
+              mainAxisSize: MainAxisSize.min,
               children: [
                 /// Header
-                /// Header with Close Icon
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -52,8 +56,6 @@ class LanguageSelectionDialog extends StatelessWidget {
                         ),
                       ],
                     ),
-
-                    /// Close (X) Icon
                     GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
                       child: Icon(Icons.close, size: 20.sp, color: Colors.black),
@@ -71,11 +73,11 @@ class LanguageSelectionDialog extends StatelessWidget {
                     color: const Color(0xFF6B7280),
                   ),
                 ),
-                Divider(height: 32.h, color: const Color(0xFFE5E7EB)), // Added divider
+                Divider(height: 32.h, color: const Color(0xFFE5E7EB)),
 
                 SizedBox(height: 16.h),
 
-                /// Section - Text Languages
+                /// Section - Text Languages (Optional, can be ignored for now)
                 Row(
                   children: [
                     Icon(
@@ -96,37 +98,10 @@ class LanguageSelectionDialog extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 10.h),
-
-                _buildLanguageTile("Arabic", "العربية"),
-                _buildLanguageTile("Hebrew", "עברית"),
+                _buildLanguageTile("Arabic", "العربية", icon: null),
+                _buildLanguageTile("Hebrew", "עברית", icon: null),
 
                 Divider(height: 32.h, color: const Color(0xFFE5E7EB)),
-
-                /// Section - Language Settings
-                Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 23.0),
-                      child: Icon(
-                        Icons.settings,
-                        color: AppColors.primary,
-                        size: 18.sp,
-                      ),
-                    ),
-                    SizedBox(width: 12.w), // <-- Added more padding
-                    Text(
-                      "Language Settings",
-                      style: TextStyle(
-                        fontFamily: "Poppins",
-                        fontWeight: FontWeight.w500,
-                        fontSize: 15.sp,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-
-                SizedBox(height: 25.h),
 
                 /// Section - Sign Languages
                 Row(
@@ -155,16 +130,19 @@ class LanguageSelectionDialog extends StatelessWidget {
                   "American Sign Language",
                   "ASL - English",
                   icon: "assets/icons/hand_icon.svg",
+                  onTap: () => onLanguageSelected?.call(SignLanguageType.english),
                 ),
                 _buildLanguageTile(
                   "لغة الإشارة العربية",
                   "Arabic Sign Language",
                   icon: "assets/icons/hand_icon.svg",
+                  onTap: () => onLanguageSelected?.call(SignLanguageType.arabic),
                 ),
                 _buildLanguageTile(
                   "שפת הסימנים העברית",
                   "Israeli Sign Language",
                   icon: "assets/icons/hand_icon.svg",
+                  onTap: () => onLanguageSelected?.call(SignLanguageType.israel),
                 ),
               ],
             ),
@@ -174,72 +152,74 @@ class LanguageSelectionDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildLanguageTile(String title, String subtitle, {String? icon}) {
+  Widget _buildLanguageTile(String title, String subtitle, {String? icon, VoidCallback? onTap}) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8.h),
-      child: Row(
-        children: [
-          if (icon == null) // Text languages (Arabic, Hebrew) use default icon
-            Container(
-              width: 32.w,
-              height: 32.h,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF3F4F6), // Circular #F3F4F6 bg for text languages
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Icon(
-                  Icons.language,
-                  color: const Color(0xFF6B7280),
-                  size: 20.sp,
+      child: GestureDetector(
+        onTap: onTap ?? () => Navigator.of(Get.context!).pop(), // Default to close if no onTap
+        child: Row(
+          children: [
+            if (icon == null)
+              Container(
+                width: 32.w,
+                height: 32.h,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3F4F6),
+                  shape: BoxShape.circle,
                 ),
-              ),
-            )
-          else // Sign languages use the provided SVG icon
-            Container(
-              width: 32.w,
-              height: 32.h,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF3F4F6), // Circular #F3F4F6 bg for all
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: SvgPicture.asset(
-                  icon,
-                  width: 16.w,
-                  height: 16.h,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: "Poppins",
-                    fontWeight: FontWeight.w500,
-                    fontSize: 15.sp,
-                    color: Colors.black,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontFamily: "Poppins",
-                    fontWeight: FontWeight.w400,
-                    fontSize: 12.sp,
+                child: Center(
+                  child: Icon(
+                    Icons.language,
                     color: const Color(0xFF6B7280),
+                    size: 20.sp,
                   ),
                 ),
-              ],
+              )
+            else
+              Container(
+                width: 32.w,
+                height: 32.h,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3F4F6),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: SvgPicture.asset(
+                    icon,
+                    width: 16.w,
+                    height: 16.h,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: "Poppins",
+                      fontWeight: FontWeight.w500,
+                      fontSize: 15.sp,
+                      color: Colors.black,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontFamily: "Poppins",
+                      fontWeight: FontWeight.w400,
+                      fontSize: 12.sp,
+                      color: const Color(0xFF6B7280),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

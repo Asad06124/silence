@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'; 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +8,6 @@ import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:silence/core/services/permission_manager.dart';
-
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/side_drawer_screen.dart';
@@ -25,15 +24,40 @@ class InboxScreen extends StatefulWidget {
 class _InboxScreenState extends State<InboxScreen> {
   int _selectedIndex = -1;
   final ChatRepository _chatRepository = ChatRepository();
+String _formatMessagePreview(Map<String, dynamic> chatData) {
+  final type = chatData['lastMessageType'] ?? 'text';
+  final message = chatData['lastMessage'] ?? '';
+
+  if (type == 'icon') {
+    final icons = message.split(',');
+    if (icons.length == 1) {
+      return 'Sign message';
+    } else {
+      return '${icons.length} signs';
+    }
+  } else if (type == 'image') {
+    return '📷 Photo';
+  } else if (type == 'video') {
+    return '🎥 Video';
+  } else if (type == 'audio') {
+    return '🎧 Audio';
+  } else if (type == 'file') {
+    return '📄 File';
+  }
+  return message;
+}
+
   @override
   void initState() {
     super.initState();
     _requestPermissions();
   }
+
   Future<void> _requestPermissions() async {
     final permissionManager = Get.find<PermissionManager>();
     await permissionManager.requestAllRequiredPermissions();
   }
+
   String _getGreeting() {
     final hour = DateTime.now().hour;
     if (hour >= 5 && hour < 12) return easy.tr('good_morning');
@@ -46,7 +70,6 @@ class _InboxScreenState extends State<InboxScreen> {
   Widget build(BuildContext context) {
     final statusController = Get.put(StatusController());
     final currentUid = FirebaseAuth.instance.currentUser!.uid;
-    
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -57,87 +80,119 @@ class _InboxScreenState extends State<InboxScreen> {
       child: Scaffold(
         drawer: const SideDrawerScreen(),
         backgroundColor: AppColors.secondary,
-        body: StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('chats')
-              .where('participants', arrayContains: currentUid)
-              .orderBy('lastTimestamp', descending: true)
-              .snapshots(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final chats = snapshot.data?.docs ?? [];
+       body: StreamBuilder<QuerySnapshot>(
+  stream: FirebaseFirestore.instance
+      .collection('chats')
+      .where('participants', arrayContains: currentUid)
+      .orderBy('lastTimestamp', descending: true)
+      .snapshots(),
+  builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-            return Column(
-              children: [
-                _buildHeader(context),
-                SizedBox(height: 15.h),
-                _buildStatusRow(statusController),
-                Expanded(
-                  child: ListView.builder(
-                    padding: EdgeInsets.only(top: 10.h),
-                    itemCount: chats.length,
-                    itemBuilder: (context, index) {
-                      final chatDoc = chats[index];
-                      final chatData = chatDoc.data() as Map<String, dynamic>;
-                      final participants = List<String>.from(chatData['participants'] ?? []);
-                      final otherId = participants.firstWhere((id) => id != currentUid, orElse: () => '');
+    // 🔹 Filter out archived chats for current user
+    final allChats = snapshot.data?.docs ?? [];
+    final chats = allChats.where((doc) {
+      final data = doc.data() as Map<String, dynamic>;
+      final archivedBy = List<String>.from(data['archivedBy'] ?? []);
+      return !archivedBy.contains(currentUid);
+    }).toList();
 
-                      final unreadCount = (chatData['unread.$currentUid'] as int?) ??
-                          (chatData['unread']?[currentUid] as int?) ??
-                          0;
+    return Column(
+      children: [
+        _buildHeader(context),
+        SizedBox(height: 15.h),
+        _buildStatusRow(statusController),
+        Expanded(
+          child: ListView.builder(
+            padding: EdgeInsets.only(top: 10.h),
+            itemCount: chats.length,
+            itemBuilder: (context, index) {
+              final chatDoc = chats[index];
+              final chatData = chatDoc.data() as Map<String, dynamic>;
+              final participants =
+                  List<String>.from(chatData['participants'] ?? []);
+              final otherId = participants.firstWhere(
+                (id) => id != currentUid,
+                orElse: () => '',
+              );
 
-                      final message = chatData['lastMessage'] ?? easy.tr('no_messages_yet');
-                      final time = (chatData['lastTimestamp'] as Timestamp?)
-                              ?.toDate()
-                              .toLocal()
-                              .toString()
-                              .substring(11, 16) ??
-                          '';
+              final unreadCount = (chatData['unread.$currentUid'] as int?) ??
+                  (chatData['unread']?[currentUid] as int?) ??
+                  0;
+final message = _formatMessagePreview(chatData);
 
-                      return StreamBuilder<DocumentSnapshot>(
-                        stream: FirebaseFirestore.instance.collection('users').doc(otherId).snapshots(),
-                        builder: (context, userSnap) {
-                          if (!userSnap.hasData) return const SizedBox.shrink();
+              final time = (chatData['lastTimestamp'] as Timestamp?)
+                      ?.toDate()
+                      .toLocal()
+                      .toString()
+                      .substring(11, 16) ??
+                  '';
 
-                          final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
-                          final name = userData['name'] ?? easy.tr('unknown');
-                          final avatar = userData['profileImage'] ?? '';
-                          final isOnline = userData['isOnline'] ?? false;
+              return StreamBuilder<DocumentSnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(otherId)
+                    .snapshots(),
+                builder: (context, userSnap) {
+                  if (!userSnap.hasData) return const SizedBox.shrink();
 
-                          return ChatItem(
-                            isOnline: isOnline,
-                            avatarPath: avatar,
-                            name: name,
-                            message: message,
-                            time: time,
-                            unreadCount: unreadCount,
-                            isSelected: _selectedIndex == index,
-                            onTap: () {
-                              setState(() {
-                                _selectedIndex = index;
-                              });
-                              _chatRepository.markRead(otherId);
-                              Get.toNamed(
-                                '/chatscreen',
-                                arguments: {'otherUid': otherId},
-                              );
-                            },
-                          );
-                        },
+                  final userData =
+                      userSnap.data!.data() as Map<String, dynamic>? ?? {};
+                  final name = userData['name'] ?? easy.tr('unknown');
+                  final avatar = userData['profileImage'] ?? '';
+                  final isOnline = userData['isOnline'] ?? false;
+
+                  return GestureDetector(
+                    onLongPress: () async {
+                      // 🔹 Archive logic
+                      await FirebaseFirestore.instance
+                          .collection('chats')
+                          .doc(chatDoc.id)
+                          .update({
+                        'archivedBy': FieldValue.arrayUnion([currentUid]),
+                      });
+                      Get.snackbar(
+                        easy.tr('chat_archived'),
+                        easy.tr('moved_to_archive'),
+                        snackPosition: SnackPosition.BOTTOM,
                       );
                     },
-                  ),
-                ),
-              ],
-            );
-          },
+                    child: ChatItem(
+                      isOnline: isOnline,
+                      avatarPath: avatar,
+                      name: name,
+                      message: message,
+                      time: time,
+                      unreadCount: unreadCount,
+                      isSelected: _selectedIndex == index,
+                      onTap: () {
+                        setState(() {
+                          _selectedIndex = index;
+                        });
+                        _chatRepository.markRead(otherId);
+                        Get.toNamed(
+                          '/chatscreen',
+                          arguments: {'otherUid': otherId},
+                        );
+                      },
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
+      ],
+    );
+  },
+),
+
       ),
     );
   }
-  
+
   Widget _buildHeader(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser!;
     return StreamBuilder<DocumentSnapshot>(
@@ -203,7 +258,6 @@ class _InboxScreenState extends State<InboxScreen> {
 
     return Obx(() {
       final statusGroups = controller.groupedStatuses;
-
       final userStatuses = statusGroups.firstWhere(
         (group) => group.isNotEmpty && group[0].userId == currentUid,
         orElse: () => <StatusModel>[],
@@ -234,7 +288,6 @@ class _InboxScreenState extends State<InboxScreen> {
                 final userData = userSnap.data!.data() as Map<String, dynamic>? ?? {};
                 final name = userData['name'] ?? easy.tr('user');
                 final profileImage = userData['profileImage'] ?? '';
-
                 final displayName = userId == currentUid ? easy.tr('your_status') : name;
 
                 bool hasUnseenStatus = false;
@@ -268,11 +321,7 @@ class _InboxScreenState extends State<InboxScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2.w),
                           ),
-                          child: Icon(
-                            Icons.add,
-                            color: Colors.white,
-                            size: 20.sp,
-                          ),
+                          child: Icon(Icons.add, color: Colors.white, size: 20.sp),
                         ),
                       ),
                     ],
@@ -289,7 +338,8 @@ class _InboxScreenState extends State<InboxScreen> {
                             if (userStatuses.isEmpty) {
                               Get.toNamed('/addstatusscreen');
                             } else {
-                              final groupIndex = statusGroups.indexWhere((group) => group.isNotEmpty && group[0].userId == currentUid);
+                              final groupIndex = statusGroups.indexWhere(
+                                  (group) => group.isNotEmpty && group[0].userId == currentUid);
                               if (groupIndex != -1) {
                                 await controller.goTo(groupIndex, 0);
                                 Get.toNamed('/statusscreen', arguments: {
@@ -301,12 +351,16 @@ class _InboxScreenState extends State<InboxScreen> {
                           } else {
                             for (var status in userStatuses) {
                               if (!status.viewedBy.contains(currentUid)) {
-                                await FirebaseFirestore.instance.collection('statuses').doc(status.id).update({
+                                await FirebaseFirestore.instance
+                                    .collection('statuses')
+                                    .doc(status.id)
+                                    .update({
                                   'viewedBy': FieldValue.arrayUnion([currentUid]),
                                 });
                               }
                             }
-                            final groupIndex = statusGroups.indexWhere((group) => group.isNotEmpty && group[0].userId == userId);
+                            final groupIndex = statusGroups.indexWhere(
+                                (group) => group.isNotEmpty && group[0].userId == userId);
                             if (groupIndex != -1) {
                               await controller.goTo(groupIndex, 0);
                               Get.toNamed('/statusscreen', arguments: {
@@ -319,11 +373,7 @@ class _InboxScreenState extends State<InboxScreen> {
                         child: avatarWidget,
                       ),
                       SizedBox(height: 5.h),
-                      SubHeadingDm16(
-                        displayName,
-                        fontSize: 15.sp,
-                        color: const Color(0xFF1A202C),
-                      ),
+                      SubHeadingDm16(displayName, fontSize: 15.sp, color: const Color(0xFF1A202C)),
                     ],
                   ),
                 );
@@ -335,7 +385,6 @@ class _InboxScreenState extends State<InboxScreen> {
     });
   }
 }
-
 
 
 class ChatItem extends StatelessWidget {
