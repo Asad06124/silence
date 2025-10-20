@@ -1,20 +1,16 @@
-const functions = require("firebase-functions/v2");
+const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 
 admin.initializeApp();
 
-exports.sendMessageNotification = functions.firestore.onDocumentCreated(
-  "chats/{chatId}/messages/{messageId}",
-  async (event) => {
-    const message = event.data.data();
-    const chatId = event.params.chatId;
+exports.sendMessageNotification = functions.firestore
+  .document("chats/{chatId}/messages/{messageId}")
+  .onCreate(async (snapshot, context) => {
+    const message = snapshot.data();
+    const chatId = context.params.chatId;
 
     try {
-      // Get chat document
-      const chatDoc = await admin.firestore()
-        .collection("chats")
-        .doc(chatId)
-        .get();
+      const chatDoc = await admin.firestore().collection("chats").doc(chatId).get();
       if (!chatDoc.exists) {
         console.error(`Chat document not found: ${chatId}`);
         return null;
@@ -27,68 +23,47 @@ exports.sendMessageNotification = functions.firestore.onDocumentCreated(
         return null;
       }
 
-      // Get recipient's FCM token
-      const recipientDoc = await admin.firestore()
-        .collection("users")
-        .doc(recipientId)
-        .get();
+      const recipientDoc = await admin.firestore().collection("users").doc(recipientId).get();
       if (!recipientDoc.exists || !recipientDoc.data().fcmToken) {
         console.log(`No FCM token for recipient: ${recipientId}`);
         return null;
       }
       const fcmToken = recipientDoc.data().fcmToken;
 
-      // Get sender's name
-      const senderDoc = await admin.firestore()
-        .collection("users")
-        .doc(message.senderId)
-        .get();
+      const senderDoc = await admin.firestore().collection("users").doc(message.senderId).get();
       const senderName = senderDoc.exists ? senderDoc.data().name : "Someone";
 
-      // Determine notification body
       let body = "";
-      if (message.messageType === "text") {
+      const type = message.messageType || "text";
+      if (type === "text") {
         body = message.text || "You received a message";
-      } else if (message.messageType === "image") {
+      } else if (type === "image") {
         body = "You received an image";
-      } else if (message.messageType === "video") {
+      } else if (type === "video") {
         body = "You received a video";
       } else {
         body = "You received a message";
       }
 
-      // Notification payload
       const payload = {
-        "notification": {
-          "title": `New Message from ${senderName}`,
-          "body": body,
+        notification: {
+          title: `New Message from ${senderName}`,
+          body: body,
         },
-        "data": {
-          "type": "message",
-          "messageType": message.messageType || "text",
-          "chatId": chatId,
-          "mediaUrl": message.mediaUrl || "",
+        data: {
+          type: "message",
+          messageType: type,
+          chatId: chatId,
+          mediaUrl: message.mediaUrl || "",
         },
-        "token": fcmToken,
-        "android": {
-          "priority": "high",
-        },
-        "apns": {
-          "payload": {
-            "aps": {
-              "contentAvailable": true,
-            },
-          },
-        },
+        token: fcmToken,
       };
 
-      // Send notification
       await admin.messaging().send(payload);
-      console.log(`Notification sent to recipient: ${recipientId} for chat: ${chatId}`);
-
+      console.log(`Notification sent to ${recipientId} for chat ${chatId}`);
       return null;
     } catch (error) {
-      console.error(`Error in sendMessageNotification for chat ${chatId}:`, error);
+      console.error(`Error sending notification for chat ${chatId}:`, error);
       return null;
     }
   });

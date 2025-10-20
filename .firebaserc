@@ -1,5 +1,7 @@
 {
   "projects": {
     "default": "silence-23762"
-  }
+  },
+  "targets": {},
+  "etags": {}
 }

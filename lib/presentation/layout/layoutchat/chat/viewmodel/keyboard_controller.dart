@@ -14,39 +14,58 @@ class SignKey {
 class SignKeyboardController extends GetxController {
   final Rx<SignLanguageType> currentSignLanguage = SignLanguageType.english.obs;
   final RxBool isSignKeyboardVisible = false.obs;
+  final RxBool isLoadingKeyboard = false.obs;
 
-  // Holds temporarily selected icons as widgets
   final RxList<Widget> selectedIcons = <Widget>[].obs;
+  final RxList<String> selectedIconIdentifiers = <String>[].obs;
 
-  // Scroll controller for the icon row
   final ScrollController iconScrollController = ScrollController();
 
   List<SignKey> get signs => _getSignsForType(currentSignLanguage.value);
+
+  @override
+  void onInit() {
+    super.onInit();
+    _precacheAllSigns();
+  }
+
+  void _precacheAllSigns() {
+    final context = Get.context;
+    if (context == null) return;
+
+    for (final type in SignLanguageType.values) {
+      final signs = _getSignsForType(type);
+      for (final sign in signs) {
+        precacheImage(AssetImage(sign.assetPath), context);
+      }
+    }
+  }
 
   void toggleSignKeyboard() {
     isSignKeyboardVisible.value = !isSignKeyboardVisible.value;
   }
 
-  void switchLanguage(SignLanguageType type) {
+  Future<void> switchLanguage(SignLanguageType type) async {
+    isLoadingKeyboard.value = true;
+    await Future.delayed(const Duration(milliseconds: 150));
     currentSignLanguage.value = type;
+    isLoadingKeyboard.value = false;
   }
 
-  // Add icon widget to input and scroll to it
   void addIconToInput(String assetPath) {
     final chatController = Get.find<ChatController>(
       tag: Get.arguments['otherUid'] as String? ?? '',
     );
 
-    // Create icon widget
     final iconWidget = Image.asset(
       assetPath,
       width: 40.w,
       height: 40.h,
       fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) => const Icon(Icons.error, color: Colors.red),
+      errorBuilder: (context, error, stackTrace) =>
+          const Icon(Icons.error, color: Colors.red),
     );
 
-    // Extract identifier for sending
     final parts = assetPath.split('/');
     if (parts.length < 4) return;
     final language = parts[2];
@@ -54,10 +73,10 @@ class SignKeyboardController extends GetxController {
     final iconIdentifier = '${language}_$index';
 
     selectedIcons.add(iconWidget);
-    // Clear text input to avoid placeholders
+    selectedIconIdentifiers.add(iconIdentifier);
+
     chatController.inputController.clear();
 
-    // Scroll to the latest icon
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (iconScrollController.hasClients) {
         iconScrollController.animateTo(
@@ -69,18 +88,14 @@ class SignKeyboardController extends GetxController {
     });
   }
 
-  // Called when user hits enter
   Future<void> sendIconsIfAny(String otherUid) async {
-    if (selectedIcons.isEmpty) return;
+    if (selectedIconIdentifiers.isEmpty) return;
     final chatController = Get.find<ChatController>(tag: otherUid);
-    final iconIdentifiers = selectedIcons.asMap().entries.map((entry) {
-      final parts = signs[entry.key].assetPath.split('/');
-      final language = parts[2];
-      final index = parts[3].replaceAll('.webp', '');
-      return '${language}_$index';
-    }).toList();
+    final iconIdentifiers = selectedIconIdentifiers.toList();
+
     await chatController.sendMultipleIcons(iconIdentifiers);
     selectedIcons.clear();
+    selectedIconIdentifiers.clear();
     chatController.inputController.clear();
   }
 

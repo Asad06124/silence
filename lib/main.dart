@@ -66,7 +66,7 @@ Future<void> main() async {
   // Defer notification and other controllers to after UI render
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     final notificationService = Get.put(NotificationService(), permanent: true);
-    await notificationService.initialize();
+   // await notificationService.initialize();
     Get.put(AuthController(), permanent: true);
     Get.lazyPut(() => StatusController());
     Get.lazyPut(() => InboxController());
