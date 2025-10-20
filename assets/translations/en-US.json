@@ -144,7 +144,23 @@
 
 
   "success": "Success",
-  "Profile Updated Successfully": "Profile updated successfully"
+  "Profile Updated Successfully": "Profile updated successfully",
+
+
+  "onboarding1_title": "Break Communication Barriers",
+  "onboarding1_subtitle": "Transform sign language into text and speech instantly. Your voice matters, and we make it heard."
+,
+
+  "onboarding2_title": "Join Our Community",
+  "onboarding2_subtitle": "Connect with thousands of deaf and mute individuals. Share stories, learn together, and build lasting friendships."
+,
+
+
+
+  "onboarding3_title": "Empower Your Voice",
+  "onboarding3_subtitle": "Ready to start your journey? Set up your profile and begin connecting with the world around you."
+,
+"phoneNumber": "Phone Number"
 
 
 

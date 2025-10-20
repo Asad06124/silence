@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/constants/sign_language_type.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
@@ -17,6 +18,9 @@ class SignKeyboardController extends GetxController {
   // Holds temporarily selected icons as widgets
   final RxList<Widget> selectedIcons = <Widget>[].obs;
 
+  // Scroll controller for the icon row
+  final ScrollController iconScrollController = ScrollController();
+
   List<SignKey> get signs => _getSignsForType(currentSignLanguage.value);
 
   void toggleSignKeyboard() {
@@ -27,7 +31,7 @@ class SignKeyboardController extends GetxController {
     currentSignLanguage.value = type;
   }
 
-  // Add icon widget to input
+  // Add icon widget to input and scroll to it
   void addIconToInput(String assetPath) {
     final chatController = Get.find<ChatController>(
       tag: Get.arguments['otherUid'] as String? ?? '',
@@ -36,8 +40,8 @@ class SignKeyboardController extends GetxController {
     // Create icon widget
     final iconWidget = Image.asset(
       assetPath,
-      width: 40,
-      height: 40, // Increased size for text field
+      width: 40.w,
+      height: 40.h,
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) => const Icon(Icons.error, color: Colors.red),
     );
@@ -52,6 +56,17 @@ class SignKeyboardController extends GetxController {
     selectedIcons.add(iconWidget);
     // Clear text input to avoid placeholders
     chatController.inputController.clear();
+
+    // Scroll to the latest icon
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (iconScrollController.hasClients) {
+        iconScrollController.animateTo(
+          iconScrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   // Called when user hits enter
@@ -94,5 +109,11 @@ class SignKeyboardController extends GetxController {
         insertText: '',
       );
     });
+  }
+
+  @override
+  void dispose() {
+    iconScrollController.dispose();
+    super.dispose();
   }
 }

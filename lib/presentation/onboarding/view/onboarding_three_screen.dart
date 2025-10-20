@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 
 class OnboardingScreen3 extends StatelessWidget {
   const OnboardingScreen3({super.key});
+
+  Future<void> _finishOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('hasSeenOnboarding', true);
+    Get.offAllNamed('/login');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,8 +24,9 @@ class OnboardingScreen3 extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              /// Image
               SizedBox(height: 100.h),
+
+              /// Image
               Center(
                 child: Image.asset(
                   'assets/images/onboarding_three.png',
@@ -34,7 +43,7 @@ class OnboardingScreen3 extends StatelessWidget {
                 child: Column(
                   children: [
                     HeadingText(
-                      'Empower Your Voice',
+                       easy.tr('onboarding3_title'),
                       color: AppColors.textPrimary,
                       isBold: true,
                     ),
@@ -42,7 +51,7 @@ class OnboardingScreen3 extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: BodyText(
-                        ' Ready to start your journey? Set up your profile and begin connecting with the world around you.',
+                       easy.tr('onboarding3_subtitle'),
                         align: TextAlign.center,
                         color: AppColors.textPrimary,
                       ),
@@ -59,7 +68,6 @@ class OnboardingScreen3 extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    /// Dot indicators (third dot active)
                     Row(
                       children: List.generate(
                         3,
@@ -76,13 +84,8 @@ class OnboardingScreen3 extends StatelessWidget {
                         ),
                       ),
                     ),
-
-                    /// Circular PNG Button (Get Started)
                     IconButton(
-                      onPressed: () {
-                        // TODO: Navigate to home/auth flow
-                        Get.offAllNamed('/login');
-                      },
+                      onPressed: _finishOnboarding,
                       padding: EdgeInsets.zero,
                       icon: SvgPicture.asset(
                         'assets/icons/getstarted_button.svg',

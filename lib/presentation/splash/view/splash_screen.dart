@@ -23,28 +23,46 @@ class _SplashScreenState extends State<SplashScreen> {
     _navigateFromSplash();
   }
 
-  Future<void> _navigateFromSplash() async {
+Future<void> _navigateFromSplash() async {
+  try {
+    // Give splash logo time to show
     await Future.delayed(const Duration(seconds: 2));
-    await Future.delayed(const Duration(milliseconds: 500));
 
     final prefs = await SharedPreferences.getInstance();
     final hasSeenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
+    final hasSelectedLanguage = prefs.getBool('hasSelectedLanguage') ?? false;
     final user = FirebaseAuth.instance.currentUser;
 
+    // 🟢 STEP 1: If user has not selected a language yet
+    if (!hasSelectedLanguage) {
+      Get.offAllNamed(
+        '/language',
+        arguments: {'fromSplash': true}, // 👈 pass flag here
+      );
+      return;
+    }
+
+    // 🟢 STEP 2: If user has not completed onboarding yet
     if (!hasSeenOnboarding) {
       Get.offAllNamed('/onboarding1');
       return;
     }
 
+    // 🟢 STEP 3: If no user logged in, go to login
     if (user == null) {
       Get.offAllNamed('/login');
       return;
     }
 
-    bool isProfileCompleted = prefs.getBool('isProfileCompleted_${user.uid}') ?? false;
+    // 🟢 STEP 4: If logged in, check if profile completed
+    bool isProfileCompleted =
+        prefs.getBool('isProfileCompleted_${user.uid}') ?? false;
 
     if (!isProfileCompleted) {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
       isProfileCompleted = doc.data()?['isProfileCompleted'] ?? false;
     }
 
@@ -53,7 +71,12 @@ class _SplashScreenState extends State<SplashScreen> {
     } else {
       Get.offAllNamed('/createAccount');
     }
+  } catch (e) {
+    // fallback to login in case something unexpected happens
+    Get.offAllNamed('/login');
   }
+}
+
 
   @override
   Widget build(BuildContext context) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 
@@ -13,7 +14,6 @@ class OnboardingScreen1 extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: SafeArea(
-        // Wrap the entire column in a SingleChildScrollView to prevent pixel overflow
         child: SingleChildScrollView(
           child: Column(
             children: [
@@ -37,14 +37,14 @@ class OnboardingScreen1 extends StatelessWidget {
                 child: Column(
                   children: [
                     HeadingText(
-                      'Break Communication Barriers',
+                      easy.tr('onboarding1_title'),
                       color: AppColors.textPrimary,
                     ),
                     SizedBox(height: 20.h),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: BodyText(
-                        'Transform sign language into text and speech instantly. Your voice matters, and we make it heard.',
+                        easy.tr('onboarding1_subtitle'),
                         align: TextAlign.center,
                         color: AppColors.textPrimary,
                       ),
@@ -53,10 +53,8 @@ class OnboardingScreen1 extends StatelessWidget {
                 ),
               ),
 
-              /// This SizedBox replaces the Spacer to work with SingleChildScrollView
+              /// Bottom part
               SizedBox(height: 40.h),
-
-              /// Bottom Row with dots + button
               Padding(
                 padding: EdgeInsets.all(20.w),
                 child: Row(
@@ -82,14 +80,13 @@ class OnboardingScreen1 extends StatelessWidget {
                       onPressed: () => Get.toNamed('/onboarding2'),
                       padding: EdgeInsets.zero,
                       icon: CircleAvatar(
-                        radius:
-                            28.r, // Half of 56w/56h to create a 56x56 circle
+                        radius: 28.r,
                         backgroundColor: Colors.white,
                         child: Center(
                           child: Icon(
-                            Icons.chevron_right, // Use >-like icon
-                            size: 40.sp, // Adjust size to fit within the circle
-                            color: AppColors.primary, // Use primary color
+                            Icons.chevron_right,
+                            size: 40.sp,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),

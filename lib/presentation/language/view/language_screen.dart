@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:easy_localization/easy_localization.dart' as easy;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import '../viewmodel/language_controller.dart';
@@ -33,6 +34,15 @@ class _LanguageScreenState extends State<LanguageScreen> {
     'assets/icons/israelflag.svg',
   ];
 
+  late final bool isFirstTime; // 👈 check if coming from splash
+
+  @override
+  void initState() {
+    super.initState();
+    // Retrieve argument (passed from SplashScreen)
+    isFirstTime = Get.arguments?['fromSplash'] ?? false;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -51,15 +61,19 @@ class _LanguageScreenState extends State<LanguageScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.secondary,
         elevation: 0,
-        leading: IconButton(
-          icon: SvgPicture.asset(
-            'assets/icons/arrow.svg',
-            width: 24.w,
-            height: 24.h,
-            colorFilter: ColorFilter.mode(AppColors.textDark, BlendMode.srcIn),
-          ),
-          onPressed: () => Get.back(),
-        ),
+        // 👇 hide back button if first launch
+        leading: isFirstTime
+            ? const SizedBox()
+            : IconButton(
+                icon: SvgPicture.asset(
+                  'assets/icons/arrow.svg',
+                  width: 24.w,
+                  height: 24.h,
+                  colorFilter:
+                      ColorFilter.mode(AppColors.textDark, BlendMode.srcIn),
+                ),
+                onPressed: () => Get.back(),
+              ),
         title: HeadingDm20(
           easy.tr('language'),
           align: TextAlign.center,
@@ -97,7 +111,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
     );
   }
 
-  Widget _buildLanguageItem(int index, String country, String language, String flagAsset) {
+  Widget _buildLanguageItem(
+      int index, String country, String language, String flagAsset) {
     return GestureDetector(
       onTap: () {
         setState(() {
@@ -122,7 +137,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
             SizedBox(width: 8.w),
             SubHeadingDm16(country, align: TextAlign.start),
             const Spacer(),
-            SubHeadingDm16(language, align: TextAlign.center, color: const Color(0xFF666666)),
+            SubHeadingDm16(language,
+                align: TextAlign.center, color: const Color(0xFF666666)),
           ],
         ),
       ),
@@ -133,12 +149,15 @@ class _LanguageScreenState extends State<LanguageScreen> {
     if (_selectedIndex == -1) _selectedIndex = 0;
 
     final selectedLocale = locales[_selectedIndex];
-
     await languageController.changeLanguage(context, selectedLocale);
 
-    final bool isFirstTime = Get.arguments?['isFirstTime'] ?? false;
+    // ✅ Save language selection permanently
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('hasSelectedLanguage', true);
+
+    // ✅ If from splash → go to onboarding, else just close
     if (isFirstTime) {
-      Get.offNamed('/onboarding1');
+      Get.offAllNamed('/onboarding1');
     } else {
       Get.back();
     }

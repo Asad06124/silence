@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 
@@ -36,14 +37,14 @@ class OnboardingScreen2 extends StatelessWidget {
                 child: Column(
                   children: [
                     HeadingText(
-                      'Join Our Community',
+                      easy.tr('onboarding2_title'),
                       color: AppColors.textPrimary,
                     ),
                     SizedBox(height: 20.h),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: BodyText(
-                        'Connect with thousands of deaf and mute individuals. Share stories, learn together, and build lasting friendships.',
+                        easy.tr('onboarding2_subtitle'),
                         align: TextAlign.center,
                         color: AppColors.textPrimary,
                       ),
@@ -52,7 +53,6 @@ class OnboardingScreen2 extends StatelessWidget {
                 ),
               ),
 
-              // Replaced the Spacer with a SizedBox
               SizedBox(height: 40.h),
 
               /// Bottom Row with dots + button
@@ -79,22 +79,22 @@ class OnboardingScreen2 extends StatelessWidget {
                       ),
                     ),
 
-                    /// Circular PNG Button
-                 IconButton(
-  onPressed: () => Get.toNamed('/onboarding3'),
-  padding: EdgeInsets.zero,
-  icon: CircleAvatar(
-    radius: 28.r, // Half of 56w/56h to create a 56x56 circle
-    backgroundColor: Colors.white,
-    child: Center(
-      child: Icon(
-        Icons.chevron_right, // Use >-like icon
-        size: 40.sp, // Adjust size to fit within the circle
-        color: AppColors.primary, // Use primary color
-      ),
-    ),
-  ),
-),
+                    /// Circular button
+                    IconButton(
+                      onPressed: () => Get.toNamed('/onboarding3'),
+                      padding: EdgeInsets.zero,
+                      icon: CircleAvatar(
+                        radius: 28.r,
+                        backgroundColor: Colors.white,
+                        child: Center(
+                          child: Icon(
+                            Icons.chevron_right,
+                            size: 40.sp,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

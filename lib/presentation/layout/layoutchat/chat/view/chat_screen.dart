@@ -48,7 +48,9 @@ class ChatScreen extends StatelessWidget {
     // Scroll to the latest message when messages load
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (controller.messages.isNotEmpty) {
-        controller.scrollController.jumpTo(controller.scrollController.position.maxScrollExtent);
+        controller.scrollController.jumpTo(
+          controller.scrollController.position.maxScrollExtent,
+        );
         developer.log('Scrolled to latest message', name: 'ChatScreen');
       }
     });
@@ -99,7 +101,8 @@ class ChatScreen extends StatelessWidget {
                                 strokeWidth: 2.0,
                               ),
                             ),
-                            errorWidget: (context, url, error) => Container(), // Removed static image
+                            errorWidget: (context, url, error) =>
+                                Container(), // Removed static image
                           ),
                         ),
                       ),
@@ -206,59 +209,65 @@ class ChatScreen extends StatelessWidget {
           }),
 
           /// CHAT LIST
- Expanded(
-  child: Obx(() {
-    if (controller.isLoading.value) {
-      return const Center(child: CircularProgressIndicator());
-    }
+          Expanded(
+            child: Obx(() {
+              if (controller.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-    if (controller.messages.isEmpty) {
-      return const Center(child: Text('No messages yet'));
-    }
+              if (controller.messages.isEmpty) {
+                return const Center(child: Text('No messages yet'));
+              }
 
-    // Scroll to bottom after messages are loaded
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.scrollToBottom();
-    });
+              // Scroll to bottom after messages are loaded
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                controller.scrollToBottom();
+              });
 
-    return ListView.builder(
-      controller: controller.scrollController,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      itemCount: controller.messages.length,
-      itemBuilder: (context, index) {
-        return VisibilityDetector(
-          key: Key('message_$index'),
-          onVisibilityChanged: (info) {
-            if (info.visibleFraction > 0.5) {
-              final firstVisibleIndex = index - 1 >= 0 ? index - 1 : index;
-              controller.updateCurrentDate(firstVisibleIndex);
-              developer.log(
-                'Visibility changed for index $index: ${info.visibleFraction}, updating date to ${controller.currentDate.value}',
-                name: 'ChatScreen',
+              return ListView.builder(
+                controller: controller.scrollController,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                itemCount: controller.messages.length,
+                itemBuilder: (context, index) {
+                  return VisibilityDetector(
+                    key: Key('message_$index'),
+                    onVisibilityChanged: (info) {
+                      if (info.visibleFraction > 0.5) {
+                        final firstVisibleIndex = index - 1 >= 0
+                            ? index - 1
+                            : index;
+                        controller.updateCurrentDate(firstVisibleIndex);
+                        developer.log(
+                          'Visibility changed for index $index: ${info.visibleFraction}, updating date to ${controller.currentDate.value}',
+                          name: 'ChatScreen',
+                        );
+                      }
+                    },
+                    child:
+                        controller.messages[index].senderId ==
+                            controller.currentUid
+                        ? SenderTile(
+                            name: 'You',
+                            message: controller.messages[index].text,
+                            time: _formatTime(
+                              controller.messages[index].timestamp,
+                            ),
+                            isSeen: controller.messages[index].isRead,
+                            type: controller.messages[index].type,
+                          )
+                        : ReceiverTile(
+                            name: controller.otherUser.value?.name ?? 'User',
+                            message: controller.messages[index].text,
+                            time: _formatTime(
+                              controller.messages[index].timestamp,
+                            ),
+                            type: controller.messages[index].type,
+                          ),
+                  );
+                },
               );
-            }
-          },
-          child: controller.messages[index].senderId == controller.currentUid
-              ? SenderTile(
-                  name: 'You',
-                  message: controller.messages[index].text,
-                  time: _formatTime(controller.messages[index].timestamp),
-                  isSeen: controller.messages[index].isRead,
-                  type: controller.messages[index].type,
-                )
-              : ReceiverTile(
-                  name: controller.otherUser.value?.name ?? 'User',
-                  message: controller.messages[index].text,
-                  time: _formatTime(controller.messages[index].timestamp),
-                  type: controller.messages[index].type,
-                ),
-        );
-      },
-    );
-  }),
-),
-
-
+            }),
+          ),
 
           /// BOTTOM BAR
           Container(
@@ -410,75 +419,117 @@ class ChatScreen extends StatelessWidget {
 
                 /// Typing Box
                 Expanded(
-                  child: Obx(() => Container(
-                        height: 52.h,
-                        padding: EdgeInsets.symmetric(horizontal: 18.w),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(1000.r),
-                          border: Border.all(
-                            color: const Color(0xFFF3E8FF),
-                            width: 1.15,
-                          ),
+                  child: Obx(
+                    () => Container(
+                      height: 52.h,
+                      padding: EdgeInsets.symmetric(horizontal: 18.w),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(1000.r),
+                        border: Border.all(
+                          color: const Color(0xFFF3E8FF),
+                          width: 1.15,
                         ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: controller.inputController,
-                                decoration: InputDecoration(
-                                  hintText: signKeyboardController.selectedIcons.isNotEmpty
-                                      ? ''
-                                      : 'Type your message...',
-                                  border: InputBorder.none,
-                                ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              controller:
+                                  signKeyboardController.iconScrollController,
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  // Text input
+                                  SizedBox(
+                                    width: 200.w, // Adjustable width for text
+                                    child: TextField(
+                                      controller: controller.inputController,
+                                      decoration: InputDecoration(
+                                        hintText:
+                                            signKeyboardController
+                                                .selectedIcons
+                                                .isEmpty
+                                            ? 'Type your message...'
+                                            : '',
+                                        border: InputBorder.none,
+                                      ),
+                                    ),
+                                  ),
+                                  // Icons inside the text field area
+                                  if (signKeyboardController
+                                      .selectedIcons
+                                      .isNotEmpty)
+                                    Row(
+                                      children: signKeyboardController
+                                          .selectedIcons
+                                          .map(
+                                            (icon) => Padding(
+                                              padding: EdgeInsets.only(
+                                                left: 4.w,
+                                              ),
+                                              child: icon,
+                                            ),
+                                          )
+                                          .toList(),
+                                    ),
+                                ],
                               ),
                             ),
-                            if (signKeyboardController.selectedIcons.isNotEmpty)
-                              Row(
-                                children: signKeyboardController.selectedIcons
-                                    .map((icon) => Padding(
-                                          padding: EdgeInsets.only(left: 4.w),
-                                          child: icon,
-                                        ))
-                                    .toList(),
-                              ),
-
-                            /// Hand icon → toggles sign keyboard, long press opens language dialog
-                            GestureDetector(
-                              onTap: () {
-                                signKeyboardController.toggleSignKeyboard();
-                                if (signKeyboardController.isSignKeyboardVisible.value) {
-                                  FocusScope.of(context).unfocus(); // Hide system keyboard
-                                }
-                              },
-                              onLongPress: () {
-                                final scrollOffset = controller.scrollController.offset; // Save scroll position
-                                showDialog(
-                                  context: context,
-                                  builder: (_) => LanguageSelectionDialog(
-                                    onLanguageSelected: (SignLanguageType type) {
-                                      signKeyboardController.switchLanguage(type);
-                                      FocusScope.of(context).unfocus(); // Hide text keyboard after language change
-                                      Navigator.pop(context);
-                                      // Restore scroll position
-                                      Future.delayed(const Duration(milliseconds: 300), () {
-                                        controller.scrollController.jumpTo(scrollOffset);
-                                      });
-                                    },
-                                  ),
-                                );
-                              },
+                          ),
+                          // Hand icon inside the text field area
+                          GestureDetector(
+                            onTap: () {
+                              signKeyboardController.toggleSignKeyboard();
+                              if (signKeyboardController
+                                  .isSignKeyboardVisible
+                                  .value) {
+                                FocusScope.of(
+                                  context,
+                                ).unfocus(); // Hide system keyboard
+                              }
+                            },
+                            onLongPress: () {
+                              final scrollOffset = controller
+                                  .scrollController
+                                  .offset; // Save scroll position
+                              showDialog(
+                                context: context,
+                                builder: (_) => LanguageSelectionDialog(
+                                  onLanguageSelected: (SignLanguageType type) {
+                                    signKeyboardController.switchLanguage(type);
+                                    FocusScope.of(
+                                      context,
+                                    ).unfocus(); // Hide text keyboard after language change
+                                    Navigator.pop(context);
+                                    // Restore scroll position
+                                    Future.delayed(
+                                      const Duration(milliseconds: 300),
+                                      () {
+                                        controller.scrollController.jumpTo(
+                                          scrollOffset,
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.only(left: 8.w),
                               child: SvgPicture.asset(
                                 "assets/icons/hand_icon.svg",
                                 width: 20.w,
                                 height: 20.h,
                               ),
                             ),
-                          ],
-                        ),
-                      )),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
                 SizedBox(width: 10.w),
 

@@ -1,16 +1,13 @@
 import 'dart:developer' as developer;
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:get_storage/get_storage.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:silence/core/bindings/app_binding.dart';
 import 'package:silence/core/services/auth_service.dart';
 import 'package:silence/core/services/notifications_service.dart';
@@ -20,32 +17,27 @@ import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
 import 'package:silence/presentation/language/viewmodel/language_controller.dart';
+import 'package:silence/core/theme/theme.dart';
+import 'package:silence/core/routes/app_pages.dart';
+import 'package:silence/core/routes/app_routes.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 import 'firebase_options.dart';
-import 'core/theme/theme.dart';
-import 'core/routes/app_pages.dart';
-import 'core/routes/app_routes.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  developer.log(
-    'Handling background message: ${message.messageId}',
-    name: 'FirebaseMessaging',
-  );
+  developer.log('Handling background message: ${message.messageId}', name: 'FirebaseMessaging');
 }
 
 Future<void> main() async {
+  debugPrint('Start main: ${DateTime.now()}');
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Localization
   bool localizationAvailable = true;
   Locale startLocale = const Locale('en', 'US');
-
-  // ✅ Step 1: Localization setup
   try {
-    await rootBundle.loadString('assets/translations/en-US.json');
     await EasyLocalization.ensureInitialized();
-
     final prefs = await SharedPreferences.getInstance();
     final savedLang = prefs.getString('language');
     if (savedLang != null && savedLang.contains('_')) {
@@ -54,98 +46,58 @@ Future<void> main() async {
     }
   } catch (e, s) {
     localizationAvailable = false;
-    developer.log(
-      "⚠️ Localization disabled: Missing or invalid translation files. Defaulting to English UI.",
-      name: "Localization",
-      error: e,
-      stackTrace: s,
-    );
+    developer.log("⚠️ Localization disabled: $e", name: "Localization", error: e, stackTrace: s);
   }
+  debugPrint('End localization: ${DateTime.now()}');
 
-  // ✅ Step 2: Firebase setup
+  // Firebase (defer heavy init if possible)
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  debugPrint('End Firebase init: ${DateTime.now()}');
 
-  // ✅ Step 3: Local storage and services
+  // Minimal services to start
   await GetStorage.init();
-  final prefs = await SharedPreferences.getInstance();
-  final isFirstLaunch = prefs.getBool('isFirstLaunch') ?? true;
-
-  if (isFirstLaunch) {
-    await prefs.setBool('isFirstLaunch', false);
-  }
-
   Get.put(AuthService(), permanent: true);
   Get.put(UserStatusService(), permanent: true);
-  Get.put(AuthController(), permanent: true);
-  Get.put(NotificationService(), permanent: true);
-  Get.lazyPut(() => StatusController());
-  Get.lazyPut(() => InboxController());
-  Get.lazyPut(() => ContactsController());
-  Get.lazyPut(() => InviteController());
-  final languageController = Get.put(LanguageController());
-Get.put(PermissionManager(), permanent: true);
+  Get.put(LanguageController());
+  Get.put(PermissionManager(), permanent: true);
+  debugPrint('End services: ${DateTime.now()}');
 
-  final notificationService = Get.find<NotificationService>();
-  await notificationService.initialize();
+  // Defer notification and other controllers to after UI render
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final notificationService = Get.put(NotificationService(), permanent: true);
+    await notificationService.initialize();
+    Get.put(AuthController(), permanent: true);
+    Get.lazyPut(() => StatusController());
+    Get.lazyPut(() => InboxController());
+    Get.lazyPut(() => ContactsController());
+    Get.lazyPut(() => InviteController());
+    debugPrint('End deferred services: ${DateTime.now()}');
+  });
 
-  // ✅ Step 4: UI setup
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
-    ),
-  );
+  // UI setup
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  ));
+  debugPrint('End UI setup: ${DateTime.now()}');
 
-  // ✅ Step 5: Route setup
-  
-  String initialRoute = AppRoutes.splash;
-
-  if (!isFirstLaunch) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      initialRoute = AppRoutes.login;
-    } else {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-
-        final data = doc.data();
-        final isProfileCompleted = data != null && (data['isProfileCompleted'] == true);
-
-        initialRoute = isProfileCompleted
-            ? AppRoutes.navigationbar
-            : AppRoutes.createAccount;
-      } catch (e) {
-        developer.log('Error checking profile completion: $e', name: 'main');
-        initialRoute = AppRoutes.createAccount;
-      }
-    }
-  }
-
-  // ✅ Step 6: Run app
+  // Run app
+  debugPrint('Before runApp: ${DateTime.now()}');
   runApp(
     localizationAvailable
         ? EasyLocalization(
-            supportedLocales: const [
-              Locale('en', 'US'),
-              Locale('ar', 'EG'),
-              Locale('he', 'IL'),
-            ],
+            supportedLocales: const [Locale('en', 'US'), Locale('ar', 'EG'), Locale('he', 'IL')],
             path: 'assets/translations',
             fallbackLocale: const Locale('en', 'US'),
             startLocale: startLocale,
-            child: MyApp(initialRoute: initialRoute),
+            child: MyApp(initialRoute: AppRoutes.splash),
           )
-        : MyApp(initialRoute: initialRoute),
+        : MyApp(initialRoute: AppRoutes.splash),
   );
+  debugPrint('After runApp: ${DateTime.now()}');
 }
 
 class MyApp extends StatelessWidget {
@@ -158,7 +110,6 @@ class MyApp extends StatelessWidget {
       designSize: const Size(375, 812),
       minTextAdapt: true,
       splitScreenMode: true,
-      useInheritedMediaQuery: true,
       builder: (context, child) {
         return GetMaterialApp(
           title: "Silence",
@@ -167,35 +118,21 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: ThemeMode.light,
-          
           initialRoute: initialRoute,
           getPages: AppPages.routes,
-
-          // ✅ If localization available, use it. Otherwise fallback cleanly.
-          localizationsDelegates:
-              EasyLocalization.of(context)?.delegates ?? const [],
-          supportedLocales:
-              EasyLocalization.of(context)?.supportedLocales ??
-              const [Locale('en', 'US')],
-          locale:
-              EasyLocalization.of(context)?.locale ?? const Locale('en', 'US'),
-
-          // ✅ Global error handler to avoid red error screens
+          localizationsDelegates: EasyLocalization.of(context)?.delegates ?? const [],
+          supportedLocales: EasyLocalization.of(context)?.supportedLocales ?? const [Locale('en', 'US')],
+          locale: EasyLocalization.of(context)?.locale ?? const Locale('en', 'US'),
           builder: (context, widget) {
             ErrorWidget.builder = (FlutterErrorDetails details) {
-              developer.log(
-                "Flutter UI error: ${details.exceptionAsString()}",
-                name: "FlutterError",
-                error: details.exception,
-                stackTrace: details.stack,
-              );
-              return Material(
+              developer.log("Flutter UI error: ${details.exceptionAsString()}", name: "FlutterError", error: details.exception, stackTrace: details.stack);
+              return const Material(
                 color: Colors.white,
                 child: Center(
                   child: Text(
                     'Something went wrong.\nPlease restart the app.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red, fontSize: 16),
+                    style: TextStyle(color: Colors.red, fontSize: 16),
                   ),
                 ),
               );
