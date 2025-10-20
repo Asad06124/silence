@@ -12,6 +12,8 @@ import 'package:silence/presentation/layout/layoutchat/model/message_model.dart'
 import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 import 'dart:developer' as developer;
 
+import 'package:translator/translator.dart';
+
 class ChatController extends GetxController {
   final ChatRepository _repo = ChatRepository();
   String? get currentUid => _repo.currentUid;
@@ -233,6 +235,16 @@ Future<void> sendMultipleIcons(List<String> iconIdentifiers) async {
     developer.log('Error sending multiple icons: $e', name: 'ChatController');
   }
 }
+
+
+
+
+// code for translation
+Future<String> translateMessage(String text, String toLanguage) async {
+    final translator = GoogleTranslator();
+    final translation = await translator.translate(text, to: toLanguage);
+    return translation.text;
+  }
 
 // ... (keep remaining code unchanged)
 
