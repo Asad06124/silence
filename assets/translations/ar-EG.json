@@ -95,7 +95,9 @@
   "logout_account_title": "تسجيل الخروج من الحساب؟",
   "logout_account_message": "هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟",
   "cancel": "إلغاء",
-  "yes_logout": "نعم، سجل الخروج",
+  
+
+  "yes_logout": "تسجيل الخروج",
 
 
   "login_title": "هيا نبدأ!",
@@ -263,7 +265,76 @@
   "failed_create_chat": "فشل إنشاء المحادثة",
   "failed_create_chat_detail": "فشل إنشاء المحادثة: {error}",
   "failed_start_chat": "فشل بدء المحادثة",
-  "failed_start_chat_detail": "فشل بدء المحادثة: {error}"
+  "failed_start_chat_detail": "فشل بدء المحادثة: {error}",
+
+  
+  "error": "خطأ",
+  "success": "نجاح",
+  "user_not_logged_in": "المستخدم غير مسجل الدخول",
+  "failed_fetch_user_data": "فشل في جلب بيانات المستخدم: {0}",
+  "name_required": "الاسم مطلوب",
+  "contact_required": "رقم الاتصال مطلوب",
+  "invalid_contact": "رقم الاتصال غير صالح",
+  "invalid_email": "البريد الإلكتروني غير صالح",
+  "feedback_required": "التعليق مطلوب",
+  "feedback_submitted": "تم إرسال التعليق بنجاح",
+  "failed_submit_feedback": "فشل إرسال التعليق: {0}",
+
+  
+  "Type your message...": "اكتب رسالتك...",
+
+  
+  "Translated to": "تمت الترجمة إلى",
+
+  
+  "Translated to": "تمت الترجمة إلى",
+  "Type your message...": "اكتب رسالتك...",
+  "Sending OTP": "إرسال رمز التحقق",
+  "Please wait while we verify your number.": "يرجى الانتظار بينما نتحقق من رقمك.",
+  "Error": "خطأ",
+  "User not logged in": "المستخدم غير مسجل الدخول",
+  "Failed to fetch user data:": "فشل في جلب بيانات المستخدم:",
+  "Name is required": "الاسم مطلوب",
+  "Contact number is required": "رقم الاتصال مطلوب",
+  "Invalid contact number": "رقم الاتصال غير صالح",
+  "Invalid email address": "عنوان البريد الإلكتروني غير صالح",
+  "Feedback is required": "الملاحظات مطلوبة",
+  "Success": "نجاح",
+  "Feedback submitted successfully": "تم إرسال الملاحظات بنجاح",
+  "Failed to submit feedback:": "فشل في إرسال الملاحظات:",
+  "Camera failed to initialize": "فشل تهيئة الكاميرا",
+  "Initializing camera...": "جارٍ تهيئة الكاميرا...",
+
+  
+  "search_country": "ابحث عن الدولة",
+  "start_typing_to_search": "ابدأ الكتابة للبحث",
+  "phone_number_hint": "رقم الهاتف",
+
+  
+  "error_title": "خطأ",
+  "error_not_logged_in": "المستخدم غير مسجل الدخول",
+  "success_title": "نجاح",
+  "account_deleted_success": "تم حذف الحساب بنجاح",
+  "account_delete_failed": "فشل حذف الحساب: {}. يرجى إعادة المصادقة والمحاولة مرة أخرى.",
+  "logout_success": "تم تسجيل الخروج بنجاح",
+  "logout_failed": "فشل تسجيل الخروج: {}",
+
+  
+  "language_saved": "تم حفظ اللغة بنجاح"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

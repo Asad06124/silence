@@ -19,8 +19,6 @@ import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:easy_localization/easy_localization.dart';
 
-
-
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
 
@@ -44,9 +42,10 @@ class ChatScreen extends StatelessWidget {
     }
 
     String _formatLastSeen(DateTime lastSeen) {
-  final locale = EasyLocalization.of(Get.context!)?.locale.languageCode ?? 'en';
-  return timeago.format(lastSeen, locale: locale);
-}
+      final locale =
+          EasyLocalization.of(Get.context!)?.locale.languageCode ?? 'en';
+      return timeago.format(lastSeen, locale: locale);
+    }
 
     final ChatController controller = Get.put(
       ChatController(otherUid: otherUid),
@@ -144,49 +143,58 @@ class ChatScreen extends StatelessWidget {
                   SizedBox(width: 12.w),
 
                   /// Name + Status
-              Column(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  mainAxisAlignment: MainAxisAlignment.center,
-  children: [
-    Text(
-      other?.name ?? easy.tr('loading'),
-      style: GoogleFonts.poppins(
-        fontSize: 17.82.sp,
-        fontWeight: FontWeight.w700,
-        color: Colors.white,
-      ),
-    ),
-    SizedBox(height: 7.w),
-    Row(
-      children: [
-        SvgPicture.asset(
-          "assets/icons/hand_icon.svg",
-          width: 12.w,
-          height: 12.h,
-          color: other?.isOnline == true
-              ? const Color(0xFF86EFAC)
-              : const Color(0xFFBDBDBD),
-        ),
-        SizedBox(width: 4.w),
-        Text(
-          other == null
-              ? easy.tr('loading')
-              : (other.isOnline
-                  ? easy.tr('online')
-                  : (other.lastSeen != null
-                      ? // Use easy.tr with args so translators can position the time properly
-                      easy.tr('last_seen', args: [_formatLastSeen(other.lastSeen!)])
-                      : easy.tr('unknown'))),
-          style: GoogleFonts.poppins(
-            fontSize: 13.36.sp,
-            fontWeight: FontWeight.w500,
-            color: other?.isOnline == true ? const Color(0xFF86EFAC) : const Color(0xFFD1D5DB),
-          ),
-        ),
-      ],
-    ),
-  ],
-),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        other?.name ?? easy.tr('loading'),
+                        style: GoogleFonts.poppins(
+                          fontSize: 17.82.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 7.w),
+                      Row(
+                        children: [
+                          SvgPicture.asset(
+                            "assets/icons/hand_icon.svg",
+                            width: 12.w,
+                            height: 12.h,
+                            color: other?.isOnline == true
+                                ? const Color(0xFF86EFAC)
+                                : const Color(0xFFBDBDBD),
+                          ),
+                          SizedBox(width: 4.w),
+                          Text(
+                            other == null
+                                ? easy.tr('loading')
+                                : (other.isOnline
+                                      ? easy.tr('online')
+                                      : (other.lastSeen != null
+                                            ? // Use easy.tr with args so translators can position the time properly
+                                              easy.tr(
+                                                'last_seen',
+                                                args: [
+                                                  _formatLastSeen(
+                                                    other.lastSeen!,
+                                                  ),
+                                                ],
+                                              )
+                                            : easy.tr('unknown'))),
+                            style: GoogleFonts.poppins(
+                              fontSize: 13.36.sp,
+                              fontWeight: FontWeight.w500,
+                              color: other?.isOnline == true
+                                  ? const Color(0xFF86EFAC)
+                                  : const Color(0xFFD1D5DB),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ],
               ),
             );
@@ -293,135 +301,137 @@ class ChatScreen extends StatelessWidget {
                 /// + Button (Gallery Picker)
                 GestureDetector(
                   onTap: () {
-              showDialog(
-  context: context,
-  builder: (context) => AlertDialog(
-    backgroundColor: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12.r),
-    ),
-    title: Text(
-      easy.tr('Select Media'),
-      style: GoogleFonts.poppins(
-        fontSize: 18.sp,
-        fontWeight: FontWeight.w600,
-        color: AppColors.primary,
-      ),
-    ),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ListTile(
-          leading: Icon(
-            Icons.image,
-            color: AppColors.primary,
-            size: 24.sp,
-          ),
-          title: Text(
-            easy.tr('Photo'),
-            style: GoogleFonts.poppins(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w500,
-              color: Colors.black,
-            ),
-          ),
-          onTap: () async {
-            Navigator.pop(context);
-            try {
-              final picker = ImagePicker();
-              final file = await picker.pickImage(
-                source: ImageSource.gallery,
-              );
-              if (file != null) {
-                await controller.sendMediaMessage(file, 'image');
-                developer.log(
-                  'Photo selected and sent',
-                  name: 'ChatScreen',
-                );
-              } else {
-                Get.snackbar(
-                  easy.tr('Cancelled'),
-                  easy.tr('No photo selected'),
-                );
-              }
-            } catch (e) {
-              Get.snackbar(
-                easy.tr('Error'),
-                easy.tr('Failed to select photo:') + ' $e',
-              );
-              developer.log(
-                'Error selecting photo: $e',
-                name: 'ChatScreen',
-              );
-            }
-          },
-        ),
-        ListTile(
-          leading: Icon(
-            Icons.videocam,
-            color: AppColors.primary,
-            size: 24.sp,
-          ),
-          title: Text(
-            easy.tr('Video'),
-            style: GoogleFonts.poppins(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w500,
-              color: Colors.black,
-            ),
-          ),
-          onTap: () async {
-            Navigator.pop(context);
-            try {
-              final picker = ImagePicker();
-              final file = await picker.pickVideo(
-                source: ImageSource.gallery,
-              );
-              if (file != null) {
-                await controller.sendMediaMessage(file, 'video');
-                developer.log(
-                  'Video selected and sent',
-                  name: 'ChatScreen',
-                );
-              } else {
-                Get.snackbar(
-                  easy.tr('Cancelled'),
-                  easy.tr('No video selected'),
-                );
-              }
-            } catch (e) {
-              Get.snackbar(
-                easy.tr('Error'),
-                easy.tr('Failed to select video:') + ' $e',
-              );
-              developer.log(
-                'Error selecting video: $e',
-                name: 'ChatScreen',
-              );
-            }
-          },
-        ),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(
-          easy.tr('Cancel'),
-          style: GoogleFonts.poppins(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w500,
-            color: AppColors.primary,
-          ),
-        ),
-      ),
-    ],
-  ),
-);
-
-
-
-
+                    showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        title: Text(
+                          easy.tr('Select Media'),
+                          style: GoogleFonts.poppins(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ListTile(
+                              leading: Icon(
+                                Icons.image,
+                                color: AppColors.primary,
+                                size: 24.sp,
+                              ),
+                              title: Text(
+                                easy.tr('Photo'),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              onTap: () async {
+                                Navigator.pop(context);
+                                try {
+                                  final picker = ImagePicker();
+                                  final file = await picker.pickImage(
+                                    source: ImageSource.gallery,
+                                  );
+                                  if (file != null) {
+                                    await controller.sendMediaMessage(
+                                      file,
+                                      'image',
+                                    );
+                                    developer.log(
+                                      'Photo selected and sent',
+                                      name: 'ChatScreen',
+                                    );
+                                  } else {
+                                    Get.snackbar(
+                                      easy.tr('Cancelled'),
+                                      easy.tr('No photo selected'),
+                                    );
+                                  }
+                                } catch (e) {
+                                  Get.snackbar(
+                                    easy.tr('Error'),
+                                    easy.tr('Failed to select photo:') + ' $e',
+                                  );
+                                  developer.log(
+                                    'Error selecting photo: $e',
+                                    name: 'ChatScreen',
+                                  );
+                                }
+                              },
+                            ),
+                            ListTile(
+                              leading: Icon(
+                                Icons.videocam,
+                                color: AppColors.primary,
+                                size: 24.sp,
+                              ),
+                              title: Text(
+                                easy.tr('Video'),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              onTap: () async {
+                                Navigator.pop(context);
+                                try {
+                                  final picker = ImagePicker();
+                                  final file = await picker.pickVideo(
+                                    source: ImageSource.gallery,
+                                  );
+                                  if (file != null) {
+                                    await controller.sendMediaMessage(
+                                      file,
+                                      'video',
+                                    );
+                                    developer.log(
+                                      'Video selected and sent',
+                                      name: 'ChatScreen',
+                                    );
+                                  } else {
+                                    Get.snackbar(
+                                      easy.tr('Cancelled'),
+                                      easy.tr('No video selected'),
+                                    );
+                                  }
+                                } catch (e) {
+                                  Get.snackbar(
+                                    easy.tr('Error'),
+                                    easy.tr('Failed to select video:') + ' $e',
+                                  );
+                                  developer.log(
+                                    'Error selecting video: $e',
+                                    name: 'ChatScreen',
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text(
+                              easy.tr('Cancel'),
+                              style: GoogleFonts.poppins(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
                   },
                   child: Icon(Icons.add, color: AppColors.primary, size: 29.sp),
                 ),
@@ -462,12 +472,15 @@ class ChatScreen extends StatelessWidget {
                                             signKeyboardController
                                                 .selectedIcons
                                                 .isEmpty
-                                            ? 'Type your message...'
+                                            ? easy.tr(
+                                                'Type your message...',
+                                              ) // ✅ correct placement of easy.tr
                                             : '',
                                         border: InputBorder.none,
                                       ),
                                     ),
                                   ),
+
                                   // Icons inside the text field area
                                   if (signKeyboardController
                                       .selectedIcons
@@ -491,8 +504,7 @@ class ChatScreen extends StatelessWidget {
                           ),
                           // Hand icon inside the text field area
                           GestureDetector(
-                             behavior: HitTestBehavior
-                        .translucent, 
+                            behavior: HitTestBehavior.translucent,
                             onTap: () {
                               signKeyboardController.toggleSignKeyboard();
                               if (signKeyboardController
@@ -547,8 +559,8 @@ class ChatScreen extends StatelessWidget {
 
                 /// Send button
                 GestureDetector(
-                   behavior: HitTestBehavior
-                        .translucent, // 👈 Ensures taps register even in transparent areas
+                  behavior: HitTestBehavior
+                      .translucent, // 👈 Ensures taps register even in transparent areas
                   onTap: () async {
                     if (signKeyboardController.selectedIcons.isNotEmpty) {
                       await signKeyboardController.sendIconsIfAny(otherUid);
@@ -613,37 +625,34 @@ class ChatScreen extends StatelessWidget {
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
+  static String _formatDateHeader(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final messageDate = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(messageDate).inDays;
 
+    if (diff == 0) return '${easy.tr("today")}, ${_humanReadableDate(d)}';
+    if (diff == 1) return '${easy.tr("yesterday")}, ${_humanReadableDate(d)}';
+    return '${_humanReadableDate(d)}, ${d.year}';
+  }
 
-static String _formatDateHeader(DateTime d) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final messageDate = DateTime(d.year, d.month, d.day);
-  final diff = today.difference(messageDate).inDays;
-
-  if (diff == 0) return '${easy.tr("today")}, ${_humanReadableDate(d)}';
-  if (diff == 1) return '${easy.tr("yesterday")}, ${_humanReadableDate(d)}';
-  return '${_humanReadableDate(d)}, ${d.year}';
-}
-
-static String _humanReadableDate(DateTime d) {
-  final months = [
-    easy.tr('january'),
-    easy.tr('february'),
-    easy.tr('march'),
-    easy.tr('april'),
-    easy.tr('may'),
-    easy.tr('june'),
-    easy.tr('july'),
-    easy.tr('august'),
-    easy.tr('september'),
-    easy.tr('october'),
-    easy.tr('november'),
-    easy.tr('december'),
-  ];
-  return '${months[d.month - 1]} ${d.day}';
-}
-
+  static String _humanReadableDate(DateTime d) {
+    final months = [
+      easy.tr('january'),
+      easy.tr('february'),
+      easy.tr('march'),
+      easy.tr('april'),
+      easy.tr('may'),
+      easy.tr('june'),
+      easy.tr('july'),
+      easy.tr('august'),
+      easy.tr('september'),
+      easy.tr('october'),
+      easy.tr('november'),
+      easy.tr('december'),
+    ];
+    return '${months[d.month - 1]} ${d.day}';
+  }
 }
 
 /// FULL-SCREEN MEDIA VIEWER
@@ -891,7 +900,7 @@ class ReceiverTile extends StatelessWidget {
                           ? Padding(
                               padding: EdgeInsets.only(top: 2.h),
                               child: Text(
-                                'Translated to: ${controller.translationController.getLanguage(message)!}',
+                               '${easy.tr('Translated to')}: ${controller.translationController.getLanguage(message)!}',
                                 style: TextStyle(
                                   fontFamily: "Poppins",
                                   fontWeight: FontWeight.w400,
@@ -930,8 +939,8 @@ class ReceiverTile extends StatelessWidget {
                 )
               else
                 GestureDetector(
-                   behavior: HitTestBehavior
-                        .translucent, // 👈 Ensures taps register even in transparent areas
+                  behavior: HitTestBehavior
+                      .translucent, // 👈 Ensures taps register even in transparent areas
                   onTap: () {
                     Get.to(() => MediaViewerScreen(url: message, type: type));
                   },
@@ -1130,18 +1139,19 @@ class SenderTile extends StatelessWidget {
                                 ) !=
                                 null
                             ? Padding(
-                                padding: EdgeInsets.only(top: 2.h),
-                                child: Text(
-                                  'Translated to: ${controller.translationController.getLanguage(message)!}',
-                                  style: TextStyle(
-                                    fontFamily: "Poppins",
-                                    fontWeight: FontWeight.w400,
-                                    fontSize: 12.sp,
-                                    color: Colors.grey[300],
-                                    height: 1.0,
-                                  ),
-                                ),
-                              )
+  padding: EdgeInsets.only(top: 2.h),
+  child: Text(
+    '${easy.tr('Translated to')}: ${controller.translationController.getLanguage(message)!}',
+    style: TextStyle(
+      fontFamily: "Poppins",
+      fontWeight: FontWeight.w400,
+      fontSize: 12.sp,
+      color: Colors.grey[300],
+      height: 1.0,
+    ),
+  ),
+)
+
                             : const SizedBox.shrink(),
                       ),
                     ],

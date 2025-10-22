@@ -82,7 +82,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
                       child: HeadingText(
                        easy.tr('scan_qr_code'),
                         color: Colors.white,
-                        fontSize: 28.sp,
+                        fontSize: 24.5.sp,
                         isBold: true,
                       ),
                     ),

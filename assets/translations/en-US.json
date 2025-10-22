@@ -263,7 +263,66 @@
   "failed_create_chat": "Failed to create chat",
   "failed_create_chat_detail": "Failed to create chat: {error}",
   "failed_start_chat": "Failed to start chat",
-  "failed_start_chat_detail": "Failed to start chat: {error}"
+  "failed_start_chat_detail": "Failed to start chat: {error}",
+
+
+
+
+  "error": "Error",
+  "success": "Success",
+  "user_not_logged_in": "User not logged in",
+  "failed_fetch_user_data": "Failed to fetch user data: {0}",
+  "name_required": "Name is required",
+  "contact_required": "Contact number is required",
+  "invalid_contact": "Invalid contact number",
+  "invalid_email": "Invalid email address",
+  "feedback_required": "Feedback is required",
+  "feedback_submitted": "Feedback submitted successfully",
+  "failed_submit_feedback": "Failed to submit feedback: {0}",
+
+  
+  "Type your message...": "Type your message...",
+
+  
+  "Translated to": "Translated to",
+
+
+  
+  "error": "Error",
+  "failed_initialize_notifications": "Failed to initialize notifications: {0}",
+  "enter_phone_number": "Please enter a phone number",
+  "invalid_phone_length": "Phone number must be {0} digits for +{1}",
+  "failed_send_otp": "Failed to send OTP: {0}",
+  "failed_resend_otp": "Failed to resend OTP: {0}",
+  "enter_6_digit_otp": "Please enter a 6-digit OTP",
+  "invalid_otp": "Invalid OTP: {0}",
+
+  
+  "search_country": "Search Country",
+  "start_typing_to_search": "Start typing to search",
+  "phone_number_hint": "Phone Number",
+
+  
+  "error_title": "Error",
+  "error_not_logged_in": "User not logged in",
+  "success_title": "Success",
+  "account_deleted_success": "Account deleted successfully",
+  "account_delete_failed": "Failed to delete account: {}. Please re-authenticate and try again.",
+  "logout_success": "Logged out successfully",
+  "logout_failed": "Failed to log out: {}",
+
+  
+  "language_saved": "Language has been saved successfully"
+
+
+
+
+
+
+
+
+
+
 
 
 

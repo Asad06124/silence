@@ -3,9 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'dart:developer' as developer;
-
 import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
+import 'dart:developer' as developer;
 
 class ProfileController extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -15,14 +15,16 @@ class ProfileController extends GetxController {
   final RxBool isLoading = false.obs;
 
   /// Handles the complete deletion process for the user account.
-  /// This includes deleting all related data in Firestore, Storage,
-  /// and finally the Firebase Auth user record itself.
   Future<void> deleteAccount() async {
     try {
       isLoading.value = true;
       final user = _auth.currentUser;
       if (user == null) {
-        Get.snackbar('Error', 'User not logged in', duration: const Duration(seconds: 5));
+        Get.snackbar(
+          easy.tr('error_title'), // ✅ Correct localization usage
+          easy.tr('error_not_logged_in'),
+          duration: const Duration(seconds: 5),
+        );
         developer.log('Delete error: User not logged in', name: 'ProfileController');
         return;
       }
@@ -50,7 +52,6 @@ class ProfileController extends GetxController {
           developer.log('Deleted storage item: ${item.fullPath}', name: 'ProfileController');
         }
       } catch (e) {
-        // Log the error but continue, as the folder might be empty or non-existent
         developer.log('Storage deletion error (ignored if path empty): $e', name: 'ProfileController');
       }
 
@@ -64,44 +65,56 @@ class ProfileController extends GetxController {
         developer.log('Deleted help_and_support doc: ${doc.id}', name: 'ProfileController');
       }
 
-      // 4. Delete the user's profile document from Firestore
+      // 4. Delete the user's profile document
       await _firestore.collection('users').doc(uid).delete();
       developer.log('Deleted user profile doc: $uid', name: 'ProfileController');
 
-      // 5. Delete the Firebase Auth user (crucial step)
+      // 5. Delete the Firebase Auth user
       await user.delete();
       developer.log('Deleted Firebase Auth user: $uid', name: 'ProfileController');
 
-      Get.snackbar('Success', 'Account deleted successfully', duration: const Duration(seconds: 5));
-      
-      // 6. Navigate to the login screen after deletion
-      Get.offAllNamed('/login');
+      Get.snackbar(
+        easy.tr('success_title'),
+        easy.tr('account_deleted_success'),
+        duration: const Duration(seconds: 5),
+      );
 
+      Get.offAllNamed('/login');
     } catch (e) {
-      // NOTE: User deletion often fails if the user hasn't recently logged in (re-authentication required).
-      Get.snackbar('Error', 'Failed to delete account: $e. Please re-authenticate and try again.', duration: const Duration(seconds: 8));
+      Get.snackbar(
+        easy.tr('error_title'),
+        easy.tr('account_delete_failed', args: [e.toString()]),
+        duration: const Duration(seconds: 8),
+      );
       developer.log('Delete error: $e', name: 'ProfileController');
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// Handles user sign-out and navigation to the login screen.
+  /// Handles logout process
   Future<void> logout() async {
-  try {
-    isLoading.value = true;
+    try {
+      isLoading.value = true;
 
-    final authController = Get.find<AuthController>();
-    await authController.logout(); // ✅ use centralized logout logic
+      final authController = Get.find<AuthController>();
+      await authController.logout();
 
-    developer.log('User signed out via AuthController', name: 'ProfileController');
-    Get.snackbar('Success', 'Logged out successfully', duration: const Duration(seconds: 5));
-  } catch (e) {
-    Get.snackbar('Error', 'Failed to log out: $e', duration: const Duration(seconds: 5));
-    developer.log('Logout error: $e', name: 'ProfileController');
-  } finally {
-    isLoading.value = false;
+      developer.log('User signed out via AuthController', name: 'ProfileController');
+      Get.snackbar(
+        easy.tr('success_title'),
+        easy.tr('logout_success'),
+        duration: const Duration(seconds: 5),
+      );
+    } catch (e) {
+      Get.snackbar(
+        easy.tr('error_title'),
+        easy.tr('logout_failed', args: [e.toString()]),
+        duration: const Duration(seconds: 5),
+      );
+      developer.log('Logout error: $e', name: 'ProfileController');
+    } finally {
+      isLoading.value = false;
+    }
   }
-}
-
 }

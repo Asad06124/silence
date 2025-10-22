@@ -58,13 +58,14 @@ class TranslationController extends GetxController {
     return messageTranslations[messageId];
   }
 
+
   String? getLanguage(String messageId) {
     final langCode = messageLanguages[messageId];
     if (langCode == null) return null;
     const languageMap = {
       'en': 'English',
-      'ar': 'Arabic',
-      'he': 'Hebrew',
+      'ar': 'العربية',
+      'he': 'עברית',
     };
     return languageMap[langCode];
   }

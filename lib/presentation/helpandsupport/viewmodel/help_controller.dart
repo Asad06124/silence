@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'dart:developer' as developer;
 
 class HelpAndSupportController extends GetxController {
@@ -37,11 +38,11 @@ class HelpAndSupportController extends GetxController {
           developer.log('No user doc found for UID: ${user.uid}', name: 'HelpAndSupportController');
         }
       } else {
-        Get.snackbar('Error', 'User not logged in');
+        Get.snackbar(easy.tr('error'), easy.tr('user_not_logged_in'));
         developer.log('Fetch error: User not logged in', name: 'HelpAndSupportController');
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch user data: $e');
+      Get.snackbar(easy.tr('error'), easy.tr('failed_fetch_user_data', args: [e.toString()]));
       developer.log('Fetch error: $e', name: 'HelpAndSupportController');
     }
   }
@@ -49,24 +50,24 @@ class HelpAndSupportController extends GetxController {
   // Validate form inputs
   bool validateForm() {
     if (nameController.text.trim().isEmpty) {
-      Get.snackbar('Error', 'Name is required');
+      Get.snackbar(easy.tr('error'), easy.tr('name_required'));
       return false;
     }
     if (contactController.text.trim().isEmpty) {
-      Get.snackbar('Error', 'Contact number is required');
+      Get.snackbar(easy.tr('error'), easy.tr('contact_required'));
       return false;
     }
     if (!RegExp(r'^\+?\d{10,15}$').hasMatch(contactController.text.trim())) {
-      Get.snackbar('Error', 'Invalid contact number');
+      Get.snackbar(easy.tr('error'), easy.tr('invalid_contact'));
       return false;
     }
     if (emailController.text.trim().isNotEmpty &&
         !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(emailController.text.trim())) {
-      Get.snackbar('Error', 'Invalid email address');
+      Get.snackbar(easy.tr('error'), easy.tr('invalid_email'));
       return false;
     }
     if (feedbackController.text.trim().isEmpty) {
-      Get.snackbar('Error', 'Feedback is required');
+      Get.snackbar(easy.tr('error'), easy.tr('feedback_required'));
       return false;
     }
     return true;
@@ -80,7 +81,7 @@ class HelpAndSupportController extends GetxController {
     try {
       final user = _auth.currentUser;
       if (user == null) {
-        Get.snackbar('Error', 'User not logged in');
+        Get.snackbar(easy.tr('error'), easy.tr('user_not_logged_in'));
         developer.log('Submit error: User not logged in', name: 'HelpAndSupportController');
         return;
       }
@@ -94,13 +95,14 @@ class HelpAndSupportController extends GetxController {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      Get.snackbar('Success', 'Feedback submitted successfully');
+      Get.snackbar(easy.tr('success'), easy.tr('feedback_submitted'));
       developer.log('Feedback submitted for UID: ${user.uid}', name: 'HelpAndSupportController');
+
       // Clear form
       emailController.clear();
       feedbackController.clear();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to submit feedback: $e');
+      Get.snackbar(easy.tr('error'), easy.tr('failed_submit_feedback', args: [e.toString()]));
       developer.log('Submit error: $e', name: 'HelpAndSupportController');
     } finally {
       isLoading.value = false;

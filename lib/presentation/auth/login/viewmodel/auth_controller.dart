@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -7,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silence/core/services/auth_service.dart';
 import 'package:silence/core/services/user_status_service.dart';
 import 'package:silence/core/routes/app_routes.dart';
-import 'dart:async';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class AuthController extends GetxController {
   final AuthService authService = Get.find<AuthService>();
@@ -91,7 +92,11 @@ class AuthController extends GetxController {
       logger.i('AuthController: FCM initialized');
     } catch (e, s) {
       logger.e('AuthController: Error initializing FCM', error: e, stackTrace: s);
-      Get.snackbar('Error', 'Failed to initialize notifications: $e', duration: const Duration(seconds: 5));
+      Get.snackbar(
+        easy.tr('error'),
+        easy.tr('failed_initialize_notifications', args: [e.toString()]),
+        duration: const Duration(seconds: 5),
+      );
     }
   }
 
@@ -114,7 +119,7 @@ class AuthController extends GetxController {
 
   bool _validatePhoneNumber(String number) {
     if (number.isEmpty) {
-      Get.snackbar('Error', 'Please enter a phone number');
+      Get.snackbar(easy.tr('error'), easy.tr('enter_phone_number'));
       logger.w('AuthController: Phone number empty');
       return false;
     }
@@ -128,7 +133,10 @@ class AuthController extends GetxController {
     }
 
     if (digitsOnly.length != expectedLength) {
-      Get.snackbar('Error', 'Phone number must be $expectedLength digits for +$countryCode');
+      Get.snackbar(
+        easy.tr('error'),
+        easy.tr('invalid_phone_length', args: [expectedLength.toString(), countryCode]),
+      );
       logger.w('AuthController: Invalid phone number length for +$countryCode: ${digitsOnly.length}');
       return false;
     }
@@ -147,7 +155,7 @@ class AuthController extends GetxController {
       startResendTimer();
     } catch (e, s) {
       logger.e('AuthController: Failed to send OTP', error: e, stackTrace: s);
-      Get.snackbar('Error', 'Failed to send OTP: $e', duration: const Duration(seconds: 5));
+      Get.snackbar(easy.tr('error'), easy.tr('failed_send_otp', args: [e.toString()]));
     } finally {
       isLoading.value = false;
     }
@@ -164,7 +172,7 @@ class AuthController extends GetxController {
       startResendTimer();
     } catch (e, s) {
       logger.e('AuthController: Failed to resend OTP', error: e, stackTrace: s);
-      Get.snackbar('Error', 'Failed to resend OTP: $e', duration: const Duration(seconds: 5));
+      Get.snackbar(easy.tr('error'), easy.tr('failed_resend_otp', args: [e.toString()]));
     } finally {
       isLoading.value = false;
     }
@@ -180,13 +188,11 @@ class AuthController extends GetxController {
         timer.cancel();
       }
     });
-    logger.i('AuthController: Resend timer started, seconds: $seconds');
   }
 
   void setOtpDigit(int index, String value) {
     if (index >= 0 && index < otpDigits.length) {
       otpDigits[index] = value;
-      logger.i('AuthController: OTP digit set at index $index: $value');
     }
   }
 
@@ -196,30 +202,22 @@ class AuthController extends GetxController {
         await userStatusService.setOnline(uid, true);
         final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
         final data = doc.data();
-        if (data != null && data['isOnline'] == true && data['lastSeen'] != null) {
-          logger.i('AuthController: User status updated for uid=$uid');
-          return;
-        }
-      } catch (e, s) {
-        logger.e('AuthController: Error updating user status', error: e, stackTrace: s);
-      }
+        if (data != null && data['isOnline'] == true && data['lastSeen'] != null) return;
+      } catch (_) {}
       if (attempt < retries) {
         await Future.delayed(Duration(milliseconds: delayMs));
       }
     }
-    logger.w('AuthController: Failed to update user status after $retries attempts');
   }
 
   Future<void> verifyOtp() async {
     final otp = otpDigits.join();
     if (otp.length != 6) {
-      Get.snackbar('Error', 'Please enter a 6-digit OTP');
-      logger.w('AuthController: Invalid OTP length: ${otp.length}');
+      Get.snackbar(easy.tr('error'), easy.tr('enter_6_digit_otp'));
       return;
     }
 
     isLoading.value = true;
-    logger.i('AuthController: Verifying OTP: $otp');
     try {
       await authService.verifyOtp(otp);
       final user = FirebaseAuth.instance.currentUser;
@@ -227,11 +225,9 @@ class AuthController extends GetxController {
         await _updateUserStatusWithRetry(user.uid);
         await authService.updateFcmToken(user.uid);
         await handlePostLoginNavigation();
-        logger.i('AuthController: OTP verified successfully');
       }
     } catch (e, s) {
-      logger.e('AuthController: Failed to verify OTP', error: e, stackTrace: s);
-      Get.snackbar('Error', 'Invalid OTP: $e', duration: const Duration(seconds: 5));
+      Get.snackbar(easy.tr('error'), easy.tr('invalid_otp', args: [e.toString()]));
     } finally {
       isLoading.value = false;
     }
@@ -241,7 +237,6 @@ class AuthController extends GetxController {
     for (int i = 0; i < 6; i++) {
       otpDigits[i] = '';
     }
-    logger.i('AuthController: OTP cleared');
   }
 
   void resetState() {
@@ -251,14 +246,12 @@ class AuthController extends GetxController {
     selectedCountryCode.value = '1';
     selectedCountryFlag.value = '🇺🇸';
     isLoading.value = false;
-    logger.i('AuthController: State reset');
   }
 
   Future<void> handlePostLoginNavigation() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       Get.offAllNamed(AppRoutes.login);
-      logger.w('AuthController: No user found after login');
       return;
     }
 
@@ -268,33 +261,25 @@ class AuthController extends GetxController {
     final isProfileCompleted = data?['isProfileCompleted'] is bool ? data!['isProfileCompleted'] as bool : false;
 
     await prefs.setBool('isProfileCompleted_${user.uid}', isProfileCompleted);
-    logger.i('AuthController: isProfileCompleted: $isProfileCompleted');
-
     Get.offAllNamed(isProfileCompleted ? AppRoutes.navigationbar : AppRoutes.createAccount);
-    logger.i('AuthController: Navigated to ${isProfileCompleted ? 'navigationbar' : 'createAccount'}');
   }
 
   Future<void> logout() async {
     _isLoggingOut = true;
-    logger.i('AuthController: Logging out');
 
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       try {
         await userStatusService.setOnline(user.uid, false);
-        logger.i('AuthController: User ${user.uid} set offline');
-      } catch (e, s) {
-        logger.e('AuthController: Failed to set user offline', error: e, stackTrace: s);
-      }
+      } catch (_) {}
       userStatusService.detachLifecycleObserver();
     }
 
-    await FirebaseAuth.instance.signOut(); // Fixed: Use FirebaseAuth.instance instead of _auth
+    await FirebaseAuth.instance.signOut();
     resetState();
     Get.offAllNamed(AppRoutes.login);
-    Get.delete<AuthController>();
-    Get.put(AuthController());
-    logger.i('AuthController: Logged out and reinitialized');
+    // Get.delete<AuthController>();
+    // Get.put(AuthController());
 
     _isLoggingOut = false;
   }
@@ -303,6 +288,5 @@ class AuthController extends GetxController {
   void onClose() {
     _resendTimer?.cancel();
     super.onClose();
-    logger.i('AuthController: Closed');
   }
 }

@@ -62,16 +62,35 @@ class OtpVerificationScreen extends StatelessWidget {
 
                     SizedBox(height: 10.h),
 
-                    /// Subtitle
+                    /// Subtitle (Fixed for Arabic '+' sign issue)
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 30.w),
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: BodyText(
-                          fontSize: 16.sp,
-                          '${easy.tr('otp_subtitle')} ${authController.phoneNumber.value}.',
-                          align: TextAlign.left,
-                          color: AppColors.textPrimary,
+                      child: RichText(
+                        text: TextSpan(
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 16.sp,
+                            color: AppColors.textPrimary,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: easy.tr('otp_subtitle'),
+                            ),
+                            const TextSpan(text: ' '),
+                            WidgetSpan(
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Text(
+                                  authController.phoneNumber.value,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 16.sp,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -111,50 +130,53 @@ class OtpVerificationScreen extends StatelessWidget {
 
                     SizedBox(height: 50.h),
 
-                    /// Didn't receive? Resend
+                    /// Didn't receive? Resend (Fixed RTL issue for timer)
                     Center(
                       child: Obx(() {
                         final seconds = authController.resendSeconds.value;
-                        return Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: RichText(
-                            text: TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: easy.tr('didnt_receive_code'),
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 14.sp,
-                                    color: AppColors.secondary,
-                                  ),
+                        return RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: easy.tr('didnt_receive_code'),
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 14.sp,
+                                  color: AppColors.secondary,
                                 ),
-                                if (seconds > 0)
-                                  TextSpan(
-                                    text: '${easy.tr('resend_code_in')} ${seconds}s',
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 14.sp,
-                                      color: AppColors.secondary,
-                                    ),
-                                  )
-                                else
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: GestureDetector(
-                                      onTap: () => authController.resendOtp(),
-                                      child: Text(
-                                        easy.tr('resend'),
-                                        style: TextStyle(
-                                          fontFamily: 'Inter',
-                                          fontSize: 14.sp,
-                                          fontWeight: FontWeight.w600,
-                                          color: const Color(0xFFF4AE13),
-                                        ),
+                              ),
+                              if (seconds > 0)
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: Text(
+                                      ' ${easy.tr('resend_code_in')} ${seconds}s',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 14.sp,
+                                        color: AppColors.secondary,
                                       ),
                                     ),
                                   ),
-                              ],
-                            ),
+                                )
+                              else
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: GestureDetector(
+                                    onTap: () => authController.resendOtp(),
+                                    child: Text(
+                                      ' ${easy.tr('resend')}',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFF4AE13),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         );
                       }),
@@ -190,7 +212,7 @@ class OtpVerificationScreen extends StatelessWidget {
     List<FocusNode> focusNodes,
   ) {
     return Directionality(
-      textDirection: TextDirection.ltr, // Ensure left-to-right for OTP digits
+      textDirection: TextDirection.ltr, // Keep OTP digits LTR always
       child: SizedBox(
         width: 45.w,
         height: 55.h,
@@ -234,10 +256,8 @@ class OtpVerificationScreen extends StatelessWidget {
                       } else {
                         focusNodes[index].unfocus();
                       }
-                    } else if (value.isEmpty) {
-                      if (index > 0) {
-                        focusNodes[index - 1].requestFocus();
-                      }
+                    } else if (value.isEmpty && index > 0) {
+                      focusNodes[index - 1].requestFocus();
                     }
                   },
                   decoration: const InputDecoration(

@@ -268,7 +268,76 @@
   "failed_create_chat": "יצירת הצ'אט נכשלה",
   "failed_create_chat_detail": "יצירת הצ'אט נכשלה: {error}",
   "failed_start_chat": "התחלת הצ'אט נכשלה",
-  "failed_start_chat_detail": "התחלת הצ'אט נכשלה: {error}"
+  "failed_start_chat_detail": "התחלת הצ'אט נכשלה: {error}",
+
+  
+  "error": "שגיאה",
+  "success": "הצלחה",
+  "user_not_logged_in": "המשתמש לא מחובר",
+  "failed_fetch_user_data": "נכשל באחזור נתוני המשתמש: {0}",
+  "name_required": "נדרש שם",
+  "contact_required": "נדרש מספר טלפון",
+  "invalid_contact": "מספר טלפון לא תקין",
+  "invalid_email": "כתובת אימייל לא תקינה",
+  "feedback_required": "נדרשת משוב",
+  "feedback_submitted": "המשוב נשלח בהצלחה",
+  "failed_submit_feedback": "נכשל בשליחת המשוב: {0}",
+
+  
+  "Type your message...": "הקלד את ההודעה שלך...",
+
+  
+  "Translated to": "תורגם ל",
+
+  
+  "Translated to": "תורגם ל",
+  "Type your message...": "הקלד את ההודעה שלך...",
+  "Sending OTP": "שולח קוד אימות",
+  "Please wait while we verify your number.": "אנא המתן בזמן שאנו מאמתים את המספר שלך.",
+  "Error": "שגיאה",
+  "User not logged in": "המשתמש לא מחובר",
+  "Failed to fetch user data:": "נכשל באחזור נתוני המשתמש:",
+  "Name is required": "שם נדרש",
+  "Contact number is required": "נדרש מספר טלפון",
+  "Invalid contact number": "מספר טלפון לא תקין",
+  "Invalid email address": "כתובת אימייל לא תקינה",
+  "Feedback is required": "נדרש משוב",
+  "Success": "הצלחה",
+  "Feedback submitted successfully": "המשוב נשלח בהצלחה",
+  "Failed to submit feedback:": "נכשל בשליחת המשוב:",
+  "Camera failed to initialize": "המצלמה נכשלה באתחול",
+  "Initializing camera...": "מאתחל מצלמה...",
+
+  
+  "search_country": "חפש מדינה",
+  "start_typing_to_search": "התחל להקליד כדי לחפש",
+  "phone_number_hint": "מספר טלפון",
+
+  
+  "error_title": "שגיאה",
+  "error_not_logged_in": "המשתמש לא מחובר",
+  "success_title": "הצלחה",
+  "account_deleted_success": "החשבון נמחק בהצלחה",
+  "account_delete_failed": "נכשל במחיקת החשבון: {}. אנא התחבר מחדש ונסה שוב.",
+  "logout_success": "התנתקת בהצלחה",
+  "logout_failed": "נכשל בהתנתק: {}",
+
+  
+  "language_saved": "השפה נשמרה בהצלחה"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
