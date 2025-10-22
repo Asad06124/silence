@@ -286,108 +286,135 @@ class _InboxScreenState extends State<InboxScreen> {
     );
   }
 
-Widget _buildStatusRow(StatusController controller) {
-  final currentUid = FirebaseAuth.instance.currentUser!.uid;
+  Widget _buildStatusRow(StatusController controller) {
+    final currentUid = FirebaseAuth.instance.currentUser!.uid;
 
-  return Obx(() {
-    final statusGroups = controller.groupedStatuses;
-    final userStatuses = statusGroups.firstWhere(
-      (group) => group.isNotEmpty && group[0].userId == currentUid,
-      orElse: () => <StatusModel>[],
-    );
-    final otherStatuses = statusGroups
-        .where((group) => group.isNotEmpty && group[0].userId != currentUid)
-        .toList();
+    return Obx(() {
+      final statusGroups = controller.groupedStatuses;
+      final userStatuses = statusGroups.firstWhere(
+        (group) => group.isNotEmpty && group[0].userId == currentUid,
+        orElse: () => <StatusModel>[],
+      );
+      final otherStatuses = statusGroups
+          .where((group) => group.isNotEmpty && group[0].userId != currentUid)
+          .toList();
 
-    final displayUserIds = <String>[currentUid];
-    displayUserIds.addAll(otherStatuses.map((group) => group[0].userId));
+      final displayUserIds = <String>[currentUid];
+      displayUserIds.addAll(otherStatuses.map((group) => group[0].userId));
 
-    return SizedBox(
-      height: 100.h,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
-        itemCount: displayUserIds.length,
-        itemBuilder: (context, index) {
-          final userId = displayUserIds[index];
-          final userStatuses = statusGroups.firstWhere(
-            (group) => group.isNotEmpty && group[0].userId == userId,
-            orElse: () => <StatusModel>[],
-          );
+      return SizedBox(
+        height: 100.h,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 10.w),
+          itemCount: displayUserIds.length,
+          itemBuilder: (context, index) {
+            final userId = displayUserIds[index];
+            final userStatuses = statusGroups.firstWhere(
+              (group) => group.isNotEmpty && group[0].userId == userId,
+              orElse: () => <StatusModel>[],
+            );
 
-          return StreamBuilder<DocumentSnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('users')
-                .doc(userId)
-                .snapshots(),
-            builder: (context, userSnap) {
-              if (!userSnap.hasData) return const SizedBox.shrink();
+            return StreamBuilder<DocumentSnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(userId)
+                  .snapshots(),
+              builder: (context, userSnap) {
+                if (!userSnap.hasData) return const SizedBox.shrink();
 
-              final userData =
-                  userSnap.data!.data() as Map<String, dynamic>? ?? {};
-              final name = userData['name'] ?? easy.tr('user');
-              final profileImage = userData['profileImage'] ?? '';
-              final displayName = userId == currentUid
-                  ? easy.tr('your_status')
-                  : name;
+                final userData =
+                    userSnap.data!.data() as Map<String, dynamic>? ?? {};
+                final name = userData['name'] ?? easy.tr('user');
+                final profileImage = userData['profileImage'] ?? '';
+                final displayName = userId == currentUid
+                    ? easy.tr('your_status')
+                    : name;
 
-              bool hasUnseenStatus = false;
-              bool hasSeenStatus = false;
+                bool hasUnseenStatus = false;
+                bool hasSeenStatus = false;
 
-              if (userStatuses.isNotEmpty) {
-                hasUnseenStatus = userStatuses.any((status) {
-                  final viewedBy = status.viewedBy;
-                  return !viewedBy.contains(currentUid);
-                });
-                hasSeenStatus = userStatuses.isNotEmpty && !hasUnseenStatus;
-              }
+                if (userStatuses.isNotEmpty) {
+                  hasUnseenStatus = userStatuses.any((status) {
+                    final viewedBy = status.viewedBy;
+                    return !viewedBy.contains(currentUid);
+                  });
+                  hasSeenStatus = userStatuses.isNotEmpty && !hasUnseenStatus;
+                }
 
-              Widget avatarWidget = OnlineAvatar(
-                avatarPath: profileImage,
-                radius: 30,
-                hasUnseenStatus: hasUnseenStatus,
-                hasSeenStatus: hasSeenStatus,
-              );
+                Widget avatarWidget = OnlineAvatar(
+                  avatarPath: profileImage,
+                  radius: 30,
+                  hasUnseenStatus: hasUnseenStatus,
+                  hasSeenStatus: hasSeenStatus,
+                );
 
-              if (userId == currentUid && userStatuses.isEmpty) {
-                avatarWidget = Stack(
-                  children: [
-                    avatarWidget,
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2.w),
-                        ),
-                        child: Icon(
-                          Icons.add,
-                          color: Colors.white,
-                          size: 20.sp,
+                if (userId == currentUid && userStatuses.isEmpty) {
+                  avatarWidget = Stack(
+                    children: [
+                      avatarWidget,
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2.w),
+                          ),
+                          child: Icon(
+                            Icons.add,
+                            color: Colors.white,
+                            size: 20.sp,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                );
-              }
+                    ],
+                  );
+                }
 
-              return Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10.w),
-                child: Column(
-                  children: [
-                    GestureDetector(
-                      onTap: () async {
-                        if (userId == currentUid) {
-                          if (userStatuses.isEmpty) {
-                            // Navigate to CameraScreen
-                            Get.toNamed('/camera'); // Match the route from BottomNavBarScreen
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w),
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        onTap: () async {
+                          if (userId == currentUid) {
+                            if (userStatuses.isEmpty) {
+                               Get.toNamed('/camerascreen');
+                            } else {
+                              final groupIndex = statusGroups.indexWhere(
+                                (group) =>
+                                    group.isNotEmpty &&
+                                    group[0].userId == currentUid,
+                              );
+                              if (groupIndex != -1) {
+                                await controller.goTo(groupIndex, 0);
+                                Get.toNamed(
+                                  '/statusscreen',
+                                  arguments: {
+                                    'userId': userId,
+                                    'statuses': userStatuses,
+                                  },
+                                );
+                              }
+                            }
                           } else {
+                            for (var status in userStatuses) {
+                              if (!status.viewedBy.contains(currentUid)) {
+                                await FirebaseFirestore.instance
+                                    .collection('statuses')
+                                    .doc(status.id)
+                                    .update({
+                                      'viewedBy': FieldValue.arrayUnion([
+                                        currentUid,
+                                      ]),
+                                    });
+                              }
+                            }
                             final groupIndex = statusGroups.indexWhere(
                               (group) =>
-                                  group.isNotEmpty &&
-                                  group[0].userId == currentUid,
+                                  group.isNotEmpty && group[0].userId == userId,
                             );
                             if (groupIndex != -1) {
                               await controller.goTo(groupIndex, 0);
@@ -400,53 +427,25 @@ Widget _buildStatusRow(StatusController controller) {
                               );
                             }
                           }
-                        } else {
-                          for (var status in userStatuses) {
-                            if (!status.viewedBy.contains(currentUid)) {
-                              await FirebaseFirestore.instance
-                                  .collection('statuses')
-                                  .doc(status.id)
-                                  .update({
-                                    'viewedBy': FieldValue.arrayUnion([
-                                      currentUid,
-                                    ]),
-                                  });
-                            }
-                          }
-                          final groupIndex = statusGroups.indexWhere(
-                            (group) =>
-                                group.isNotEmpty && group[0].userId == userId,
-                          );
-                          if (groupIndex != -1) {
-                            await controller.goTo(groupIndex, 0);
-                            Get.toNamed(
-                              '/statusscreen',
-                              arguments: {
-                                'userId': userId,
-                                'statuses': userStatuses,
-                              },
-                            );
-                          }
-                        }
-                      },
-                      child: avatarWidget,
-                    ),
-                    SizedBox(height: 5.h),
-                    SubHeadingDm16(
-                      displayName,
-                      fontSize: 15.sp,
-                      color: const Color(0xFF1A202C),
-                    ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  });
-}
+                        },
+                        child: avatarWidget,
+                      ),
+                      SizedBox(height: 5.h),
+                      SubHeadingDm16(
+                        displayName,
+                        fontSize: 15.sp,
+                        color: const Color(0xFF1A202C),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      );
+    });
+  }
 }
 
 class ChatItem extends StatelessWidget {

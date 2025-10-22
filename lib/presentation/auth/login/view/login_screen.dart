@@ -17,9 +17,8 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuthController authController = Get.find<AuthController>();
-    final Logger logger = Logger(); // Initialize logger
+    final Logger logger = Logger();
 
-    // Reset state
     authController.resetState();
     logger.i('LoginScreen: State reset');
 
@@ -122,54 +121,34 @@ class LoginScreen extends StatelessWidget {
                               authController.isLoading.value = true;
                               logger.i('LoginScreen: Send Code button pressed');
 
-                              // Show feedback
-                              Get.snackbar(
-                                'Sending OTP',
-                                'Please wait while we verify your number.',
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: AppColors.primary,
-                                colorText: Colors.white,
-                                margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-                                borderRadius: 12.r,
-                                boxShadows: [
-                                  BoxShadow(
-                                    color: Colors.black26,
-                                    blurRadius: 6,
-                                    offset: Offset(0, 3),
-                                  ),
-                                ],
-                                duration: const Duration(seconds: 3),
-                                isDismissible: true,
-                              );
+                             Get.snackbar(
+  easy.tr('sending_otp'),
+  easy.tr('please_wait_while_we_verify_your_number'),
+  snackPosition: SnackPosition.BOTTOM,
+  backgroundColor: AppColors.primary,
+  colorText: Colors.white,
+  margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+  borderRadius: 12.r,
+  boxShadows: [
+    BoxShadow(
+      color: Colors.black26,
+      blurRadius: 6,
+      offset: Offset(0, 3),
+    ),
+  ],
+  duration: const Duration(seconds: 3),
+  isDismissible: true,
+);
+
 
                               try {
                                 await authController.sendOtp();
-                                logger.i('LoginScreen: sendOtp completed, verificationId: ${authController.authService.verificationId}');
-
-                                if (authController.authService.verificationId != null) {
-                                  logger.i('LoginScreen: Navigating to OTP screen');
-                                  await Future.delayed(const Duration(milliseconds: 300));
-                                  Get.toNamed(
-                                    '/otp',
-                                    arguments: {
-                                      'verificationId': authController.authService.verificationId,
-                                    },
-                                  );
-                                } else {
-                                  logger.e('LoginScreen: VerificationId is null, navigation aborted');
-                                  Get.snackbar(
-                                    'Error',
-                                    'Failed to send OTP. Please try again.',
-                                    snackPosition: SnackPosition.BOTTOM,
-                                    backgroundColor: Colors.red,
-                                    colorText: Colors.white,
-                                  );
-                                }
+                                logger.i('LoginScreen: sendOtp completed');
                               } catch (e, s) {
                                 logger.e('LoginScreen: sendOtp failed', error: e, stackTrace: s);
                                 Get.snackbar(
                                   'Error',
-                                  'An error occurred: $e',
+                                  'Failed to send OTP: $e',
                                   snackPosition: SnackPosition.BOTTOM,
                                   backgroundColor: Colors.red,
                                   colorText: Colors.white,

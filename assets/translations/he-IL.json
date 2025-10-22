@@ -223,7 +223,60 @@
 
   
   "camera_failed_to_initialize": "המצלמה נכשלה בהפעלה",
-  "initializing_camera": "מאתחל מצלמה..."
+  "initializing_camera": "מאתחל מצלמה...",
+
+  
+  "sending_otp": "שולח קוד אימות",
+  "please_wait_while_we_verify_your_number": "אנא המתן בזמן שאנו מאמתים את המספר שלך.",
+
+  
+  "error": "שגיאה",
+  "no_image_found_to_save": "לא נמצאה תמונה לשמירה",
+  "uploading": "מעלה...",
+  "your_status_is_being_uploaded": "הסטטוס שלך מועלה כעת",
+  "permission_denied": "ההרשאה נדחתה",
+  "gallery_permission_required": "נדרשת הרשאת גלריה.",
+  "success": "הצלחה",
+  "photo_saved_and_uploaded_successfully": "התמונה נשמרה והועלתה בהצלחה!",
+  "failed_to_save_photo": "נכשל בשמירת התמונה.",
+  "something_went_wrong": "משהו השתבש",
+
+  
+  "error": "שגיאה",
+  "failed_to_load_video": "נכשל בטעינת הווידאו",
+  "no_media_found_to_upload": "לא נמצאו מדיה להעלאה",
+  "permission_denied": "ההרשאה נדחתה",
+  "gallery_permission_required": "נדרשת הרשאת גלריה",
+  "processing": "מעבד...",
+  "compressing_video_please_wait": "דוחס וידאו, אנא המתן...",
+  "uploading": "מעלה...",
+  "uploading_video_to_status": "מעלה וידאו לסטטוס...",
+  "success": "הצלחה",
+  "status_uploaded_successfully": "הסטטוס הועלה בהצלחה!",
+  "warning": "אזהרה",
+  "upload_completed_but_response_uncertain": "ההעלאה הושלמה אך התגובה אינה ודאית",
+  "failed_to_upload_video": "נכשל בהעלאת הווידאו",
+
+  
+  "contacts_imported": "אנשי הקשר יובאו",
+  "contacts_refreshed": "אנשי הקשר שלך רועננו.",
+  "error": "שגיאה",
+  "failed_import_contacts": "ייבוא אנשי הקשר נכשל: {error}",
+  "failed_load_contacts": "טעינת אנשי הקשר נכשלה: {error}",
+  "user_not_logged_in": "המשתמש לא מחובר",
+  "user_not_found_in_app": "המשתמש לא נמצא באפליקציה",
+  "failed_create_chat": "יצירת הצ'אט נכשלה",
+  "failed_create_chat_detail": "יצירת הצ'אט נכשלה: {error}",
+  "failed_start_chat": "התחלת הצ'אט נכשלה",
+  "failed_start_chat_detail": "התחלת הצ'אט נכשלה: {error}"
+
+
+
+
+
+
+
+
 
 
 

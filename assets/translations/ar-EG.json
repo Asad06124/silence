@@ -217,7 +217,61 @@
 
   
   "camera_failed_to_initialize": "فشل في تهيئة الكاميرا",
-  "initializing_camera": "جارٍ تهيئة الكاميرا..."
+  "initializing_camera": "جارٍ تهيئة الكاميرا...",
+
+  
+  "sending_otp": "جارٍ إرسال رمز التحقق",
+  "please_wait_while_we_verify_your_number": "يرجى الانتظار بينما نتحقق من رقمك.",
+
+  
+  "error": "خطأ",
+  "no_image_found_to_save": "لم يتم العثور على صورة للحفظ",
+  "uploading": "جارٍ الرفع...",
+  "your_status_is_being_uploaded": "يتم الآن رفع حالتك",
+  "permission_denied": "تم رفض الإذن",
+  "gallery_permission_required": "مطلوب إذن الوصول إلى المعرض.",
+  "success": "تم بنجاح",
+  "photo_saved_and_uploaded_successfully": "تم حفظ الصورة ورفعها بنجاح!",
+  "failed_to_save_photo": "فشل في حفظ الصورة.",
+  "something_went_wrong": "حدث خطأ ما",
+
+  
+  "error": "خطأ",
+  "failed_to_load_video": "فشل في تحميل الفيديو",
+  "no_media_found_to_upload": "لم يتم العثور على وسائط للتحميل",
+  "permission_denied": "تم رفض الإذن",
+  "gallery_permission_required": "مطلوب إذن للوصول إلى المعرض",
+  "processing": "جارٍ المعالجة",
+  "compressing_video_please_wait": "يتم ضغط الفيديو، يرجى الانتظار...",
+  "uploading": "جارٍ التحميل",
+  "uploading_video_to_status": "يتم تحميل الفيديو إلى الحالة...",
+  "success": "تم بنجاح",
+  "status_uploaded_successfully": "تم تحميل الحالة بنجاح!",
+  "warning": "تحذير",
+  "upload_completed_but_response_uncertain": "اكتمل التحميل لكن الاستجابة غير مؤكدة",
+  "failed_to_upload_video": "فشل في تحميل الفيديو",
+
+
+  
+  "contacts_imported": "تم استيراد جهات الاتصال",
+  "contacts_refreshed": "تم تحديث جهات الاتصال الخاصة بك.",
+  "error": "خطأ",
+  "failed_import_contacts": "فشل استيراد جهات الاتصال: {error}",
+  "failed_load_contacts": "فشل تحميل جهات الاتصال: {error}",
+  "user_not_logged_in": "المستخدم غير مسجل الدخول",
+  "user_not_found_in_app": "المستخدم غير موجود في التطبيق",
+  "failed_create_chat": "فشل إنشاء المحادثة",
+  "failed_create_chat_detail": "فشل إنشاء المحادثة: {error}",
+  "failed_start_chat": "فشل بدء المحادثة",
+  "failed_start_chat_detail": "فشل بدء المحادثة: {error}"
+
+
+
+
+
+
+
+
 
 
 

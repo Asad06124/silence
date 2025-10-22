@@ -6,6 +6,7 @@ import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:silence/core/services/status_service.dart';
 import 'package:silence/core/theme/app_colors.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class ReviewAndShareController extends GetxController {
   final Rx<File?> capturedImage = Rx<File?>(null);
@@ -24,8 +25,8 @@ class ReviewAndShareController extends GetxController {
     final image = capturedImage.value;
     if (image == null) {
       _showCustomSnackbar(
-        title: "Error",
-        message: "No image found to save",
+        title: easy.tr("error"),
+        message: easy.tr("no_image_found_to_save"),
         color: Colors.redAccent,
         icon: Icons.error_outline,
       );
@@ -35,8 +36,8 @@ class ReviewAndShareController extends GetxController {
     try {
       isUploading.value = true;
       _showCustomSnackbar(
-        title: "Uploading...",
-        message: "Your status is being uploaded",
+        title: easy.tr("uploading"),
+        message: easy.tr("your_status_is_being_uploaded"),
         color: AppColors.primary,
         icon: Icons.cloud_upload_outlined,
       );
@@ -45,8 +46,8 @@ class ReviewAndShareController extends GetxController {
       final storagePermission = await Permission.photos.request();
       if (!storagePermission.isGranted) {
         _showCustomSnackbar(
-          title: "Permission Denied",
-          message: "Gallery permission is required.",
+          title: easy.tr("permission_denied"),
+          message: easy.tr("gallery_permission_required"),
           color: Colors.orangeAccent,
           icon: Icons.warning_amber_rounded,
         );
@@ -66,23 +67,23 @@ class ReviewAndShareController extends GetxController {
         await _statusService.uploadStatus(image, 'image');
 
         _showCustomSnackbar(
-          title: "Success",
-          message: "Photo saved and uploaded successfully!",
+          title: easy.tr("success"),
+          message: easy.tr("photo_saved_and_uploaded_successfully"),
           color: Colors.green,
           icon: Icons.check_circle_outline,
         );
       } else {
         _showCustomSnackbar(
-          title: "Error",
-          message: "Failed to save photo.",
+          title: easy.tr("error"),
+          message: easy.tr("failed_to_save_photo"),
           color: Colors.redAccent,
           icon: Icons.error_outline,
         );
       }
     } catch (e) {
       _showCustomSnackbar(
-        title: "Error",
-        message: "Something went wrong: $e",
+        title: easy.tr("error"),
+        message: "${easy.tr("something_went_wrong")}: $e",
         color: Colors.redAccent,
         icon: Icons.error_outline,
       );

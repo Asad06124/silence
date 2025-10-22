@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:logger/logger.dart';
 import 'package:video_compress/video_compress.dart';
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class ReviewVideoAndShareController extends GetxController {
   final logger = Logger();
@@ -51,7 +52,11 @@ class ReviewVideoAndShareController extends GetxController {
       logger.i("✅ Video initialized successfully.");
     } catch (e) {
       logger.e("❌ Video init failed: $e");
-      _showSnackbar('Error', 'Failed to load video', Colors.redAccent);
+      _showSnackbar(
+        easy.tr('error'),
+        easy.tr('failed_to_load_video'),
+        Colors.redAccent,
+      );
     }
   }
 
@@ -62,7 +67,11 @@ class ReviewVideoAndShareController extends GetxController {
   Future<void> confirmMedia() async {
     final file = capturedVideo.value;
     if (file == null) {
-      _showSnackbar('Error', 'No media found to upload', Colors.redAccent);
+      _showSnackbar(
+        easy.tr('error'),
+        easy.tr('no_media_found_to_upload'),
+        Colors.redAccent,
+      );
       return;
     }
 
@@ -71,12 +80,20 @@ class ReviewVideoAndShareController extends GetxController {
     try {
       final permission = await Permission.photos.request();
       if (!permission.isGranted) {
-        _showSnackbar('Permission Denied', 'Gallery permission required', Colors.orange);
+        _showSnackbar(
+          easy.tr('permission_denied'),
+          easy.tr('gallery_permission_required'),
+          Colors.orange,
+        );
         isUploading.value = false;
         return;
       }
 
-      _showSnackbar('Processing', 'Compressing video, please wait...', AppColors.primary);
+      _showSnackbar(
+        easy.tr('processing'),
+        easy.tr('compressing_video_please_wait'),
+        AppColors.primary,
+      );
       logger.i("🟡 Starting video compression...");
 
       final compressed = await VideoCompress.compressVideo(
@@ -94,25 +111,40 @@ class ReviewVideoAndShareController extends GetxController {
         name: 'silence_video_${DateTime.now().millisecondsSinceEpoch}',
       );
 
-      _showSnackbar('Uploading', 'Uploading video to status...', Colors.blueAccent);
+      _showSnackbar(
+        easy.tr('uploading'),
+        easy.tr('uploading_video_to_status'),
+        Colors.blueAccent,
+      );
       logger.i("🟢 Uploading to status...");
 
-      // ✅ Wrap upload call safely
       bool success = await _statusService.uploadStatus(uploadFile, 'video').then((_) => true).catchError((e) {
         logger.w("Non-critical upload error caught: $e");
         return false;
       });
 
       if (success) {
-        _showSnackbar('Success', 'Status uploaded successfully!', Colors.green);
+        _showSnackbar(
+          easy.tr('success'),
+          easy.tr('status_uploaded_successfully'),
+          Colors.green,
+        );
         await Future.delayed(const Duration(seconds: 1));
         Get.offAllNamed('/navigationbar');
       } else {
-        _showSnackbar('Warning', 'Upload completed but response uncertain', Colors.orange);
+        _showSnackbar(
+          easy.tr('warning'),
+          easy.tr('upload_completed_but_response_uncertain'),
+          Colors.orange,
+        );
       }
     } catch (e, st) {
       logger.e("⛔ Video upload failed: $e\n$st");
-      _showSnackbar('Error', 'Failed to upload video', Colors.redAccent);
+      _showSnackbar(
+        easy.tr('error'),
+        easy.tr('failed_to_upload_video'),
+        Colors.redAccent,
+      );
     } finally {
       isUploading.value = false;
       await _disposeVideoPlayer();

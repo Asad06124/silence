@@ -1,17 +1,15 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'dart:developer' as developer;
+import 'package:logger/logger.dart';
+import 'package:silence/core/routes/app_routes.dart';
 
-import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
-
-class AuthService {
+class AuthService extends GetxService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  final Logger logger = Logger();
 
   String? _verificationId;
   int? _resendToken;
@@ -19,68 +17,74 @@ class AuthService {
   String? get verificationId => _verificationId;
   int? get resendToken => _resendToken;
 
-Future<void> sendOtp(String phoneNumber) async {
-  try {
-    await _auth.verifyPhoneNumber(
-      phoneNumber: phoneNumber,
-      verificationCompleted: (PhoneAuthCredential credential) async {
-        await _signInWithCredential(credential);
-      },
-      verificationFailed: (FirebaseAuthException e) {
-        Get.snackbar('Error', e.message ?? 'Verification failed', duration: const Duration(seconds: 5));
-        developer.log('Verification failed: ${e.message}', name: 'AuthService');
-      },
-      codeSent: (String verificationId, int? resendToken) {
-        _verificationId = verificationId;
-        _resendToken = resendToken;
-        developer.log('OTP sent: verificationId=$verificationId', name: 'AuthService');
-        // ❌ No navigation here
-      },
-      codeAutoRetrievalTimeout: (String verificationId) {
-        _verificationId = verificationId;
-        developer.log('Auto retrieval timeout: verificationId=$verificationId', name: 'AuthService');
-      },
-    );
-  } catch (e) {
-    Get.snackbar('Error', 'Failed to send OTP: $e', duration: const Duration(seconds: 5));
-    developer.log('Error sending OTP: $e', name: 'AuthService');
+  Future<void> sendOtp(String phoneNumber) async {
+    logger.i('AuthService: Sending OTP for $phoneNumber');
+    try {
+      await _auth.verifyPhoneNumber(
+        phoneNumber: phoneNumber,
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          logger.i('AuthService: Verification completed automatically');
+          await _signInWithCredential(credential);
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          logger.e('AuthService: Verification failed - ${e.code}: ${e.message}', error: e, stackTrace: StackTrace.current);
+          Get.snackbar('Error', e.message ?? 'Verification failed', duration: const Duration(seconds: 5));
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          _verificationId = verificationId;
+          _resendToken = resendToken;
+          logger.i('AuthService: Code sent, verificationId=$verificationId, resendToken=$resendToken');
+          Get.toNamed(AppRoutes.otp, arguments: {'verificationId': verificationId});
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          _verificationId = verificationId;
+          logger.i('AuthService: Auto retrieval timeout, verificationId=$verificationId');
+        },
+        timeout: const Duration(seconds: 60),
+      );
+    } catch (e, s) {
+      logger.e('AuthService: Error sending OTP', error: e, stackTrace: s);
+      Get.snackbar('Error', 'Failed to send OTP: $e', duration: const Duration(seconds: 5));
+      rethrow;
+    }
   }
-}
-
 
   Future<void> resendOtp(String phoneNumber) async {
+    logger.i('AuthService: Resending OTP for $phoneNumber');
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: phoneNumber,
         forceResendingToken: _resendToken,
         verificationCompleted: (PhoneAuthCredential credential) async {
+          logger.i('AuthService: Verification completed automatically');
           await _signInWithCredential(credential);
         },
         verificationFailed: (FirebaseAuthException e) {
+          logger.e('AuthService: Resend verification failed - ${e.code}: ${e.message}', error: e, stackTrace: StackTrace.current);
           Get.snackbar('Error', e.message ?? 'Verification failed', duration: const Duration(seconds: 5));
-          developer.log('Verification failed: ${e.message}', name: 'AuthService');
         },
         codeSent: (String verificationId, int? resendToken) {
           _verificationId = verificationId;
           _resendToken = resendToken;
-          Get.snackbar('Success', 'OTP resent successfully', duration: const Duration(seconds: 5));
-          developer.log('OTP resent: verificationId=$verificationId', name: 'AuthService');
+          logger.i('AuthService: OTP resent, verificationId=$verificationId');
+          Get.toNamed(AppRoutes.otp, arguments: {'verificationId': verificationId});
         },
         codeAutoRetrievalTimeout: (String verificationId) {
           _verificationId = verificationId;
-          developer.log('Auto retrieval timeout: verificationId=$verificationId', name: 'AuthService');
+          logger.i('AuthService: Auto retrieval timeout, verificationId=$verificationId');
         },
+        timeout: const Duration(seconds: 60),
       );
-    } catch (e) {
+    } catch (e, s) {
+      logger.e('AuthService: Error resending OTP', error: e, stackTrace: s);
       Get.snackbar('Error', 'Failed to resend OTP: $e', duration: const Duration(seconds: 5));
-      developer.log('Error resending OTP: $e', name: 'AuthService');
     }
   }
 
   Future<void> verifyOtp(String otp) async {
     if (_verificationId == null) {
+      logger.e('AuthService: No verification ID found');
       Get.snackbar('Error', 'No verification ID found', duration: const Duration(seconds: 5));
-      developer.log('No verification ID found', name: 'AuthService');
       return;
     }
     try {
@@ -89,9 +93,9 @@ Future<void> sendOtp(String phoneNumber) async {
         smsCode: otp,
       );
       await _signInWithCredential(credential);
-    } catch (e) {
+    } catch (e, s) {
+      logger.e('AuthService: Invalid OTP', error: e, stackTrace: s);
       Get.snackbar('Error', 'Invalid OTP: $e', duration: const Duration(seconds: 5));
-      developer.log('Invalid OTP: $e', name: 'AuthService');
     }
   }
 
@@ -100,12 +104,12 @@ Future<void> sendOtp(String phoneNumber) async {
       final userCredential = await _auth.signInWithCredential(credential);
       if (userCredential.user != null) {
         await _storeFcmToken(userCredential.user!.uid);
-        Get.toNamed('/createAccount');
-        developer.log('Sign-in successful: uid=${userCredential.user!.uid}', name: 'AuthService');
+        logger.i('AuthService: Sign-in successful, uid=${userCredential.user!.uid}');
+        Get.offAllNamed(AppRoutes.createAccount);
       }
-    } catch (e) {
+    } catch (e, s) {
+      logger.e('AuthService: Sign-in failed', error: e, stackTrace: s);
       Get.snackbar('Error', 'Sign-in failed: $e', duration: const Duration(seconds: 5));
-      developer.log('Sign-in failed: $e', name: 'AuthService');
     }
   }
 
@@ -113,19 +117,20 @@ Future<void> sendOtp(String phoneNumber) async {
     try {
       final token = await _messaging.getToken();
       if (token == null) {
-        developer.log('Failed to retrieve FCM token', name: 'AuthService');
+        logger.w('AuthService: Failed to retrieve FCM token');
         return;
       }
       await _firestore.collection('users').doc(uid).set(
         {
           'fcmToken': token,
           'updatedAt': FieldValue.serverTimestamp(),
+          'isProfileCompleted': false, // Initialize for new users
         },
         SetOptions(merge: true),
       );
-      developer.log('FCM token stored for uid=$uid: $token', name: 'AuthService');
-    } catch (e) {
-      developer.log('Error storing FCM token: $e', name: 'AuthService');
+      logger.i('AuthService: FCM token stored for uid=$uid: $token');
+    } catch (e, s) {
+      logger.e('AuthService: Error storing FCM token', error: e, stackTrace: s);
       Get.snackbar('Error', 'Failed to store FCM token: $e', duration: const Duration(seconds: 5));
     }
   }
@@ -134,7 +139,7 @@ Future<void> sendOtp(String phoneNumber) async {
     try {
       final token = await _messaging.getToken();
       if (token == null) {
-        developer.log('Failed to retrieve FCM token for update', name: 'AuthService');
+        logger.w('AuthService: Failed to retrieve FCM token for update');
         return;
       }
       await _firestore.collection('users').doc(uid).set(
@@ -144,9 +149,9 @@ Future<void> sendOtp(String phoneNumber) async {
         },
         SetOptions(merge: true),
       );
-      developer.log('FCM token updated for uid=$uid: $token', name: 'AuthService');
-    } catch (e) {
-      developer.log('Error updating FCM token: $e', name: 'AuthService');
+      logger.i('AuthService: FCM token updated for uid=$uid: $token');
+    } catch (e, s) {
+      logger.e('AuthService: Error updating FCM token', error: e, stackTrace: s);
       Get.snackbar('Error', 'Failed to update FCM token: $e', duration: const Duration(seconds: 5));
     }
   }
@@ -162,12 +167,12 @@ Future<void> sendOtp(String phoneNumber) async {
           },
           SetOptions(merge: true),
         );
-        developer.log('FCM token refreshed and updated for uid=${user.uid}: $newToken', name: 'AuthService');
+        logger.i('AuthService: FCM token refreshed and updated for uid=${user.uid}: $newToken');
       } else {
-        developer.log('No user logged in during token refresh', name: 'AuthService');
+        logger.w('AuthService: No user logged in during token refresh');
       }
-    }).onError((e) {
-      developer.log('Error in FCM token refresh listener: $e', name: 'AuthService');
+    }).onError((e, s) {
+      logger.e('AuthService: Error in FCM token refresh listener', error: e, stackTrace: s);
     });
   }
 }

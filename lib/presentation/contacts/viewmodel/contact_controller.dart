@@ -8,6 +8,7 @@ import 'package:logger/logger.dart';
 import 'package:silence/core/repositories/chat_repository.dart';
 import 'package:silence/core/repositories/contact_repository.dart';
 import 'package:silence/presentation/contacts/model/contact_model.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
 class ContactsController extends GetxController {
   final ContactRepository _repo = ContactRepository();
@@ -74,15 +75,15 @@ class ContactsController extends GetxController {
       _logger.i('Importing contacts');
       await loadContacts();
       Get.snackbar(
-        'Contacts Imported',
-        'Your contacts have been refreshed.',
+        easy.tr('Contacts Imported'),
+        easy.tr('Your contacts have been refreshed.'),
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
       _logger.e('Error importing contacts: $e');
       Get.snackbar(
-        'Error',
-        'Failed to import contacts: $e',
+        easy.tr('Error'),
+        easy.tr('Failed to import contacts: $e'),
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
@@ -102,8 +103,8 @@ class ContactsController extends GetxController {
     } catch (e) {
       _logger.e('Error loading contacts: $e');
       Get.snackbar(
-        'Error',
-        'Failed to load contacts: $e',
+        easy.tr('Error'),
+        easy.tr('Failed to load contacts: $e'),
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
@@ -124,41 +125,36 @@ class ContactsController extends GetxController {
   Future<List<String>> _getPhoneNumberVariants(String phone) async {
     final variants = <String>{};
     String cleaned = phone.replaceAll(RegExp(r'[\s()-]'), '');
-    
-    // Add raw and cleaned versions
+
     variants.add(phone);
     variants.add(cleaned);
-    
-    // Handle country-specific formats
+
     final countryPrefixes = {
       'PK': '+92',
       'US': '+1',
       'IL': '+972',
     };
-    
+
     if (cleaned.startsWith('+')) {
-      variants.add(cleaned.substring(1)); // e.g., 923200098711
+      variants.add(cleaned.substring(1));
       if (cleaned.startsWith('+92')) {
-        variants.add('0${cleaned.substring(3)}'); // e.g., 03200098711
-        variants.add('+92 ${cleaned.substring(3)}'); // e.g., +92 3200098711
+        variants.add('0${cleaned.substring(3)}');
+        variants.add('+92 ${cleaned.substring(3)}');
       } else if (cleaned.startsWith('+1')) {
-        variants.add(cleaned.substring(2)); // e.g., 2025550123
+        variants.add(cleaned.substring(2));
       } else if (cleaned.startsWith('+972')) {
-        variants.add('0${cleaned.substring(4)}'); // e.g., 0541234567
+        variants.add('0${cleaned.substring(4)}');
       }
     } else if (cleaned.startsWith('0')) {
-      // Assume Pakistan by default, adjust based on context if needed
-      variants.add('+92${cleaned.substring(1)}'); // e.g., +923200098711
-      variants.add('+92 ${cleaned.substring(1)}'); // e.g., +92 3200098711
+      variants.add('+92${cleaned.substring(1)}');
+      variants.add('+92 ${cleaned.substring(1)}');
     } else {
-      variants.add('+$cleaned'); // Fallback
+      variants.add('+$cleaned');
     }
-    
+
     _logger.d('Phone variants for $phone: $variants');
     return variants.toList();
   }
-
-  
 
   Future<void> startChat(ContactModel contact) async {
     try {
@@ -168,20 +164,22 @@ class ContactsController extends GetxController {
       final userId = _auth.currentUser?.uid ?? _box.read('userId');
       if (userId == null) {
         _logger.e('Current user ID is null, cannot start chat');
-        Get.snackbar('Error', 'User not logged in', snackPosition: SnackPosition.BOTTOM);
+        Get.snackbar(
+          easy.tr('Error'),
+          easy.tr('User not logged in'),
+          snackPosition: SnackPosition.BOTTOM,
+        );
         return;
       }
+
       _logger.d('Current user ID: $userId');
 
-      // Get phone number variants
       final phoneVariants = await _getPhoneNumberVariants(contact.phoneNumber);
       _logger.d('Phone number variants: $phoneVariants');
 
-      // Fetch all users to debug phone numbers
       final allUsers = await _firestore.collection('users').get();
       _logger.d('All users phone numbers: ${allUsers.docs.map((doc) => doc.data()['phoneNumber']).toList()}');
 
-      // Try to find user by phone number variants
       String? otherUserId;
       Map<String, dynamic>? userData;
       for (var phone in phoneVariants) {
@@ -200,7 +198,6 @@ class ContactsController extends GetxController {
         }
       }
 
-      // Fallback to searching by name
       if (otherUserId == null) {
         _logger.d('No user found by phone, trying by name: ${contact.name}');
         final userQuery = await _firestore.collection('users').get();
@@ -215,12 +212,15 @@ class ContactsController extends GetxController {
           _logger.d('Found user by name: $otherUserId, data: $userData');
         } else {
           _logger.w('No user found with phoneNumber: $phoneVariants or name: ${contact.name}');
-          Get.snackbar('Error', 'User not found in app', snackPosition: SnackPosition.BOTTOM);
+          Get.snackbar(
+            easy.tr('Error'),
+            easy.tr('User not found in app'),
+            snackPosition: SnackPosition.BOTTOM,
+          );
           return;
         }
       }
 
-      // Check for existing chat
       _logger.d('Checking for existing chat with users: $userId, $otherUserId');
       final chatQuery = await _firestore
           .collection('chats')
@@ -238,7 +238,6 @@ class ContactsController extends GetxController {
       }
 
       if (chatRoomId != null) {
-        // Navigate to existing chat
         _logger.i('Navigating to existing chat room: $chatRoomId');
         Get.toNamed('/chatscreen', arguments: {
           'otherUid': otherUserId,
@@ -249,7 +248,6 @@ class ContactsController extends GetxController {
         _logger.w('No existing chat found, attempting to create new chat');
         try {
           await _chatRepository.ensureChatWith(otherUserId!);
-          // Query again to get the new chat room ID
           final newChatQuery = await _firestore
               .collection('chats')
               .where('participants', arrayContains: userId)
@@ -273,16 +271,28 @@ class ContactsController extends GetxController {
             });
           } else {
             _logger.w('Failed to find new chat room for user: ${contact.phoneNumber}');
-            Get.snackbar('Error', 'Failed to create chat', snackPosition: SnackPosition.BOTTOM);
+            Get.snackbar(
+              easy.tr('Error'),
+              easy.tr('Failed to create chat'),
+              snackPosition: SnackPosition.BOTTOM,
+            );
           }
         } catch (e) {
           _logger.e('Error creating chat with ensureChatWith: $e');
-          Get.snackbar('Error', 'Failed to create chat: $e', snackPosition: SnackPosition.BOTTOM);
+          Get.snackbar(
+            easy.tr('Error'),
+            easy.tr('Failed to create chat: $e'),
+            snackPosition: SnackPosition.BOTTOM,
+          );
         }
       }
     } catch (e) {
       _logger.e('Error starting chat: $e');
-      Get.snackbar('Error', 'Failed to start chat: $e', snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        easy.tr('Error'),
+        easy.tr('Failed to start chat: $e'),
+        snackPosition: SnackPosition.BOTTOM,
+      );
     } finally {
       isLoading.value = false;
     }

@@ -218,7 +218,57 @@
 
   
   "camera_failed_to_initialize": "Camera failed to initialize",
-  "initializing_camera": "Initializing camera..."
+  "initializing_camera": "Initializing camera...",
+
+  
+  "sending_otp": "Sending OTP",
+  "please_wait_while_we_verify_your_number": "Please wait while we verify your number.",
+
+
+  
+  "error": "Error",
+  "no_image_found_to_save": "No image found to save",
+  "uploading": "Uploading...",
+  "your_status_is_being_uploaded": "Your status is being uploaded",
+  "permission_denied": "Permission Denied",
+  "gallery_permission_required": "Gallery permission is required.",
+  "success": "Success",
+  "photo_saved_and_uploaded_successfully": "Photo saved and uploaded successfully!",
+  "failed_to_save_photo": "Failed to save photo.",
+  "something_went_wrong": "Something went wrong",
+
+  "error": "Error",
+  "failed_to_load_video": "Failed to load video",
+  "no_media_found_to_upload": "No media found to upload",
+  "permission_denied": "Permission Denied",
+  "gallery_permission_required": "Gallery permission required",
+  "processing": "Processing",
+  "compressing_video_please_wait": "Compressing video, please wait...",
+  "uploading": "Uploading",
+  "uploading_video_to_status": "Uploading video to status...",
+  "success": "Success",
+  "status_uploaded_successfully": "Status uploaded successfully!",
+  "warning": "Warning",
+  "upload_completed_but_response_uncertain": "Upload completed but response uncertain",
+  "failed_to_upload_video": "Failed to upload video",
+
+  
+  "contacts_imported": "Contacts Imported",
+  "contacts_refreshed": "Your contacts have been refreshed.",
+  "error": "Error",
+  "failed_import_contacts": "Failed to import contacts: {error}",
+  "failed_load_contacts": "Failed to load contacts: {error}",
+  "user_not_logged_in": "User not logged in",
+  "user_not_found_in_app": "User not found in app",
+  "failed_create_chat": "Failed to create chat",
+  "failed_create_chat_detail": "Failed to create chat: {error}",
+  "failed_start_chat": "Failed to start chat",
+  "failed_start_chat_detail": "Failed to start chat: {error}"
+
+
+
+
+
 
 
 

@@ -65,13 +65,13 @@ class ProfileScreen extends StatelessWidget {
               : null,
           builder: (context, snapshot) {
             String name = easy.tr('user_name');
-            String email = easy.tr('user_email');
+           //tring email = easy.tr('user_email');
             String profileImage = '';
 
             if (snapshot.hasData && snapshot.data!.exists) {
               final data = snapshot.data!.data() as Map<String, dynamic>;
               name = data['name'] ?? easy.tr('user_name');
-              email = data['email'] ?? user?.email ?? easy.tr('user_email');
+             //mail = data['email'] ?? user?.email ?? easy.tr('user_email');
               profileImage = data['profileImage'] ?? '';
             } else if (snapshot.hasError) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -149,16 +149,17 @@ class ProfileScreen extends StatelessWidget {
                           color: const Color(0xFF0F172A),
                         ),
                       ),
-                      SizedBox(height: 4.h),
-                      Text(
-                        email,
-                        style: TextStyle(
-                          fontFamily: 'DM Sans',
-                          fontWeight: FontWeight.w400,
-                          fontSize: 14.sp,
-                          color: const Color(0xFF6B7280),
-                        ),
-                      ),
+                      // SizedBox(height: 4.h),
+                      // Text(
+                        
+                      //   email,
+                      //   style: TextStyle(
+                      //     fontFamily: 'DM Sans',
+                      //     fontWeight: FontWeight.w400,
+                      //     fontSize: 14.sp,
+                      //     color: const Color(0xFF6B7280),
+                      //   ),
+                      // ),
                       SizedBox(height: 20.h),
 
                       // Section 1: Edit Profile
