@@ -59,15 +59,16 @@ class CameraScreen extends GetView<AppCameraController> {
                       children: [
                         const CircularProgressIndicator(color: Colors.white),
                         SizedBox(height: 16.h),
-                        Text(
-                          controller.initializationFailed.value
-                              ? 'Camera failed to initialize'
-                              : 'Initializing camera...',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16.sp,
-                          ),
-                        ),
+                      Text(
+  controller.initializationFailed.value
+      ? easy.tr('camera_failed_to_initialize')
+      : easy.tr('initializing_camera'),
+  style: TextStyle(
+    color: Colors.white,
+    fontSize: 16.sp,
+  ),
+),
+
                         if (controller.initializationFailed.value) ...[
                           SizedBox(height: 16.h),
                           ElevatedButton(

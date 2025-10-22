@@ -23,6 +23,8 @@ import 'package:silence/core/routes/app_routes.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 import 'firebase_options.dart';
+import 'package:timeago/timeago.dart' as timeago;
+
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -44,6 +46,12 @@ Future<void> main() async {
       final parts = savedLang.split('_');
       startLocale = Locale(parts[0], parts[1]);
     }
+
+    
+    // ✅ ADD THIS TIMEAGO SECTION HERE
+    timeago.setLocaleMessages('en', timeago.EnMessages());
+    timeago.setLocaleMessages('ar', timeago.ArMessages());
+    timeago.setLocaleMessages('he', timeago.HeMessages());
   } catch (e, s) {
     localizationAvailable = false;
     developer.log("⚠️ Localization disabled: $e", name: "Localization", error: e, stackTrace: s);

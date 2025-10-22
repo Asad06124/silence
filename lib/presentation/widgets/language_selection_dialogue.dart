@@ -75,56 +75,56 @@ class LanguageSelectionDialog extends StatelessWidget {
                 ),
                 Divider(height: 32.h, color: const Color(0xFFE5E7EB)),
 
-                SizedBox(height: 16.h),
+                //SizedBox(height: 16.h),
 
-                /// Section - Text Languages (Optional, can be ignored for now)
-                Row(
-                  children: [
-                    Icon(
-                      Icons.language,
-                      color: const Color(0xFF6B7280),
-                      size: 18.sp,
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      "Text Languages",
-                      style: TextStyle(
-                        fontFamily: "Poppins",
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14.sp,
-                        color: const Color(0xFF6B7280),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 10.h),
-                _buildLanguageTile("Arabic", "العربية", icon: null),
-                _buildLanguageTile("Hebrew", "עברית", icon: null),
+                // /// Section - Text Languages (Optional, can be ignored for now)
+                // Row(
+                //   children: [
+                //     Icon(
+                //       Icons.language,
+                //       color: const Color(0xFF6B7280),
+                //       size: 18.sp,
+                //     ),
+                //     SizedBox(width: 8.w),
+                //     Text(
+                //       "Text Languages",
+                //       style: TextStyle(
+                //         fontFamily: "Poppins",
+                //         fontWeight: FontWeight.w500,
+                //         fontSize: 14.sp,
+                //         color: const Color(0xFF6B7280),
+                //       ),
+                //     ),
+                //   ],
+                // ),
+                // SizedBox(height: 10.h),
+                // _buildLanguageTile("Arabic", "العربية", icon: null),
+                // _buildLanguageTile("Hebrew", "עברית", icon: null),
 
-                Divider(height: 32.h, color: const Color(0xFFE5E7EB)),
+                // Divider(height: 32.h, color: const Color(0xFFE5E7EB)),
 
-                /// Section - Sign Languages
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      "assets/icons/hand_icon.svg",
-                      width: 18.w,
-                      height: 18.h,
-                      color: AppColors.primary,
-                    ),
-                    SizedBox(width: 6.w),
-                    Text(
-                      "Sign Languages",
-                      style: TextStyle(
-                        fontFamily: "Poppins",
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13.sp,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.h),
+                // /// Section - Sign Languages
+                // Row(
+                //   children: [
+                //     SvgPicture.asset(
+                //       "assets/icons/hand_icon.svg",
+                //       width: 18.w,
+                //       height: 18.h,
+                //       color: AppColors.primary,
+                //     ),
+                //     SizedBox(width: 6.w),
+                //     Text(
+                //       "Sign Languages",
+                //       style: TextStyle(
+                //         fontFamily: "Poppins",
+                //         fontWeight: FontWeight.w500,
+                //         fontSize: 13.sp,
+                //         color: AppColors.primary,
+                //       ),
+                //     ),
+                //   ],
+                // ),
+                //SizedBox(height: 12.h),
 
                 _buildLanguageTile(
                   "American Sign Language",

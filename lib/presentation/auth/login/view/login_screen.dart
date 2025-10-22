@@ -1,8 +1,8 @@
-// lib/presentation/auth/login/view/login_screen.dart
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:logger/logger.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_text_styles.dart';
 import 'package:silence/core/theme/app_typography.dart';
@@ -17,9 +17,11 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuthController authController = Get.find<AuthController>();
+    final Logger logger = Logger(); // Initialize logger
 
-    // Reset data each time LoginScreen rebuilds
+    // Reset state
     authController.resetState();
+    logger.i('LoginScreen: State reset');
 
     final TextEditingController phoneController = TextEditingController();
 
@@ -61,9 +63,7 @@ class LoginScreen extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 33.w),
                       child: BodyText(
-                        easy.tr(
-                          'login_subtitle',
-                        ), // "Please enter your phone number..."
+                        easy.tr('login_subtitle'), // "Please enter your phone number..."
                         align: TextAlign.center,
                         color: AppColors.textPrimary,
                       ),
@@ -86,27 +86,21 @@ class LoginScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 40.w),
                       child: Obx(
                         () => Directionality(
-                          textDirection: TextDirection
-                              .ltr, // 👈 Always keep phone input left-to-right
+                          textDirection: TextDirection.ltr,
                           child: CustomPhoneInput(
                             controller: phoneController,
-                            countryCode:
-                                authController.selectedCountryCode.value,
+                            countryCode: authController.selectedCountryCode.value,
                             flagAsset: authController.selectedCountryFlag.value,
                             downArrowAsset: 'assets/icons/arrow_drop_down.svg',
                             style: const TextStyle(color: Colors.black),
                             onCountrySelected: (Country country) {
-                              authController.setCountry(
-                                country.phoneCode,
-                                country.flagEmoji,
-                              );
+                              authController.setCountry(country.phoneCode, country.flagEmoji);
+                              logger.i('LoginScreen: Country selected - ${country.phoneCode} ${country.flagEmoji}');
                             },
                             onChanged: (value) {
-                              authController.setPhoneNumber(
-                                '+' +
-                                    authController.selectedCountryCode.value +
-                                    value,
-                              );
+                              final fullNumber = '+' + authController.selectedCountryCode.value + value;
+                              authController.setPhoneNumber(fullNumber);
+                              logger.i('LoginScreen: Phone number set - $fullNumber');
                             },
                           ),
                         ),
@@ -126,16 +120,63 @@ class LoginScreen extends StatelessWidget {
                           onPressed: () async {
                             if (!authController.isLoading.value) {
                               authController.isLoading.value = true;
+                              logger.i('LoginScreen: Send Code button pressed');
 
-                              // ⏳ Add a short delay before sending OTP
-                              await Future.delayed(
-                                const Duration(milliseconds: 800),
+                              // Show feedback
+                              Get.snackbar(
+                                'Sending OTP',
+                                'Please wait while we verify your number.',
+                                snackPosition: SnackPosition.BOTTOM,
+                                backgroundColor: AppColors.primary,
+                                colorText: Colors.white,
+                                margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+                                borderRadius: 12.r,
+                                boxShadows: [
+                                  BoxShadow(
+                                    color: Colors.black26,
+                                    blurRadius: 6,
+                                    offset: Offset(0, 3),
+                                  ),
+                                ],
+                                duration: const Duration(seconds: 3),
+                                isDismissible: true,
                               );
 
-                              await authController.sendOtp();
+                              try {
+                                await authController.sendOtp();
+                                logger.i('LoginScreen: sendOtp completed, verificationId: ${authController.authService.verificationId}');
 
-                              // ✅ Keep loading overlay until sendOtp completes
-                              authController.isLoading.value = false;
+                                if (authController.authService.verificationId != null) {
+                                  logger.i('LoginScreen: Navigating to OTP screen');
+                                  await Future.delayed(const Duration(milliseconds: 300));
+                                  Get.toNamed(
+                                    '/otp',
+                                    arguments: {
+                                      'verificationId': authController.authService.verificationId,
+                                    },
+                                  );
+                                } else {
+                                  logger.e('LoginScreen: VerificationId is null, navigation aborted');
+                                  Get.snackbar(
+                                    'Error',
+                                    'Failed to send OTP. Please try again.',
+                                    snackPosition: SnackPosition.BOTTOM,
+                                    backgroundColor: Colors.red,
+                                    colorText: Colors.white,
+                                  );
+                                }
+                              } catch (e, s) {
+                                logger.e('LoginScreen: sendOtp failed', error: e, stackTrace: s);
+                                Get.snackbar(
+                                  'Error',
+                                  'An error occurred: $e',
+                                  snackPosition: SnackPosition.BOTTOM,
+                                  backgroundColor: Colors.red,
+                                  colorText: Colors.white,
+                                );
+                              } finally {
+                                authController.isLoading.value = false;
+                              }
                             }
                           },
                         ),

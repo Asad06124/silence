@@ -1,18 +1,20 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:silence/core/repositories/chat_repository.dart';
 import 'package:silence/presentation/layout/layoutchat/model/message_model.dart';
 import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
+import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/translation_controller.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'dart:developer' as developer;
-
-import 'package:translator/translator.dart';
 
 class ChatController extends GetxController {
   final ChatRepository _repo = ChatRepository();
@@ -25,12 +27,14 @@ class ChatController extends GetxController {
   final RxBool isLoading = true.obs;
   final Rxn<AppUser> otherUser = Rxn<AppUser>();
   final Rx<DateTime?> currentDate = Rx<DateTime?>(null);
-
   final TextEditingController inputController = TextEditingController();
   final ScrollController scrollController = ScrollController();
-
+  final box = GetStorage();
   StreamSubscription<List<MessageModel>>? _messagesSub;
   StreamSubscription<AppUser>? _otherUserSub;
+
+  // Dependency on TranslationController
+  final TranslationController translationController = Get.find<TranslationController>();
 
   @override
   void onInit() {
@@ -46,7 +50,7 @@ class ChatController extends GetxController {
     }
 
     if (otherUid.isEmpty) {
-      Get.snackbar('Error', 'Invalid chat: user ID is empty');
+      Get.snackbar(easy.tr('Error'), easy.tr('Invalid chat: user ID is empty'));
       return;
     }
 
@@ -120,7 +124,7 @@ class ChatController extends GetxController {
     try {
       await _repo.sendText(otherUid, text);
     } catch (e) {
-      Get.snackbar('Error', 'Failed to send message: $e');
+      Get.snackbar(easy.tr('Error'), easy.tr('Failed to send message:') + ' $e');
     }
   }
 
@@ -147,108 +151,84 @@ class ChatController extends GetxController {
       await _repo.sendText(otherUid, downloadUrl, type: mediaType);
       developer.log('Sent $mediaType message with URL: $downloadUrl', name: 'ChatController');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to send media: $e');
+      Get.snackbar(easy.tr('Error'), easy.tr('Failed to send media:') + ' $e');
       developer.log('Error sending media: $e', name: 'ChatController');
     }
   }
 
-  // ... (keep existing imports and code unchanged until sendIconMessage)
+  Future<void> sendIconMessage(String iconIdentifier) async {
+    try {
+      final optimistic = MessageModel(
+        id: 'local_${DateTime.now().millisecondsSinceEpoch}_${iconIdentifier.hashCode}',
+        senderId: currentUid!,
+        text: iconIdentifier,
+        type: 'icon',
+        iconIdentifier: iconIdentifier,
+        timestamp: DateTime.now(),
+        isRead: false,
+      );
 
-Future<void> sendIconMessage(String iconIdentifier) async {
-  try {
-    final optimistic = MessageModel(
-      id: 'local_${DateTime.now().millisecondsSinceEpoch}_${iconIdentifier.hashCode}',
-      senderId: currentUid!,
-      text: iconIdentifier, // Use iconIdentifier directly
-      type: 'icon',
-      iconIdentifier: iconIdentifier, // Store as is
-      timestamp: DateTime.now(),
-      isRead: false,
-    );
+      messages.add(optimistic);
+      scrollToBottom();
 
-    messages.add(optimistic);
-    scrollToBottom();
-
-    await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
-    developer.log('Icon sent: $iconIdentifier', name: 'ChatController');
-  } catch (e) {
-    Get.snackbar('Error', 'Failed to send icon: $e');
-    developer.log('Error sending icon: $e', name: 'ChatController');
-  }
-}
-
-// ... (keep remaining code unchanged, including sendMultipleIcons)
-  // Called when user presses Enter after selecting an icon
-Future<void> sendSelectedIconOnEnter(String? iconIdentifier) async {
-  if (iconIdentifier == null || iconIdentifier.isEmpty) return;
-
-  try {
-    final optimistic = MessageModel(
-      id: 'local_${DateTime.now().millisecondsSinceEpoch}',
-      senderId: currentUid!,
-      text: iconIdentifier,
-      type: 'icon',
-      iconIdentifier: iconIdentifier,
-      timestamp: DateTime.now(),
-      isRead: false,
-    );
-
-    messages.add(optimistic);
-    scrollToBottom();
-
-    await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
-    developer.log('Icon sent via Enter: $iconIdentifier', name: 'ChatController');
-  } catch (e) {
-    Get.snackbar('Error', 'Failed to send icon via Enter: $e');
-    developer.log('Error sending icon via Enter: $e', name: 'ChatController');
-  }
-}
-
-
-  // New method to send multiple icons
-// ... (keep existing imports and code unchanged until sendMultipleIcons)
-
-// ... (keep existing imports and code unchanged until sendMultipleIcons)
-
-Future<void> sendMultipleIcons(List<String> iconIdentifiers) async {
-  try {
-    if (iconIdentifiers.isEmpty) return;
-
-    final combinedIdentifier = iconIdentifiers.join(','); // Combine into single string
-    final optimistic = MessageModel(
-      id: 'local_${DateTime.now().millisecondsSinceEpoch}',
-      senderId: currentUid!,
-      text: combinedIdentifier,
-      type: 'icon',
-      iconIdentifier: combinedIdentifier,
-      timestamp: DateTime.now(),
-      isRead: false,
-    );
-
-    messages.add(optimistic);
-    scrollToBottom();
-
-    await _repo.sendText(otherUid, combinedIdentifier, type: 'icon');
-    developer.log('Multiple icons sent: $combinedIdentifier', name: 'ChatController');
-  } catch (e) {
-    Get.snackbar('Error', 'Failed to send multiple icons: $e');
-    developer.log('Error sending multiple icons: $e', name: 'ChatController');
-  }
-}
-
-
-
-
-// code for translation
-Future<String> translateMessage(String text, String toLanguage) async {
-    final translator = GoogleTranslator();
-    final translation = await translator.translate(text, to: toLanguage);
-    return translation.text;
+      await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
+      developer.log('Icon sent: $iconIdentifier', name: 'ChatController');
+    } catch (e) {
+      Get.snackbar(easy.tr('Error'), easy.tr('Failed to send icon:') + ' $e');
+      developer.log('Error sending icon: $e', name: 'ChatController');
+    }
   }
 
-// ... (keep remaining code unchanged)
+  Future<void> sendSelectedIconOnEnter(String? iconIdentifier) async {
+    if (iconIdentifier == null || iconIdentifier.isEmpty) return;
 
-// ... (keep remaining code unchanged)
+    try {
+      final optimistic = MessageModel(
+        id: 'local_${DateTime.now().millisecondsSinceEpoch}',
+        senderId: currentUid!,
+        text: iconIdentifier,
+        type: 'icon',
+        iconIdentifier: iconIdentifier,
+        timestamp: DateTime.now(),
+        isRead: false,
+      );
+
+      messages.add(optimistic);
+      scrollToBottom();
+
+      await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
+      developer.log('Icon sent via Enter: $iconIdentifier', name: 'ChatController');
+    } catch (e) {
+      Get.snackbar(easy.tr('Error'), easy.tr('Failed to send icon via Enter:') + ' $e');
+      developer.log('Error sending icon via Enter: $e', name: 'ChatController');
+    }
+  }
+
+  Future<void> sendMultipleIcons(List<String> iconIdentifiers) async {
+    try {
+      if (iconIdentifiers.isEmpty) return;
+
+      final combinedIdentifier = iconIdentifiers.join(',');
+      final optimistic = MessageModel(
+        id: 'local_${DateTime.now().millisecondsSinceEpoch}',
+        senderId: currentUid!,
+        text: combinedIdentifier,
+        type: 'icon',
+        iconIdentifier: combinedIdentifier,
+        timestamp: DateTime.now(),
+        isRead: false,
+      );
+
+      messages.add(optimistic);
+      scrollToBottom();
+
+      await _repo.sendText(otherUid, combinedIdentifier, type: 'icon');
+      developer.log('Multiple icons sent: $combinedIdentifier', name: 'ChatController');
+    } catch (e) {
+      Get.snackbar(easy.tr('Error'), easy.tr('Failed to send multiple icons:') + ' $e');
+      developer.log('Error sending multiple icons: $e', name: 'ChatController');
+    }
+  }
 
   @override
   void onClose() {

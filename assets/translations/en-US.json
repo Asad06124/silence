@@ -160,7 +160,72 @@
   "onboarding3_title": "Empower Your Voice",
   "onboarding3_subtitle": "Ready to start your journey? Set up your profile and begin connecting with the world around you."
 ,
-"phoneNumber": "Phone Number"
+"phoneNumber": "Phone Number",
+
+
+  "pick_photo": "Pick Photo",
+  "pick_video": "Pick Video",
+  
+  "gallery_permission_needed": "Gallery access is required to pick photos or videos.",
+  "gallery_error": "Failed to open gallery. Please try again.",
+
+
+  "Error": "Error",
+  "Invalid chat: user ID is empty": "Invalid chat: user ID is empty",
+  "Failed to send message:": "Failed to send message:",
+  "Failed to send media:": "Failed to send media:",
+  "Failed to send icon:": "Failed to send icon:",
+  "Failed to send icon via Enter:": "Failed to send icon via Enter:",
+  "Failed to send multiple icons:": "Failed to send multiple icons:",
+
+
+
+  "Select Media": "Select Media",
+  "Photo": "Photo",
+  "Video": "Video",
+  "Cancelled": "Cancelled",
+  "No photo selected": "No photo selected",
+  "No video selected": "No video selected",
+  "Error": "Error",
+  "Failed to select photo:": "Failed to select photo:",
+  "Failed to select video:": "Failed to select video:",
+  "Cancel": "Cancel",
+
+  
+  "loading": "Loading...",
+  "online": "Online",
+  "unknown": "Unknown",
+  "last_seen": "Last seen {}",
+  
+  "permission_needed": "Permission Needed",
+
+  "failed_to_open_gallery": "Failed to open gallery.",
+  
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "january": "January",
+  "february": "February",
+  "march": "March",
+  "april": "April",
+  "may": "May",
+  "june": "June",
+  "july": "July",
+  "august": "August",
+  "september": "September",
+  "october": "October",
+  "november": "November",
+  "december": "December",
+
+  
+  "camera_failed_to_initialize": "Camera failed to initialize",
+  "initializing_camera": "Initializing camera..."
+
+
+
+
+
+
+
 
 
 

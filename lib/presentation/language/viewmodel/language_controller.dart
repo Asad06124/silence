@@ -20,20 +20,20 @@ class LanguageController extends GetxController {
   }
 
   // Call this when user selects new language
-  Future<void> changeLanguage(BuildContext context, Locale locale) async {
-    if (locale != currentLocale.value) {
-      // Update EasyLocalization
-      await context.setLocale(locale);
+ Future<void> changeLanguage(BuildContext context, Locale locale) async {
+  final current = currentLocale.value;
+  final isSameLocale = current.languageCode == locale.languageCode &&
+                       current.countryCode == locale.countryCode;
 
-      // Update GetX locale
-      Get.updateLocale(locale);
+  if (!isSameLocale) {
+    await context.setLocale(locale);
+    Get.updateLocale(locale);
 
-      // Save to SharedPreferences
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('language', '${locale.languageCode}_${locale.countryCode}');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('language', '${locale.languageCode}_${locale.countryCode}');
 
-      // Update reactive variable
-      currentLocale.value = locale;
-    }
+    currentLocale.value = locale;
   }
+}
+
 }

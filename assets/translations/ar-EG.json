@@ -163,7 +163,68 @@
 
 ,
 
-  "phoneNumber": "رقم الهاتف"
+  "phoneNumber": "رقم الهاتف",
+
+
+  "pick_photo": "اختر صورة",
+  "pick_video": "اختر فيديو",
+  "cancel": "إلغاء",
+  "gallery_permission_needed": "يجب السماح بالوصول إلى المعرض لاختيار الصور أو مقاطع الفيديو.",
+  "gallery_error": "فشل في فتح المعرض. الرجاء المحاولة مرة أخرى.",
+
+
+  "Error": "خطأ",
+  "Invalid chat: user ID is empty": "دردشة غير صالحة: معرّف المستخدم فارغ",
+  "Failed to send message:": "فشل في إرسال الرسالة:",
+  "Failed to send media:": "فشل في إرسال الوسائط:",
+  "Failed to send icon:": "فشل في إرسال الرمز:",
+  "Failed to send icon via Enter:": "فشل في إرسال الرمز عبر الإدخال:",
+  "Failed to send multiple icons:": "فشل في إرسال رموز متعددة:",
+
+
+  "Select Media": "اختر الوسائط",
+  "Photo": "صورة",
+  "Video": "فيديو",
+  "Cancelled": "تم الإلغاء",
+  "No photo selected": "لم يتم تحديد أي صورة",
+  "No video selected": "لم يتم تحديد أي فيديو",
+  "Error": "خطأ",
+  "Failed to select photo:": "فشل في تحديد الصورة:",
+  "Failed to select video:": "فشل في تحديد الفيديو:",
+  "Cancel": "إلغاء",
+
+  
+  "loading": "جارٍ التحميل...",
+  "online": "متصل",
+  "unknown": "غير معروف",
+  "last_seen": "آخر ظهور {}",
+
+  
+  "today": "اليوم",
+  "yesterday": "أمس",
+  "january": "يناير",
+  "february": "فبراير",
+  "march": "مارس",
+  "april": "أبريل",
+  "may": "مايو",
+  "june": "يونيو",
+  "july": "يوليو",
+  "august": "أغسطس",
+  "september": "سبتمبر",
+  "october": "أكتوبر",
+  "november": "نوفمبر",
+  "december": "ديسمبر",
+
+  
+  "camera_failed_to_initialize": "فشل في تهيئة الكاميرا",
+  "initializing_camera": "جارٍ تهيئة الكاميرا..."
+
+
+
+
+
+
+
 
 
 

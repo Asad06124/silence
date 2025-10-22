@@ -166,7 +166,67 @@
 
 ,
 
-  "phoneNumber": "מספר טלפון"
+  "phoneNumber": "מספר טלפון",
+
+
+
+
+
+  "pick_photo": "בחר תמונה",
+  "pick_video": "בחר וידאו",
+  "cancel": "ביטול",
+  "gallery_permission_needed": "נדרשת גישה לגלריה כדי לבחור תמונות או סרטונים.",
+  "gallery_error": "נכשל בפתיחת הגלריה. אנא נסה שוב.",
+
+  "Error": "שגיאה",
+  "Invalid chat: user ID is empty": "צ׳אט לא תקין: מזהה משתמש ריק",
+  "Failed to send message:": "שליחת ההודעה נכשלה:",
+  "Failed to send media:": "שליחת המדיה נכשלה:",
+  "Failed to send icon:": "שליחת האייקון נכשלה:",
+  "Failed to send icon via Enter:": "שליחת האייקון דרך Enter נכשלה:",
+  "Failed to send multiple icons:": "שליחת מספר אייקונים נכשלה:",
+
+
+
+  "Select Media": "בחר מדיה",
+  "Photo": "תמונה",
+  "Video": "וידאו",
+  "Cancelled": "בוטל",
+  "No photo selected": "לא נבחרה תמונה",
+  "No video selected": "לא נבחר וידאו",
+  "Error": "שגיאה",
+  "Failed to select photo:": "בחירת תמונה נכשלה:",
+  "Failed to select video:": "בחירת וידאו נכשלה:",
+  "Cancel": "בטל",
+
+  
+  "loading": "טוען...",
+  "online": "מחובר",
+  "unknown": "לא ידוע",
+  "last_seen": "נראה לאחרונה {}",
+
+  
+  "today": "היום",
+  "yesterday": "אתמול",
+  "january": "ינואר",
+  "february": "פברואר",
+  "march": "מרץ",
+  "april": "אפריל",
+  "may": "מאי",
+  "june": "יוני",
+  "july": "יולי",
+  "august": "אוגוסט",
+  "september": "ספטמבר",
+  "october": "אוקטובר",
+  "november": "נובמבר",
+  "december": "דצמבר",
+
+  
+  "camera_failed_to_initialize": "המצלמה נכשלה בהפעלה",
+  "initializing_camera": "מאתחל מצלמה..."
+
+
+
 
 
 

@@ -8,6 +8,7 @@ import 'package:silence/presentation/camera/view/viewmodel/review_and_share_cont
 import 'package:silence/presentation/camera/view/viewmodel/review_video_and_share_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
 import 'package:silence/presentation/layout/bottomnavigationbar/view/bottom_navigation_bar_screen.dart';
+import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/translation_controller.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 
@@ -36,5 +37,9 @@ class AppBinding extends Bindings {
     // ✅ Review Screens
     Get.lazyPut(() => ReviewAndShareController());
     Get.lazyPut(() => ReviewVideoAndShareController());
+    Get.put(TranslationController());
+    
+
+
   }
 }

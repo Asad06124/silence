@@ -2,8 +2,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:developer' as developer;
+
+import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -16,33 +19,34 @@ class AuthService {
   String? get verificationId => _verificationId;
   int? get resendToken => _resendToken;
 
-  Future<void> sendOtp(String phoneNumber) async {
-    try {
-      await _auth.verifyPhoneNumber(
-        phoneNumber: phoneNumber,
-        verificationCompleted: (PhoneAuthCredential credential) async {
-          await _signInWithCredential(credential);
-        },
-        verificationFailed: (FirebaseAuthException e) {
-          Get.snackbar('Error', e.message ?? 'Verification failed', duration: const Duration(seconds: 5));
-          developer.log('Verification failed: ${e.message}', name: 'AuthService');
-        },
-        codeSent: (String verificationId, int? resendToken) {
-          _verificationId = verificationId;
-          _resendToken = resendToken;
-          Get.toNamed('/otp', arguments: {'verificationId': verificationId});
-          developer.log('OTP sent: verificationId=$verificationId', name: 'AuthService');
-        },
-        codeAutoRetrievalTimeout: (String verificationId) {
-          _verificationId = verificationId;
-          developer.log('Auto retrieval timeout: verificationId=$verificationId', name: 'AuthService');
-        },
-      );
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to send OTP: $e', duration: const Duration(seconds: 5));
-      developer.log('Error sending OTP: $e', name: 'AuthService');
-    }
+Future<void> sendOtp(String phoneNumber) async {
+  try {
+    await _auth.verifyPhoneNumber(
+      phoneNumber: phoneNumber,
+      verificationCompleted: (PhoneAuthCredential credential) async {
+        await _signInWithCredential(credential);
+      },
+      verificationFailed: (FirebaseAuthException e) {
+        Get.snackbar('Error', e.message ?? 'Verification failed', duration: const Duration(seconds: 5));
+        developer.log('Verification failed: ${e.message}', name: 'AuthService');
+      },
+      codeSent: (String verificationId, int? resendToken) {
+        _verificationId = verificationId;
+        _resendToken = resendToken;
+        developer.log('OTP sent: verificationId=$verificationId', name: 'AuthService');
+        // ❌ No navigation here
+      },
+      codeAutoRetrievalTimeout: (String verificationId) {
+        _verificationId = verificationId;
+        developer.log('Auto retrieval timeout: verificationId=$verificationId', name: 'AuthService');
+      },
+    );
+  } catch (e) {
+    Get.snackbar('Error', 'Failed to send OTP: $e', duration: const Duration(seconds: 5));
+    developer.log('Error sending OTP: $e', name: 'AuthService');
   }
+}
+
 
   Future<void> resendOtp(String phoneNumber) async {
     try {

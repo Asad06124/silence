@@ -72,6 +72,7 @@ dependencies:
   flutter_image_compress: ^2.4.0
   flutter_native_splash: ^2.4.7
   translator: ^1.0.4+1
+  timeago: ^3.7.1
 
 dev_dependencies:
   flutter_test:

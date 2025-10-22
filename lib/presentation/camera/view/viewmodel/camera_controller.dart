@@ -16,7 +16,7 @@ import 'package:silence/presentation/camera/view/viewmodel/review_and_share_cont
 import 'package:silence/presentation/camera/view/viewmodel/review_video_and_share_controller.dart';
 import 'package:image/image.dart' as img; // Add 'image: ^4.1.4' to pubspec.yaml
 import 'dart:developer' as developer;
-
+import 'package:easy_localization/easy_localization.dart' as easy;
 class AppCameraController extends GetxController with WidgetsBindingObserver {
   final isProcessing = false.obs;
   final isCameraInitialized = false.obs;
@@ -767,7 +767,6 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
       return PermissionStatus.denied;
     }
   }
-
 Future<void> pickFromGallery() async {
   if (isProcessing.value) {
     developer.log('Pick from gallery skipped: already processing', name: 'AppCameraController');
@@ -786,16 +785,17 @@ Future<void> pickFromGallery() async {
     if (!galleryPermission.isGranted) {
       developer.log('Gallery permission denied by user', name: 'AppCameraController');
       Get.snackbar(
-        'Permission Needed',
-        'Gallery access is required to pick photos or videos.',
+        easy.tr('permission_needed'),
+        easy.tr('gallery_permission_needed'),
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 3),
       );
+
       isProcessing.value = false;
       return;
     }
 
-    // Use showModalBottomSheet with Navigator.pop
+    // Localized bottom sheet
     final choice = await showModalBottomSheet<String>(
       context: Get.context!,
       backgroundColor: Colors.transparent,
@@ -819,18 +819,18 @@ Future<void> pickFromGallery() async {
             ),
             ListTile(
               leading: const Icon(Icons.photo, color: Colors.blue),
-              title: const Text('Pick Photo'),
+              title: Text(easy.tr('pick_photo')),
               onTap: () => Navigator.pop(context, 'photo'),
             ),
             ListTile(
               leading: const Icon(Icons.videocam, color: Colors.deepPurple),
-              title: const Text('Pick Video'),
+              title: Text(easy.tr('pick_video')),
               onTap: () => Navigator.pop(context, 'video'),
             ),
             const SizedBox(height: 10),
             ListTile(
               leading: const Icon(Icons.close, color: Colors.red),
-              title: const Text('Cancel'),
+              title: Text(easy.tr('cancel')),
               onTap: () => Navigator.pop(context, null),
             ),
           ],
@@ -841,7 +841,7 @@ Future<void> pickFromGallery() async {
     if (choice == null) {
       developer.log('User canceled gallery choice', name: 'AppCameraController');
       isProcessing.value = false;
-      return; // Skip reinitialization unless needed
+      return;
     }
 
     final picker = ImagePicker();
@@ -859,10 +859,11 @@ Future<void> pickFromGallery() async {
     } catch (e) {
       developer.log('ImagePicker error: $e', name: 'AppCameraController');
       Get.snackbar(
-        'Gallery Error',
-        'Failed to open gallery. Please try again.',
+        easy.tr('error'),
+        easy.tr('gallery_error'),
         snackPosition: SnackPosition.BOTTOM,
       );
+
       isProcessing.value = false;
       return;
     }
@@ -888,10 +889,13 @@ Future<void> pickFromGallery() async {
     }
   } catch (e, stackTrace) {
     developer.log('Gallery picker error: $e', name: 'AppCameraController', stackTrace: stackTrace);
-    Get.snackbar('Error', 'Failed to open gallery: $e', snackPosition: SnackPosition.BOTTOM);
+    Get.snackbar(
+      easy.tr('error'),
+      easy.tr('failed_to_open_gallery'),
+      snackPosition: SnackPosition.BOTTOM,
+    );
   } finally {
     isProcessing.value = false;
-    // Reinitialize camera only if it was disposed
     if (!isCameraInitialized.value && !isProcessing.value) {
       developer.log('Reinitializing camera after gallery pick', name: 'AppCameraController');
       await _initCameraWithRetry();

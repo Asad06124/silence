@@ -26,12 +26,12 @@ class _LanguageScreenState extends State<LanguageScreen> {
     Locale('he', 'IL'),
   ];
 
-  final countryNames = ['united_states', 'egypt', 'israel'];
-  final languages = ['english', 'arabic', 'hebrew'];
+final countryNames = ['United States', 'مصر', 'ישראל'];
+final languages = ['English', 'العربية', 'עברית'];
   final flags = [
-    'assets/icons/us_flag.svg',
-    'assets/icons/egypt_flag.svg',
-    'assets/icons/israelflag.svg',
+    'assets/icons/us.svg',
+    'assets/icons/egypt_fl.svg',
+    'assets/icons/israel_fl.svg',
   ];
 
   late final bool isFirstTime; // 👈 check if coming from splash
@@ -44,15 +44,15 @@ class _LanguageScreenState extends State<LanguageScreen> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_localeChecked) {
-      final currentLocale = context.locale;
-      _selectedIndex = locales.indexWhere((l) => l == currentLocale);
-      if (_selectedIndex == -1) _selectedIndex = 0;
-      _localeChecked = true;
-    }
-  }
+void didChangeDependencies() {
+  super.didChangeDependencies();
+  final currentLocale = context.locale;
+  _selectedIndex = locales.indexWhere((l) =>
+    l.languageCode == currentLocale.languageCode &&
+    l.countryCode == currentLocale.countryCode);
+  if (_selectedIndex == -1) _selectedIndex = 0;
+}
+
 
   @override
   Widget build(BuildContext context) {

@@ -144,7 +144,6 @@ class AuthController extends GetxController {
 
     return true;
   }
-
 Future<void> sendOtp() async {
   if (!_validatePhoneNumber(phoneNumber.value)) return;
 
@@ -153,16 +152,14 @@ Future<void> sendOtp() async {
     clearOtp();
     await authService.sendOtp(phoneNumber.value);
     startResendTimer();
-
-    // ✅ Give UI time to show loading indicator before navigating
-    await Future.delayed(const Duration(milliseconds: 300));
-    Get.toNamed('/otp');
+    // ❌ Remove Get.toNamed from here
   } catch (e) {
     Get.snackbar('Error', 'Failed to send OTP: $e');
   } finally {
     isLoading.value = false;
   }
 }
+
 
   Future<void> resendOtp() async {
     if (resendSeconds.value > 0) return;
@@ -282,6 +279,11 @@ Future<void> logout() async {
 
   _isLoggingOut = false; // ✅ allow future updates
   Get.reset(); // clears all controllers except permanent ones
+
+
+  // ✅ Reinitialize AuthController
+  Get.delete<AuthController>();
+  Get.put(AuthController());
 
 }
 
