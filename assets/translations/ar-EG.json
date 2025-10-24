@@ -31,7 +31,7 @@
   "contacts": "جهات الاتصال",
   "search_contacts": "ابحث في جهات الاتصال...",
   "import": "استيراد",
-  "scan_qr": "مسح QR",
+  "scan_qr": "مسح ريال قطري",
   "recent_contacts": "جهات الاتصال الأخيرة",
 "no_contacts_found": "لم يتم العثور على جهات الاتصال",  
 
@@ -320,7 +320,33 @@
   "logout_failed": "فشل تسجيل الخروج: {}",
 
   
-  "language_saved": "تم حفظ اللغة بنجاح"
+  "language_saved": "تم حفظ اللغة بنجاح",
+
+ 
+  "inbox": "البريد الوارد", 
+  "camera": "آلة تصوير",
+
+  "profile": "الملف الشخصي",
+
+
+  
+  "search_contacts_title": "البحث عن جهات الاتصال",
+  "search_contacts": "ابحث عن جهات الاتصال...",
+  "no_contacts_found": "لم يتم العثور على جهات اتصال",
+  "invite": "يدعو",
+
+  
+  "unknown": "غير معروف",
+  "no_qr_found_title": "لم يتم العثور على رمز QR",
+  "no_qr_found_message": "يرجى تحديد صورة رمز QR صالحة",
+  "error_title": "خطأ",
+  "scan_failed_message": "فشل في مسح رمز QR من المعرض"
+
+
+
+
+
+
 
 
 

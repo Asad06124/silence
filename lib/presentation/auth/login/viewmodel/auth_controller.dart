@@ -51,14 +51,12 @@ class AuthController extends GetxController {
 
       if (user == null) {
         if (_lastUserId != null) {
-          try {
-            await userStatusService.setOnline(_lastUserId!, false);
-            logger.i('AuthController: Previous user $_lastUserId set offline');
-          } catch (e, s) {
-            logger.e('AuthController: Error setting status offline after signOut', error: e, stackTrace: s);
-          }
-          userStatusService.detachLifecycleObserver();
+          // Skip if logout already handled status
+          logger.i(
+            'AuthController: Skipping status update for $_lastUserId, already handled',
+          );
           _lastUserId = null;
+          return;
         }
       } else {
         _lastUserId = user.uid;
@@ -91,7 +89,11 @@ class AuthController extends GetxController {
       }
       logger.i('AuthController: FCM initialized');
     } catch (e, s) {
-      logger.e('AuthController: Error initializing FCM', error: e, stackTrace: s);
+      logger.e(
+        'AuthController: Error initializing FCM',
+        error: e,
+        stackTrace: s,
+      );
       Get.snackbar(
         easy.tr('error'),
         easy.tr('failed_initialize_notifications', args: [e.toString()]),
@@ -107,11 +109,16 @@ class AuthController extends GetxController {
   }
 
   void setPhoneNumber(String number) {
-    String cleanedNumber = number.replaceAll(RegExp(r'[\s-]+'), '').replaceAll(RegExp(r'[^+\d]'), '');
+    String cleanedNumber = number
+        .replaceAll(RegExp(r'[\s-]+'), '')
+        .replaceAll(RegExp(r'[^+\d]'), '');
     if (!cleanedNumber.startsWith('+')) {
       cleanedNumber = '+' + selectedCountryCode.value + cleanedNumber;
     } else if (!cleanedNumber.startsWith('+${selectedCountryCode.value}')) {
-      cleanedNumber = '+' + selectedCountryCode.value + cleanedNumber.replaceAll(RegExp(r'^\+\d+'), '');
+      cleanedNumber =
+          '+' +
+          selectedCountryCode.value +
+          cleanedNumber.replaceAll(RegExp(r'^\+\d+'), '');
     }
     phoneNumber.value = cleanedNumber;
     logger.i('AuthController: Phone number set - $cleanedNumber');
@@ -135,9 +142,14 @@ class AuthController extends GetxController {
     if (digitsOnly.length != expectedLength) {
       Get.snackbar(
         easy.tr('error'),
-        easy.tr('invalid_phone_length', args: [expectedLength.toString(), countryCode]),
+        easy.tr(
+          'invalid_phone_length',
+          args: [expectedLength.toString(), countryCode],
+        ),
       );
-      logger.w('AuthController: Invalid phone number length for +$countryCode: ${digitsOnly.length}');
+      logger.w(
+        'AuthController: Invalid phone number length for +$countryCode: ${digitsOnly.length}',
+      );
       return false;
     }
 
@@ -155,7 +167,10 @@ class AuthController extends GetxController {
       startResendTimer();
     } catch (e, s) {
       logger.e('AuthController: Failed to send OTP', error: e, stackTrace: s);
-      Get.snackbar(easy.tr('error'), easy.tr('failed_send_otp', args: [e.toString()]));
+      Get.snackbar(
+        easy.tr('error'),
+        easy.tr('failed_send_otp', args: [e.toString()]),
+      );
     } finally {
       isLoading.value = false;
     }
@@ -172,7 +187,10 @@ class AuthController extends GetxController {
       startResendTimer();
     } catch (e, s) {
       logger.e('AuthController: Failed to resend OTP', error: e, stackTrace: s);
-      Get.snackbar(easy.tr('error'), easy.tr('failed_resend_otp', args: [e.toString()]));
+      Get.snackbar(
+        easy.tr('error'),
+        easy.tr('failed_resend_otp', args: [e.toString()]),
+      );
     } finally {
       isLoading.value = false;
     }
@@ -196,13 +214,23 @@ class AuthController extends GetxController {
     }
   }
 
-  Future<void> _updateUserStatusWithRetry(String uid, {int retries = 3, int delayMs = 500}) async {
+  Future<void> _updateUserStatusWithRetry(
+    String uid, {
+    int retries = 3,
+    int delayMs = 500,
+  }) async {
     for (int attempt = 1; attempt <= retries; attempt++) {
       try {
         await userStatusService.setOnline(uid, true);
-        final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .get();
         final data = doc.data();
-        if (data != null && data['isOnline'] == true && data['lastSeen'] != null) return;
+        if (data != null &&
+            data['isOnline'] == true &&
+            data['lastSeen'] != null)
+          return;
       } catch (_) {}
       if (attempt < retries) {
         await Future.delayed(Duration(milliseconds: delayMs));
@@ -227,7 +255,10 @@ class AuthController extends GetxController {
         await handlePostLoginNavigation();
       }
     } catch (e, s) {
-      Get.snackbar(easy.tr('error'), easy.tr('invalid_otp', args: [e.toString()]));
+      Get.snackbar(
+        easy.tr('error'),
+        easy.tr('invalid_otp', args: [e.toString()]),
+      );
     } finally {
       isLoading.value = false;
     }
@@ -256,12 +287,19 @@ class AuthController extends GetxController {
     }
 
     final prefs = await SharedPreferences.getInstance();
-    final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+    final doc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get();
     final data = doc.data();
-    final isProfileCompleted = data?['isProfileCompleted'] is bool ? data!['isProfileCompleted'] as bool : false;
+    final isProfileCompleted = data?['isProfileCompleted'] is bool
+        ? data!['isProfileCompleted'] as bool
+        : false;
 
     await prefs.setBool('isProfileCompleted_${user.uid}', isProfileCompleted);
-    Get.offAllNamed(isProfileCompleted ? AppRoutes.navigationbar : AppRoutes.createAccount);
+    Get.offAllNamed(
+      isProfileCompleted ? AppRoutes.navigationbar : AppRoutes.createAccount,
+    );
   }
 
   Future<void> logout() async {
@@ -271,17 +309,31 @@ class AuthController extends GetxController {
     if (user != null) {
       try {
         await userStatusService.setOnline(user.uid, false);
-      } catch (_) {}
-      userStatusService.detachLifecycleObserver();
+        userStatusService.detachLifecycleObserver();
+        _lastUserId =
+            null; // Clear _lastUserId to prevent authStateChanges handling
+      } catch (e, s) {
+        logger.e(
+          'AuthController: Error setting status offline during logout',
+          error: e,
+          stackTrace: s,
+        );
+      }
     }
 
-    await FirebaseAuth.instance.signOut();
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (e, s) {
+      logger.e('AuthController: Error signing out', error: e, stackTrace: s);
+    }
+
     resetState();
     Get.offAllNamed(AppRoutes.login);
+    _isLoggingOut = false;
+
+    // Optional: Reset controller to clear state
     // Get.delete<AuthController>();
     // Get.put(AuthController());
-
-    _isLoggingOut = false;
   }
 
   @override

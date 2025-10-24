@@ -323,7 +323,31 @@
   "logout_failed": "נכשל בהתנתק: {}",
 
   
-  "language_saved": "השפה נשמרה בהצלחה"
+  "language_saved": "השפה נשמרה בהצלחה",
+
+
+  
+  "inbox": "תיבת דואר",
+  "camera": "מצלמה",
+  "profile": "פרופיל",
+
+  
+  "search_contacts_title": "חיפוש אנשי קשר",
+  "search_contacts": "חפש אנשי קשר...",
+  "no_contacts_found": "לא נמצאו אנשי קשר",
+  "invite": "הזמן",
+
+  
+  "unknown": "לא ידוע",
+  "no_qr_found_title": "לא נמצא קוד QR",
+  "no_qr_found_message": "אנא בחר תמונה תקינה של קוד QR",
+  "error_title": "שגיאה",
+  "scan_failed_message": "נכשל בסריקת קוד QR מהגלריה"
+
+
+
+
+
 
 
 

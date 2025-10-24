@@ -4,11 +4,12 @@ import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/camera/view/camera_screen.dart';
-import 'package:silence/presentation/chat/inbox_screen.dart'; // Renamed to a generic path
+import 'package:silence/presentation/chat/inbox_screen.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/view/inbox_screen.dart';
 import 'package:silence/presentation/profile/view/profile_screen.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 
-// Controller for Bottom Navigation
+/// Controller for Bottom Navigation
 class BottomNavController extends GetxController {
   var selectedIndex = 0.obs;
 
@@ -31,15 +32,10 @@ class BottomNavBarScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // This is crucial for handling the keyboard. Setting it to `true` allows
-      // the scaffold to resize when the keyboard appears, which prevents overflow.
       resizeToAvoidBottomInset: true,
       body: Obx(() => pages[controller.selectedIndex.value]),
       bottomNavigationBar: Container(
         padding: EdgeInsets.only(top: 5.h),
-        // Use a more responsive height to prevent overflow in landscape.
-        // The default BottomNavigationBar has a height of 56.
-        // We can make it a bit larger for visual appeal.
         height: 85.h,
         decoration: BoxDecoration(
           color: AppColors.secondary,
@@ -84,7 +80,7 @@ class BottomNavBarScreen extends StatelessWidget {
                   height: 24.h,
                   width: 24.w,
                 ),
-                label: 'Inbox',
+                label: easy.tr('inbox'),
               ),
               BottomNavigationBarItem(
                 icon: SvgPicture.asset(
@@ -98,7 +94,7 @@ class BottomNavBarScreen extends StatelessWidget {
                   height: 24.h,
                   width: 24.w,
                 ),
-                label: 'Camera',
+                label: easy.tr('camera'),
               ),
               BottomNavigationBarItem(
                 icon: SvgPicture.asset(
@@ -112,7 +108,7 @@ class BottomNavBarScreen extends StatelessWidget {
                   height: 20.h,
                   width: 20.w,
                 ),
-                label: 'Profile',
+                label: easy.tr('profile'),
               ),
             ],
           ),

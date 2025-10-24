@@ -39,7 +39,7 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
       backgroundColor: AppColors.secondary,
       body: Column(
         children: [
-          /// 🔹 Header same as contact screen
+          /// 🔹 Header
           ClipRRect(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
             child: Container(
@@ -49,9 +49,9 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const HeaderWidget(),
+                    HeaderWidget(title: easy.tr('search_contacts_title')),
 
-                    /// 🔹 Search bar identical to contacts screen
+                    /// 🔹 Search bar
                     Container(
                       color: AppColors.primary,
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -102,7 +102,7 @@ class _SearchContactScreenState extends State<SearchContactScreen> {
             ),
           ),
 
-          /// 🔹 Contacts List Section
+          /// 🔹 Contacts List
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
@@ -251,7 +251,7 @@ class ContactTile extends StatelessWidget {
                 ),
                 SizedBox(height: 4.h),
                 Directionality(
-                  textDirection: TextDirection.ltr, // ✅ Phone number fixed LTR
+                  textDirection: TextDirection.ltr,
                   child: Text(
                     phone,
                     style: TextStyle(
@@ -267,11 +267,39 @@ class ContactTile extends StatelessWidget {
           ),
           GestureDetector(
             onTap: onInviteTap,
-            child: SvgPicture.asset(
-              'assets/icons/invite_icon.svg',
-              height: 31.h,
-              width: 31.w,
-              fit: BoxFit.contain,
+            child: Container(
+              width: 91.w,
+              height: 32.h,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF667EEA),
+                    Color(0xFF764BA2),
+                  ],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.person_add,
+                    color: Colors.white,
+                    size: 20.sp,
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    easy.tr('invite'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

@@ -312,7 +312,31 @@
   "logout_failed": "Failed to log out: {}",
 
   
-  "language_saved": "Language has been saved successfully"
+  "language_saved": "Language has been saved successfully",
+
+  
+  "inbox": "Inbox",
+  "camera": "Camera",
+  "profile": "Profile",
+
+  
+  "search_contacts_title": "Search Contacts",
+  "search_contacts": "Search contacts...",
+  "no_contacts_found": "No contacts found",
+  "invite": "Invite",
+
+  
+  "unknown": "Unknown",
+  "no_qr_found_title": "No QR Found",
+  "no_qr_found_message": "Please select a valid QR code image",
+  "error_title": "Error",
+  "scan_failed_message": "Failed to scan QR from gallery"
+
+
+
+
+
+
 
 
 
