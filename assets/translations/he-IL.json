@@ -342,7 +342,21 @@
   "no_qr_found_title": "לא נמצא קוד QR",
   "no_qr_found_message": "אנא בחר תמונה תקינה של קוד QR",
   "error_title": "שגיאה",
-  "scan_failed_message": "נכשל בסריקת קוד QR מהגלריה"
+  "scan_failed_message": "נכשל בסריקת קוד QR מהגלריה",
+
+
+  
+  "you": "אתה",
+  "just_now": "ממש עכשיו",
+  "yesterday": "אתמול",
+  "message_sent": "ההודעה נשלחה",
+  "message_delivered": "ההודעה נמסרה",
+  "message_seen": "ההודעה נצפתה",
+  "unknown_sender": "שולח לא ידוע",
+  "unknown_message": "הודעה לא ידועה",
+  "unknown_time": "זמן לא ידוע"
+
+
 
 
 

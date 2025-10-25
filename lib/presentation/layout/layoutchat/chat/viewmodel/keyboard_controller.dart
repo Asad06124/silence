@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:logger/logger.dart';
+import 'package:flutter/services.dart';
 import 'package:silence/core/constants/sign_language_type.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
+
+final log = Logger();
 
 class SignKey {
   final String assetPath;
@@ -14,68 +19,63 @@ class SignKey {
 class SignKeyboardController extends GetxController {
   final Rx<SignLanguageType> currentSignLanguage = SignLanguageType.english.obs;
   final RxBool isSignKeyboardVisible = false.obs;
-  final RxBool isLoadingKeyboard = false.obs;
+  final RxBool isLoadingKeyboard = true.obs;
 
-  final RxList<Widget> selectedIcons = <Widget>[].obs;
-  final RxList<String> selectedIconIdentifiers = <String>[].obs;
+  final RxList<SignKey> signs = <SignKey>[].obs;
+  final RxList<SignKey> selectedSignKeys = <SignKey>[].obs;
 
   final ScrollController iconScrollController = ScrollController();
-
-  List<SignKey> get signs => _getSignsForType(currentSignLanguage.value);
 
   @override
   void onInit() {
     super.onInit();
-    _precacheAllSigns();
+    Future.delayed(Duration.zero, () => switchLanguage(currentSignLanguage.value));
   }
 
-  void _precacheAllSigns() {
-    final context = Get.context;
-    if (context == null) return;
+  Future<void> switchLanguage(SignLanguageType type) async {
+    log.i('Switching language to: $type');
+    isLoadingKeyboard.value = true;
+    currentSignLanguage.value = type;
 
-    for (final type in SignLanguageType.values) {
-      final signs = _getSignsForType(type);
-      for (final sign in signs) {
-        precacheImage(AssetImage(sign.assetPath), context);
-      }
+    final folder = switch (type) {
+      SignLanguageType.english => 'asl',
+      SignLanguageType.arabic => 'arsl',
+      SignLanguageType.israel => 'isl',
+    };
+
+    final iconPath = 'assets/keyboard/$folder';
+    final manifestContent = await rootBundle.loadString('AssetManifest.json');
+    final Map<String, dynamic> manifestMap = Map<String, dynamic>.from(
+      await Future.value(manifestContent.isNotEmpty ? json.decode(manifestContent) : {}),
+    );
+
+    final iconFiles = manifestMap.keys
+        .where((path) => path.startsWith(iconPath) && path.endsWith('.webp'))
+        .toList();
+
+    if (iconFiles.isEmpty) {
+      log.w('No icons found in $iconPath');
     }
+
+    final loadedSigns = iconFiles.map((path) {
+      final filename = path.split('/').last.split('.').first;
+      return SignKey(assetPath: path, insertText: filename); // insertText is filename for now
+    }).toList();
+
+    log.i('Loaded ${loadedSigns.length} icons from $iconPath');
+    signs.assignAll(loadedSigns);
+    isLoadingKeyboard.value = false;
   }
 
   void toggleSignKeyboard() {
     isSignKeyboardVisible.value = !isSignKeyboardVisible.value;
+    log.i('Toggled sign keyboard: ${isSignKeyboardVisible.value}');
   }
 
-  Future<void> switchLanguage(SignLanguageType type) async {
-    isLoadingKeyboard.value = true;
-    await Future.delayed(const Duration(milliseconds: 150));
-    currentSignLanguage.value = type;
-    isLoadingKeyboard.value = false;
-  }
-
-  void addIconToInput(String assetPath) {
-    final chatController = Get.find<ChatController>(
-      tag: Get.arguments['otherUid'] as String? ?? '',
-    );
-
-    final iconWidget = Image.asset(
-      assetPath,
-      width: 40.w,
-      height: 40.h,
-      fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) =>
-          const Icon(Icons.error, color: Colors.red),
-    );
-
-    final parts = assetPath.split('/');
-    if (parts.length < 4) return;
-    final language = parts[2];
-    final index = parts[3].replaceAll('.webp', '');
-    final iconIdentifier = '${language}_$index';
-
-    selectedIcons.add(iconWidget);
-    selectedIconIdentifiers.add(iconIdentifier);
-
-    chatController.inputController.clear();
+  void addIconToInput(String assetPath, String insertText) {
+    log.d('Adding icon to input: $assetPath for "$insertText"');
+    final signKey = SignKey(assetPath: assetPath, insertText: insertText);
+    selectedSignKeys.add(signKey);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (iconScrollController.hasClients) {
@@ -88,43 +88,39 @@ class SignKeyboardController extends GetxController {
     });
   }
 
-  Future<void> sendIconsIfAny(String otherUid) async {
-    if (selectedIconIdentifiers.isEmpty) return;
-    final chatController = Get.find<ChatController>(tag: otherUid);
-    final iconIdentifiers = selectedIconIdentifiers.toList();
-
-    await chatController.sendMultipleIcons(iconIdentifiers);
-    selectedIcons.clear();
-    selectedIconIdentifiers.clear();
-    chatController.inputController.clear();
+ Future<void> sendIconsIfAny(String otherUid) async {
+  if (selectedSignKeys.isEmpty) {
+    log.w('No icons to send');
+    return;
   }
 
-  List<SignKey> _getSignsForType(SignLanguageType type) {
-    String basePath = '';
-    int count = 0;
-    switch (type) {
-      case SignLanguageType.english:
-        basePath = 'assets/signs/english/';
-        count = 20;
-        break;
-      case SignLanguageType.israel:
-        basePath = 'assets/signs/israel/';
-        count = 27;
-        break;
-      case SignLanguageType.arabic:
-        basePath = 'assets/signs/arabic/';
-        count = 23;
-        break;
+  final iconIdentifiers = selectedSignKeys.map((sign) {
+    final parts = sign.assetPath.split('/');
+    if (parts.length < 4) {
+      log.w('Invalid asset path: ${sign.assetPath}');
+      return 'unknown_icon';
     }
+    final language = parts[2];
+    final iconName = parts[3].replaceAll('.webp', '');
+    final identifier = '${language}_$iconName';
+    log.d('Built icon identifier: $identifier');
+    return identifier;
+  }).toList();
 
-    return List.generate(count, (i) {
-      final key = (i + 1).toString();
-      return SignKey(
-        assetPath: '$basePath$key.webp',
-        insertText: '',
-      );
-    });
+  log.i('Sending ${iconIdentifiers.length} icons: $iconIdentifiers');
+
+  try {
+    final chatController = Get.find<ChatController>(tag: otherUid);
+    await chatController.sendMultipleIcons(iconIdentifiers);
+    log.i('✅ Icons sent successfully');
+  } catch (e, stack) {
+   // log.e('❌ Failed to send icons', e, stack);
   }
+
+  selectedSignKeys.clear();
+  log.i('Cleared selectedSignKeys');
+}
+
 
   @override
   void dispose() {

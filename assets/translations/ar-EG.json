@@ -340,7 +340,20 @@
   "no_qr_found_title": "لم يتم العثور على رمز QR",
   "no_qr_found_message": "يرجى تحديد صورة رمز QR صالحة",
   "error_title": "خطأ",
-  "scan_failed_message": "فشل في مسح رمز QR من المعرض"
+  "scan_failed_message": "فشل في مسح رمز QR من المعرض",
+
+  
+  "you": "أنت",
+  "just_now": "الآن",
+  "yesterday": "أمس",
+  "message_sent": "تم إرسال الرسالة",
+  "message_delivered": "تم تسليم الرسالة",
+  "message_seen": "تمت مشاهدة الرسالة",
+  "unknown_sender": "مرسل غير معروف",
+  "unknown_message": "رسالة غير معروفة",
+  "unknown_time": "وقت غير معروف"
+
+
 
 
 

@@ -112,6 +112,11 @@ flutter:
     - assets/signs/arabic/
     - assets/signs/english/
     - assets/signs/israel/
+    - assets/keyboard/
+    - assets/keyboard/arsl/
+    - assets/keyboard/asl/
+    - assets/keyboard/isl/
+    - assets/mapping/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

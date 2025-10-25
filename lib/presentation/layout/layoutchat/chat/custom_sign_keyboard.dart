@@ -36,15 +36,21 @@ class SignLanguageKeyboard extends StatelessWidget {
           crossAxisSpacing: 6.w,
           childAspectRatio: 1,
           children: [
-            ...signs.map((sign) => GestureDetector(
-                  onTap: () => signKeyboardController.addIconToInput(sign.assetPath),
-                  child: Image.asset(
-                    sign.assetPath,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) =>
-                        Icon(Icons.error, color: AppColors.primary),
-                  ),
-                )),
+            ...signs.map(
+              (sign) => GestureDetector(
+                onTap: () => signKeyboardController.addIconToInput(
+                  sign.assetPath,
+                  sign.insertText,
+                ),
+
+                child: Image.asset(
+                  sign.assetPath,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) =>
+                      Icon(Icons.error, color: AppColors.primary),
+                ),
+              ),
+            ),
             GestureDetector(
               onTap: () {
                 final otherUid = Get.arguments is Map
@@ -67,7 +73,11 @@ class SignLanguageKeyboard extends StatelessWidget {
                   ),
                 );
               },
-              child: Icon(Icons.keyboard, color: AppColors.primary, size: 36.sp),
+              child: Icon(
+                Icons.keyboard,
+                color: AppColors.primary,
+                size: 36.sp,
+              ),
             ),
             GestureDetector(
               onTap: () => signKeyboardController.toggleSignKeyboard(),
