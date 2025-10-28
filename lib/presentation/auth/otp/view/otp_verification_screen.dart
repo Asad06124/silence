@@ -16,7 +16,10 @@ class OtpVerificationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuthController authController = Get.find<AuthController>();
-    final List<FocusNode> otpFocusNodes = List.generate(6, (index) => FocusNode());
+    final List<FocusNode> otpFocusNodes = List.generate(
+      6,
+      (index) => FocusNode(),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.primary,
@@ -73,9 +76,7 @@ class OtpVerificationScreen extends StatelessWidget {
                             color: AppColors.textPrimary,
                           ),
                           children: [
-                            TextSpan(
-                              text: easy.tr('otp_subtitle'),
-                            ),
+                            TextSpan(text: easy.tr('otp_subtitle')),
                             const TextSpan(text: ' '),
                             WidgetSpan(
                               child: Directionality(
@@ -105,7 +106,12 @@ class OtpVerificationScreen extends StatelessWidget {
                         textDirection: TextDirection.ltr,
                         children: List.generate(
                           6,
-                          (index) => _buildOtpField(index, context, authController, otpFocusNodes),
+                          (index) => _buildOtpField(
+                            index,
+                            context,
+                            authController,
+                            otpFocusNodes,
+                          ),
                         ),
                       ),
                     ),
@@ -115,17 +121,19 @@ class OtpVerificationScreen extends StatelessWidget {
                     /// Verify Button (CustomButton)
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 40.w),
-                      child: Obx(() => CustomButton(
-                            text: authController.isLoading.value
-                                ? easy.tr('verifying')
-                                : easy.tr('verify'),
-                            onPressed: () {
-                              if (!authController.isLoading.value) {
-                                authController.verifyOtp();
-                              }
-                            },
-                            textColor: AppColors.textDark,
-                          )),
+                      child: Obx(
+                        () => CustomButton(
+                          text: authController.isLoading.value
+                              ? easy.tr('verifying')
+                              : easy.tr('verify'),
+                          onPressed: () {
+                            if (!authController.isLoading.value) {
+                              authController.verifyOtp();
+                            }
+                          },
+                          textColor: AppColors.textDark,
+                        ),
+                      ),
                     ),
 
                     SizedBox(height: 50.h),
@@ -190,16 +198,20 @@ class OtpVerificationScreen extends StatelessWidget {
           ),
 
           /// Loading Overlay
-          Obx(() => authController.isLoading.value
-              ? Container(
-                  color: AppColors.primary.withOpacity(0.7),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.secondary),
+          Obx(
+            () => authController.isLoading.value
+                ? Container(
+                    color: AppColors.primary.withOpacity(0.7),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.secondary,
+                        ),
+                      ),
                     ),
-                  ),
-                )
-              : const SizedBox.shrink()),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
@@ -226,15 +238,17 @@ class OtpVerificationScreen extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 // Display the OTP digit reactively
-                Obx(() => Text(
-                      authController.otpDigits[index].isNotEmpty
-                          ? authController.otpDigits[index]
-                          : '',
-                      style: AppTextStyles.heading.copyWith(
-                        fontSize: 20.sp,
-                        color: AppColors.textDark,
-                      ),
-                    )),
+                Obx(
+                  () => Text(
+                    authController.otpDigits[index].isNotEmpty
+                        ? authController.otpDigits[index]
+                        : '',
+                    style: AppTextStyles.heading.copyWith(
+                      fontSize: 20.sp,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ),
                 // TextField for input
                 TextField(
                   focusNode: focusNodes[index],

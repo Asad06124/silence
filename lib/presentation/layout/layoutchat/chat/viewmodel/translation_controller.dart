@@ -196,46 +196,38 @@ class TranslationController extends GetxController {
     return letters.isEmpty ? '' : letters;
   }
 
-  Future<List<String>> translateTextToIcons(
-    String text,
-    String targetLang,
-  ) async {
-    final folder = _getFolderFromLang(targetLang);
-    log.d("Loading $folder.json for icon conversion...");
-    final jsonString = await rootBundle.loadString(
-      'assets/mapping/$folder.json',
-    );
-    final Map<String, dynamic> mapping = json.decode(jsonString);
-    log.d("JSON mapping for $folder: $mapping");
+Future<List<String>> translateTextToIcons(String text, String targetLang) async {
+  final folder = _getFolderFromLang(targetLang);
+  log.d("Loading $folder.json for icon conversion...");
+  final jsonString = await rootBundle.loadString('assets/mapping/$folder.json');
+  final Map<String, dynamic> mapping = json.decode(jsonString);
+  log.d("JSON mapping for $folder: $mapping");
 
-    final cleanText = text.toLowerCase().replaceAll(
-      RegExp(r'[^a-z\u0600-\u06FF\u0590-\u05FF]'),
-      '',
-    );
-    log.d("Cleaned text for icon mapping: $cleanText");
+  final words = text.trim().split(RegExp(r'\s+'));
+  final iconIds = <String>[];
 
-    final iconIds = cleanText
-        .split('')
-        .map((char) {
-          final iconFile = mapping[char];
-          if (iconFile == null) {
-            log.w("No icon found for character '$char' in $folder");
-            return null;
-          }
-          final iconName = iconFile.replaceAll('.webp', '');
-          final iconId = folder == 'isl'
-              ? '${folder}_${iconName}'
-              : '${folder}_$iconName';
-
-          log.d("Mapped char '$char' to iconId: $iconId");
-          return iconId;
-        })
-        .whereType<String>()
-        .toList();
-
-    log.i("Text→Icon result: ${iconIds.join(',')}");
-    return iconIds;
+  for (final word in words) {
+    final cleanWord = word.toLowerCase().replaceAll(RegExp(r'[^a-z\u0600-\u06FF\u0590-\u05FF]'), '');
+    for (final char in cleanWord.split('')) {
+      final iconFile = mapping[char];
+      if (iconFile != null) {
+        final iconName = iconFile.replaceAll('.webp', '');
+        final iconId = folder == 'isl' ? '${folder}_${iconName}' : '${folder}_$iconName';
+        iconIds.add(iconId);
+      } else {
+        log.w("No icon found for character '$char' in $folder");
+      }
+    }
+    iconIds.add('__SPACE__'); // Add spacing marker
   }
+
+  if (iconIds.isNotEmpty && iconIds.last == '__SPACE__') {
+    iconIds.removeLast(); // Remove trailing space
+  }
+
+  log.i("Text→Icon result: ${iconIds.join(',')}");
+  return iconIds;
+}
 
   Future<List<String>> translateTextToIconsInOtherLang(
     String text,

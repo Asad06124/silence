@@ -28,6 +28,7 @@ class ChatScreen extends StatelessWidget {
     final args = Get.arguments as Map<String, dynamic>? ?? {};
     final otherUid = args['otherUid'] as String? ?? '';
     final iconScrollController = ScrollController();
+    final FocusNode inputFocusNode = FocusNode();
 
     developer.log(
       'ChatScreen initialized with otherUid: $otherUid',
@@ -509,6 +510,7 @@ class ChatScreen extends StatelessWidget {
                                   SizedBox(
                                     width: 200.w,
                                     child: TextField(
+                                      focusNode: inputFocusNode,
                                       controller: controller.inputController,
                                       decoration: InputDecoration(
                                         hintText:
@@ -529,8 +531,14 @@ class ChatScreen extends StatelessWidget {
                                     Row(
                                       children: signKeyboardController
                                           .selectedSignKeys
-                                          .map(
-                                            (sign) => Padding(
+                                          .map((sign) {
+                                            if (sign.assetPath == '__SPACE__') {
+                                              return SizedBox(
+                                                width: 16.w,
+                                              ); // Visual gap for space
+                                            }
+
+                                            return Padding(
                                               padding: EdgeInsets.only(
                                                 left: 4.w,
                                               ),
@@ -549,8 +557,8 @@ class ChatScreen extends StatelessWidget {
                                                       color: Colors.red,
                                                     ),
                                               ),
-                                            ),
-                                          )
+                                            );
+                                          })
                                           .toList(),
                                     ),
                                 ],
@@ -617,6 +625,7 @@ class ChatScreen extends StatelessWidget {
                       await signKeyboardController.sendIconsIfAny(otherUid);
                     } else {
                       controller.sendTextMessage();
+                      inputFocusNode.requestFocus(); // ✅ Keeps system keyboard open
                     }
                   },
                   child: CircleAvatar(
@@ -831,7 +840,7 @@ class ReceiverTile extends StatelessWidget {
   final Function(String, String) onTranslationSelected;
   final Logger logger = Logger(printer: PrettyPrinter(methodCount: 2));
 
-   ReceiverTile({
+  ReceiverTile({
     super.key,
     required this.name,
     required this.message,
@@ -851,47 +860,82 @@ class ReceiverTile extends StatelessWidget {
           final langCode = language == 'English'
               ? 'en'
               : language == 'Arabic'
-                  ? 'ar'
-                  : language == 'Hebrew'
-                      ? 'he'
-                      : language == 'American Sign Language'
-                          ? 'asl'
-                          : language == 'Arabic Sign Language'
-                              ? 'arsl'
-                              : 'isl';
+              ? 'ar'
+              : language == 'Hebrew'
+              ? 'he'
+              : language == 'American Sign Language'
+              ? 'asl'
+              : language == 'Arabic Sign Language'
+              ? 'arsl'
+              : 'isl';
           try {
             if (type == 'text' && ['asl', 'arsl', 'isl'].contains(langCode)) {
-              await controller.translationController.translateMessageToIcons(messageId, message, langCode);
-              final translated = controller.translationController.getTranslation(messageId) ?? message;
+              await controller.translationController.translateMessageToIcons(
+                messageId,
+                message,
+                langCode,
+              );
+              final translated =
+                  controller.translationController.getTranslation(messageId) ??
+                  message;
               await onTranslationSelected(translated, language);
-            } else if (type == 'icon' && ['en', 'ar', 'he'].contains(langCode)) {
-              final iconIds = message.split(',').where((id) => id.isNotEmpty).toList();
+            } else if (type == 'icon' &&
+                ['en', 'ar', 'he'].contains(langCode)) {
+              final iconIds = message
+                  .split(',')
+                  .where((id) => id.isNotEmpty)
+                  .toList();
               final nativeLang = iconIds.isNotEmpty
                   ? iconIds[0].startsWith('asl_')
-                      ? 'en'
-                      : iconIds[0].startsWith('arsl_')
-                          ? 'ar'
-                          : 'he'
-                      : 'en';
-              final nativeText = await controller.translationController.translateIconsToText(iconIds, nativeLang);
+                        ? 'en'
+                        : iconIds[0].startsWith('arsl_')
+                        ? 'ar'
+                        : 'he'
+                  : 'en';
+              final nativeText = await controller.translationController
+                  .translateIconsToText(iconIds, nativeLang);
               String translated;
               if (langCode == nativeLang) {
                 translated = nativeText;
               } else {
-                final tempMessageId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
-                await controller.translationController.translateMessage(tempMessageId, nativeText, langCode);
-                translated = controller.translationController.getTranslation(tempMessageId) ?? nativeText;
-                controller.translationController.clearTranslation(tempMessageId);
+                final tempMessageId =
+                    'temp_${DateTime.now().millisecondsSinceEpoch}';
+                await controller.translationController.translateMessage(
+                  tempMessageId,
+                  nativeText,
+                  langCode,
+                );
+                translated =
+                    controller.translationController.getTranslation(
+                      tempMessageId,
+                    ) ??
+                    nativeText;
+                controller.translationController.clearTranslation(
+                  tempMessageId,
+                );
               }
-              controller.translationController.storeTranslation(messageId, translated, langCode, 'text');
+              controller.translationController.storeTranslation(
+                messageId,
+                translated,
+                langCode,
+                'text',
+              );
               await onTranslationSelected(translated, language);
             } else {
-              await controller.translationController.translateMessage(messageId, message, langCode);
-              final translated = controller.translationController.getTranslation(messageId) ?? message;
+              await controller.translationController.translateMessage(
+                messageId,
+                message,
+                langCode,
+              );
+              final translated =
+                  controller.translationController.getTranslation(messageId) ??
+                  message;
               await onTranslationSelected(translated, language);
             }
             controller.update();
-            logger.d('Translation selected: $translatedText ($language) for messageId: $messageId');
+            logger.d(
+              'Translation selected: $translatedText ($language) for messageId: $messageId',
+            );
           } catch (e) {
             logger.e('Translation failed for messageId: $messageId', error: e);
             Get.snackbar('Error', 'Translation failed: $e');
@@ -927,7 +971,9 @@ class ReceiverTile extends StatelessWidget {
                 bottomRight: Radius.circular(18.r),
                 bottomLeft: Radius.circular(9.r),
               ),
-              border: Border(left: BorderSide(color: AppColors.primary, width: 4.w)),
+              border: Border(
+                left: BorderSide(color: AppColors.primary, width: 4.w),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -974,10 +1020,17 @@ class ReceiverTile extends StatelessWidget {
                         ),
                       ),
                       Obx(() {
-                        final translatedValue = controller.translationController.getTranslation(messageId);
-                        final translationType = controller.translationController.getTranslationType(messageId);
-                        if (translatedValue == null) return const SizedBox.shrink();
-                        if (translationType == 'icon') return _buildIconWrap(translatedValue, translationType!);
+                        final translatedValue = controller.translationController
+                            .getTranslation(messageId);
+                        final translationType = controller.translationController
+                            .getTranslationType(messageId);
+                        if (translatedValue == null)
+                          return const SizedBox.shrink();
+                        if (translationType == 'icon')
+                          return _buildIconWrap(
+                            translatedValue,
+                            translationType!,
+                          );
                         return Padding(
                           padding: EdgeInsets.only(top: 4.h),
                           child: Text(
@@ -993,7 +1046,8 @@ class ReceiverTile extends StatelessWidget {
                         );
                       }),
                       Obx(() {
-                        final lang = controller.translationController.getLanguage(messageId);
+                        final lang = controller.translationController
+                            .getLanguage(messageId);
                         if (lang == null) return const SizedBox.shrink();
                         return Padding(
                           padding: EdgeInsets.only(top: 2.h),
@@ -1017,10 +1071,17 @@ class ReceiverTile extends StatelessWidget {
                     children: [
                       _buildIconWrap(message, type),
                       Obx(() {
-                        final translatedValue = controller.translationController.getTranslation(messageId);
-                        final translationType = controller.translationController.getTranslationType(messageId);
-                        if (translatedValue == null) return const SizedBox.shrink();
-                        if (translationType == 'icon') return _buildIconWrap(translatedValue, translationType!);
+                        final translatedValue = controller.translationController
+                            .getTranslation(messageId);
+                        final translationType = controller.translationController
+                            .getTranslationType(messageId);
+                        if (translatedValue == null)
+                          return const SizedBox.shrink();
+                        if (translationType == 'icon')
+                          return _buildIconWrap(
+                            translatedValue,
+                            translationType!,
+                          );
                         return Padding(
                           padding: EdgeInsets.only(top: 4.h),
                           child: Text(
@@ -1036,7 +1097,8 @@ class ReceiverTile extends StatelessWidget {
                         );
                       }),
                       Obx(() {
-                        final lang = controller.translationController.getLanguage(messageId);
+                        final lang = controller.translationController
+                            .getLanguage(messageId);
                         if (lang == null) return const SizedBox.shrink();
                         return Padding(
                           padding: EdgeInsets.only(top: 2.h),
@@ -1072,48 +1134,62 @@ class ReceiverTile extends StatelessWidget {
       ],
     );
   }
-
-  Widget _buildIconWrap(String message, String translationType) {
-    if (translationType != 'icon') {
-      return Text(
-        message,
-        style: TextStyle(
-          fontFamily: "Poppins",
-          fontWeight: FontWeight.w400,
-          fontSize: 14.sp,
-          color: Colors.grey,
-          height: 1.0,
-        ),
-      );
-    }
-    final icons = message.isEmpty ? [] : message.split(',');
-    return Wrap(
-      spacing: 4.w,
-      runSpacing: 4.h,
-      children: icons.map((id) {
-        if (id.isEmpty) return const SizedBox.shrink();
-        final parts = id.trim().split('_');
-        if (parts.length < 2) {
-          logger.w('Invalid icon ID: $id');
-          return const Icon(Icons.error, color: Colors.red);
-        }
-        final language = parts[0].toLowerCase();
-        final iconName = language == 'isl' ? id.replaceFirst('isl_', '') : parts.sublist(1).join('_');
-        final assetPath = 'assets/keyboard/$language/$iconName.webp';
-        logger.d('Attempting to load icon: $assetPath');
-        return Image.asset(
-          assetPath,
-          width: 40.w,
-          height: 40.h,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            logger.e('Failed to load icon: $assetPath', error: error, stackTrace: stackTrace);
-            return const Icon(Icons.error, color: Colors.red);
-          },
-        );
-      }).toList(),
+Widget _buildIconWrap(String message, String translationType) {
+  if (translationType != 'icon') {
+    return Text(
+      message,
+      style: TextStyle(
+        fontFamily: "Poppins",
+        fontWeight: FontWeight.w400,
+        fontSize: 14.sp,
+        color: Colors.grey,
+        height: 1.0,
+      ),
     );
   }
+
+  final icons = message.isEmpty ? [] : message.split(',');
+  return Wrap(
+    spacing: 4.w,
+    runSpacing: 4.h,
+    children: icons.map((id) {
+      if (id.isEmpty) return const SizedBox.shrink();
+
+      if (id == '__SPACE__') {
+        return SizedBox(width: 16.w); // ✅ Render space as visual gap
+      }
+
+      final parts = id.trim().split('_');
+      if (parts.length < 2) {
+        logger.w('Invalid icon ID: $id');
+        return const Icon(Icons.error, color: Colors.red);
+      }
+
+      final language = parts[0].toLowerCase();
+      final iconName = language == 'isl'
+          ? id.replaceFirst('isl_', '')
+          : parts.sublist(1).join('_');
+      final assetPath = 'assets/keyboard/$language/$iconName.webp';
+      logger.d('Attempting to load icon: $assetPath');
+
+      return Image.asset(
+        assetPath,
+        width: 40.w,
+        height: 40.h,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) {
+          logger.e(
+            'Failed to load icon: $assetPath',
+            error: error,
+            stackTrace: stackTrace,
+          );
+          return const Icon(Icons.error, color: Colors.red);
+        },
+      );
+    }).toList(),
+  );
+}
+
 
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
@@ -1127,26 +1203,31 @@ class ReceiverTile extends StatelessWidget {
                   width: 100.w,
                   height: 100.h,
                   fit: BoxFit.cover,
-                  placeholder: (context, url) => const Center(child: CircularProgressIndicator()),
+                  placeholder: (context, url) =>
+                      const Center(child: CircularProgressIndicator()),
                   errorWidget: (context, url, error) => const Icon(Icons.error),
                 )
               : Container(
                   width: 100.w,
                   height: 100.h,
                   color: Colors.grey[300],
-                  child: const Icon(Icons.videocam, color: Colors.black, size: 40),
+                  child: const Icon(
+                    Icons.videocam,
+                    color: Colors.black,
+                    size: 40,
+                  ),
                 ),
           if (type == 'video')
-            Icon(Icons.play_circle_outline, color: Colors.white.withOpacity(0.8), size: 40.sp),
+            Icon(
+              Icons.play_circle_outline,
+              color: Colors.white.withOpacity(0.8),
+              size: 40.sp,
+            ),
         ],
       ),
     );
   }
 }
-
-
-
-
 
 class SenderTile extends StatelessWidget {
   final String name;
@@ -1159,7 +1240,7 @@ class SenderTile extends StatelessWidget {
   final Function(String, String) onTranslationSelected;
   final Logger logger = Logger(printer: PrettyPrinter(methodCount: 2));
 
-   SenderTile({
+  SenderTile({
     super.key,
     required this.name,
     required this.message,
@@ -1180,47 +1261,82 @@ class SenderTile extends StatelessWidget {
           final langCode = language == 'English'
               ? 'en'
               : language == 'Arabic'
-                  ? 'ar'
-                  : language == 'Hebrew'
-                      ? 'he'
-                      : language == 'American Sign Language'
-                          ? 'asl'
-                          : language == 'Arabic Sign Language'
-                              ? 'arsl'
-                              : 'isl';
+              ? 'ar'
+              : language == 'Hebrew'
+              ? 'he'
+              : language == 'American Sign Language'
+              ? 'asl'
+              : language == 'Arabic Sign Language'
+              ? 'arsl'
+              : 'isl';
           try {
             if (type == 'text' && ['asl', 'arsl', 'isl'].contains(langCode)) {
-              await controller.translationController.translateMessageToIcons(messageId, message, langCode);
-              final translated = controller.translationController.getTranslation(messageId) ?? message;
+              await controller.translationController.translateMessageToIcons(
+                messageId,
+                message,
+                langCode,
+              );
+              final translated =
+                  controller.translationController.getTranslation(messageId) ??
+                  message;
               await onTranslationSelected(translated, language);
-            } else if (type == 'icon' && ['en', 'ar', 'he'].contains(langCode)) {
-              final iconIds = message.split(',').where((id) => id.isNotEmpty).toList();
+            } else if (type == 'icon' &&
+                ['en', 'ar', 'he'].contains(langCode)) {
+              final iconIds = message
+                  .split(',')
+                  .where((id) => id.isNotEmpty)
+                  .toList();
               final nativeLang = iconIds.isNotEmpty
                   ? iconIds[0].startsWith('asl_')
-                      ? 'en'
-                      : iconIds[0].startsWith('arsl_')
-                          ? 'ar'
-                          : 'he'
-                      : 'en';
-              final nativeText = await controller.translationController.translateIconsToText(iconIds, nativeLang);
+                        ? 'en'
+                        : iconIds[0].startsWith('arsl_')
+                        ? 'ar'
+                        : 'he'
+                  : 'en';
+              final nativeText = await controller.translationController
+                  .translateIconsToText(iconIds, nativeLang);
               String translated;
               if (langCode == nativeLang) {
                 translated = nativeText;
               } else {
-                final tempMessageId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
-                await controller.translationController.translateMessage(tempMessageId, nativeText, langCode);
-                translated = controller.translationController.getTranslation(tempMessageId) ?? nativeText;
-                controller.translationController.clearTranslation(tempMessageId);
+                final tempMessageId =
+                    'temp_${DateTime.now().millisecondsSinceEpoch}';
+                await controller.translationController.translateMessage(
+                  tempMessageId,
+                  nativeText,
+                  langCode,
+                );
+                translated =
+                    controller.translationController.getTranslation(
+                      tempMessageId,
+                    ) ??
+                    nativeText;
+                controller.translationController.clearTranslation(
+                  tempMessageId,
+                );
               }
-              controller.translationController.storeTranslation(messageId, translated, langCode, 'text');
+              controller.translationController.storeTranslation(
+                messageId,
+                translated,
+                langCode,
+                'text',
+              );
               await onTranslationSelected(translated, language);
             } else {
-              await controller.translationController.translateMessage(messageId, message, langCode);
-              final translated = controller.translationController.getTranslation(messageId) ?? message;
+              await controller.translationController.translateMessage(
+                messageId,
+                message,
+                langCode,
+              );
+              final translated =
+                  controller.translationController.getTranslation(messageId) ??
+                  message;
               await onTranslationSelected(translated, language);
             }
             controller.update();
-            logger.d('Translation selected: $translatedText ($language) for messageId: $messageId');
+            logger.d(
+              'Translation selected: $translatedText ($language) for messageId: $messageId',
+            );
           } catch (e) {
             logger.e('Translation failed for messageId: $messageId', error: e);
             Get.snackbar('Error', 'Translation failed: $e');
@@ -1305,10 +1421,19 @@ class SenderTile extends StatelessWidget {
                           ),
                         ),
                         Obx(() {
-                          final translatedValue = controller.translationController.getTranslation(messageId);
-                          final translationType = controller.translationController.getTranslationType(messageId);
-                          if (translatedValue == null) return const SizedBox.shrink();
-                          if (translationType == 'icon') return _buildIconWrap(translatedValue, translationType!);
+                          final translatedValue = controller
+                              .translationController
+                              .getTranslation(messageId);
+                          final translationType = controller
+                              .translationController
+                              .getTranslationType(messageId);
+                          if (translatedValue == null)
+                            return const SizedBox.shrink();
+                          if (translationType == 'icon')
+                            return _buildIconWrap(
+                              translatedValue,
+                              translationType!,
+                            );
                           return Padding(
                             padding: EdgeInsets.only(top: 4.h),
                             child: Text(
@@ -1324,7 +1449,8 @@ class SenderTile extends StatelessWidget {
                           );
                         }),
                         Obx(() {
-                          final lang = controller.translationController.getLanguage(messageId);
+                          final lang = controller.translationController
+                              .getLanguage(messageId);
                           if (lang == null) return const SizedBox.shrink();
                           return Padding(
                             padding: EdgeInsets.only(top: 2.h),
@@ -1348,10 +1474,19 @@ class SenderTile extends StatelessWidget {
                       children: [
                         _buildIconWrap(message, type),
                         Obx(() {
-                          final translatedValue = controller.translationController.getTranslation(messageId);
-                          final translationType = controller.translationController.getTranslationType(messageId);
-                          if (translatedValue == null) return const SizedBox.shrink();
-                          if (translationType == 'icon') return _buildIconWrap(translatedValue, translationType!);
+                          final translatedValue = controller
+                              .translationController
+                              .getTranslation(messageId);
+                          final translationType = controller
+                              .translationController
+                              .getTranslationType(messageId);
+                          if (translatedValue == null)
+                            return const SizedBox.shrink();
+                          if (translationType == 'icon')
+                            return _buildIconWrap(
+                              translatedValue,
+                              translationType!,
+                            );
                           return Padding(
                             padding: EdgeInsets.only(top: 4.h),
                             child: Text(
@@ -1367,7 +1502,8 @@ class SenderTile extends StatelessWidget {
                           );
                         }),
                         Obx(() {
-                          final lang = controller.translationController.getLanguage(messageId);
+                          final lang = controller.translationController
+                              .getLanguage(messageId);
                           if (lang == null) return const SizedBox.shrink();
                           return Padding(
                             padding: EdgeInsets.only(top: 2.h),
@@ -1416,67 +1552,77 @@ class SenderTile extends StatelessWidget {
     );
   }
 
-Widget _buildIconWrap(String message, String translationType) {
-  if (translationType != 'icon') {
-    return Text(
-      message,
-      style: TextStyle(
-        fontFamily: "Poppins",
-        fontWeight: FontWeight.w400,
-        fontSize: 14.sp,
-        color: Colors.grey[300],
-        height: 1.0,
+  Widget _buildIconWrap(String message, String translationType) {
+    if (translationType != 'icon') {
+      return Text(
+        message,
+        style: TextStyle(
+          fontFamily: "Poppins",
+          fontWeight: FontWeight.w400,
+          fontSize: 14.sp,
+          color: Colors.grey[300],
+          height: 1.0,
+        ),
+      );
+    }
+
+    final icons = message.isEmpty
+        ? []
+        : message.split(',').where((id) => id.isNotEmpty).toList();
+    if (icons.isEmpty) return const SizedBox.shrink();
+
+    // Detect language from first icon
+    final firstId = icons.first.trim();
+    final parts = firstId.split('_');
+    final language = parts.isNotEmpty ? parts[0].toLowerCase() : 'asl';
+
+    // RTL check
+    final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(language);
+    final displayIcons = isRtl ? icons.reversed.toList() : icons;
+
+    return Align(
+      alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+      child: Wrap(
+        alignment: isRtl ? WrapAlignment.end : WrapAlignment.start,
+        spacing: 4.w,
+        runSpacing: 4.h,
+        children: displayIcons.map((id) {
+          if (id == '__SPACE__') {
+            return SizedBox(width: 16.w); // Visual gap between words
+          }
+
+          final parts = id.trim().split('_');
+          if (parts.length < 2) {
+            logger.w('Invalid icon ID: $id');
+            return const Icon(Icons.error, color: Colors.red);
+          }
+
+          final lang = parts[0].toLowerCase();
+          final iconName = lang == 'isl'
+              ? id.replaceFirst('isl_', '')
+              : parts.sublist(1).join('_');
+
+          final assetPath = 'assets/keyboard/$lang/$iconName.webp';
+          logger.d('Attempting to load icon: $assetPath');
+
+          return Image.asset(
+            assetPath,
+            width: 40.w,
+            height: 40.h,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) {
+              logger.e(
+                'Failed to load icon: $assetPath',
+                error: error,
+                stackTrace: stackTrace,
+              );
+              return const Icon(Icons.error, color: Colors.red);
+            },
+          );
+        }).toList(),
       ),
     );
   }
-
-  final icons = message.isEmpty ? [] : message.split(',').where((id) => id.isNotEmpty).toList();
-  if (icons.isEmpty) return const SizedBox.shrink();
-
-  // Detect language from first icon
-  final firstId = icons.first.trim();
-  final parts = firstId.split('_');
-  final language = parts.isNotEmpty ? parts[0].toLowerCase() : 'asl';
-
-  // RTL check
-  final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(language);
-  final displayIcons = isRtl ? icons.reversed.toList() : icons;
-
-  return Align(
-    alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
-    child: Wrap(
-      alignment: isRtl ? WrapAlignment.end : WrapAlignment.start,
-      spacing: 4.w,
-      runSpacing: 4.h,
-      children: displayIcons.map((id) {
-        final parts = id.trim().split('_');
-        if (parts.length < 2) {
-          logger.w('Invalid icon ID: $id');
-          return const Icon(Icons.error, color: Colors.red);
-        }
-
-        final lang = parts[0].toLowerCase();
-        final iconName = lang == 'isl'
-            ? id.replaceFirst('isl_', '')
-            : parts.sublist(1).join('_');
-
-        final assetPath = 'assets/keyboard/$lang/$iconName.webp';
-        logger.d('Attempting to load icon: $assetPath');
-
-        return Image.asset(
-          assetPath,
-          width: 40.w,
-          height: 40.h,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            logger.e('Failed to load icon: $assetPath', error: error, stackTrace: stackTrace);
-            return const Icon(Icons.error, color: Colors.red);
-          },
-        );
-      }).toList(),
-    ),
-  );
-}
 
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
@@ -1490,17 +1636,26 @@ Widget _buildIconWrap(String message, String translationType) {
                   width: 100.w,
                   height: 100.h,
                   fit: BoxFit.cover,
-                  placeholder: (context, url) => const Center(child: CircularProgressIndicator()),
+                  placeholder: (context, url) =>
+                      const Center(child: CircularProgressIndicator()),
                   errorWidget: (context, url, error) => const Icon(Icons.error),
                 )
               : Container(
                   width: 100.w,
                   height: 100.h,
                   color: Colors.grey[300],
-                  child: const Icon(Icons.videocam, color: Colors.black, size: 40),
+                  child: const Icon(
+                    Icons.videocam,
+                    color: Colors.black,
+                    size: 40,
+                  ),
                 ),
           if (type == 'video')
-            Icon(Icons.play_circle_outline, color: Colors.white.withOpacity(0.8), size: 40.sp),
+            Icon(
+              Icons.play_circle_outline,
+              color: Colors.white.withOpacity(0.8),
+              size: 40.sp,
+            ),
         ],
       ),
     );

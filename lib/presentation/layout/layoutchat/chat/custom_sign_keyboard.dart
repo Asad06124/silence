@@ -25,7 +25,6 @@ class SignLanguageKeyboard extends StatelessWidget {
       }
 
       final signs = signKeyboardController.signs;
-      final totalItems = signs.length + 2;
 
       return SizedBox(
         height: 220.h,
@@ -36,13 +35,13 @@ class SignLanguageKeyboard extends StatelessWidget {
           crossAxisSpacing: 6.w,
           childAspectRatio: 1,
           children: [
+            // Sign icons
             ...signs.map(
               (sign) => GestureDetector(
                 onTap: () => signKeyboardController.addIconToInput(
                   sign.assetPath,
                   sign.insertText,
                 ),
-
                 child: Image.asset(
                   sign.assetPath,
                   fit: BoxFit.contain,
@@ -51,6 +50,28 @@ class SignLanguageKeyboard extends StatelessWidget {
                 ),
               ),
             ),
+
+            // Space button
+            GestureDetector(
+              onTap: () => signKeyboardController.addIconToInput('__SPACE__', ' '),
+              child: Icon(
+                Icons.space_bar,
+                color: AppColors.primary,
+                size: 36.sp,
+              ),
+            ),
+
+            // Backspace button
+            GestureDetector(
+              onTap: () => signKeyboardController.removeLastIcon(),
+              child: Icon(
+                Icons.backspace,
+                color: AppColors.primary,
+                size: 30.sp,
+              ),
+            ),
+
+            // Language switcher
             GestureDetector(
               onTap: () {
                 final otherUid = Get.arguments is Map
@@ -79,6 +100,8 @@ class SignLanguageKeyboard extends StatelessWidget {
                 size: 36.sp,
               ),
             ),
+
+            // Close button
             GestureDetector(
               onTap: () => signKeyboardController.toggleSignKeyboard(),
               child: Icon(Icons.close, color: AppColors.primary, size: 36.sp),

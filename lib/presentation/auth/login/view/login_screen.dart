@@ -62,7 +62,9 @@ class LoginScreen extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 33.w),
                       child: BodyText(
-                        easy.tr('login_subtitle'), // "Please enter your phone number..."
+                        easy.tr(
+                          'login_subtitle',
+                        ), // "Please enter your phone number..."
                         align: TextAlign.center,
                         color: AppColors.textPrimary,
                       ),
@@ -88,18 +90,29 @@ class LoginScreen extends StatelessWidget {
                           textDirection: TextDirection.ltr,
                           child: CustomPhoneInput(
                             controller: phoneController,
-                            countryCode: authController.selectedCountryCode.value,
+                            countryCode:
+                                authController.selectedCountryCode.value,
                             flagAsset: authController.selectedCountryFlag.value,
                             downArrowAsset: 'assets/icons/arrow_drop_down.svg',
                             style: const TextStyle(color: Colors.black),
                             onCountrySelected: (Country country) {
-                              authController.setCountry(country.phoneCode, country.flagEmoji);
-                              logger.i('LoginScreen: Country selected - ${country.phoneCode} ${country.flagEmoji}');
+                              authController.setCountry(
+                                country.phoneCode,
+                                country.flagEmoji,
+                              );
+                              logger.i(
+                                'LoginScreen: Country selected - ${country.phoneCode} ${country.flagEmoji}',
+                              );
                             },
                             onChanged: (value) {
-                              final fullNumber = '+' + authController.selectedCountryCode.value + value;
+                              final fullNumber =
+                                  '+' +
+                                  authController.selectedCountryCode.value +
+                                  value;
                               authController.setPhoneNumber(fullNumber);
-                              logger.i('LoginScreen: Phone number set - $fullNumber');
+                              logger.i(
+                                'LoginScreen: Phone number set - $fullNumber',
+                              );
                             },
                           ),
                         ),
@@ -121,31 +134,39 @@ class LoginScreen extends StatelessWidget {
                               authController.isLoading.value = true;
                               logger.i('LoginScreen: Send Code button pressed');
 
-                             Get.snackbar(
-  easy.tr('sending_otp'),
-  easy.tr('please_wait_while_we_verify_your_number'),
-  snackPosition: SnackPosition.BOTTOM,
-  backgroundColor: AppColors.primary,
-  colorText: Colors.white,
-  margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-  borderRadius: 12.r,
-  boxShadows: [
-    BoxShadow(
-      color: Colors.black26,
-      blurRadius: 6,
-      offset: Offset(0, 3),
-    ),
-  ],
-  duration: const Duration(seconds: 3),
-  isDismissible: true,
-);
-
+                              Get.snackbar(
+                                easy.tr('sending_otp'),
+                                easy.tr(
+                                  'please_wait_while_we_verify_your_number',
+                                ),
+                                snackPosition: SnackPosition.BOTTOM,
+                                backgroundColor: AppColors.primary,
+                                colorText: Colors.white,
+                                margin: EdgeInsets.symmetric(
+                                  horizontal: 20.w,
+                                  vertical: 10.h,
+                                ),
+                                borderRadius: 12.r,
+                                boxShadows: [
+                                  BoxShadow(
+                                    color: Colors.black26,
+                                    blurRadius: 6,
+                                    offset: Offset(0, 3),
+                                  ),
+                                ],
+                                duration: const Duration(seconds: 3),
+                                isDismissible: true,
+                              );
 
                               try {
                                 await authController.sendOtp();
                                 logger.i('LoginScreen: sendOtp completed');
                               } catch (e, s) {
-                                logger.e('LoginScreen: sendOtp failed', error: e, stackTrace: s);
+                                logger.e(
+                                  'LoginScreen: sendOtp failed',
+                                  error: e,
+                                  stackTrace: s,
+                                );
                                 Get.snackbar(
                                   'Error',
                                   'Failed to send OTP: $e',

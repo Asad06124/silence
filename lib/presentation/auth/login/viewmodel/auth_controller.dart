@@ -9,6 +9,10 @@ import 'package:silence/core/services/auth_service.dart';
 import 'package:silence/core/services/user_status_service.dart';
 import 'package:silence/core/routes/app_routes.dart';
 import 'package:easy_localization/easy_localization.dart' as easy;
+import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
+import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/translation_controller.dart';
+import 'package:silence/presentation/profile/viewmodel/profile_controller.dart';
+import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 
 class AuthController extends GetxController {
   final AuthService authService = Get.find<AuthService>();
@@ -301,40 +305,49 @@ class AuthController extends GetxController {
       isProfileCompleted ? AppRoutes.navigationbar : AppRoutes.createAccount,
     );
   }
+Future<void> logout() async {
+  _isLoggingOut = true;
 
-  Future<void> logout() async {
-    _isLoggingOut = true;
-
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      try {
-        await userStatusService.setOnline(user.uid, false);
-        userStatusService.detachLifecycleObserver();
-        _lastUserId =
-            null; // Clear _lastUserId to prevent authStateChanges handling
-      } catch (e, s) {
-        logger.e(
-          'AuthController: Error setting status offline during logout',
-          error: e,
-          stackTrace: s,
-        );
-      }
-    }
-
+  final user = FirebaseAuth.instance.currentUser;
+  if (user != null) {
     try {
-      await FirebaseAuth.instance.signOut();
+      await userStatusService.setOnline(user.uid, false);
+      userStatusService.detachLifecycleObserver();
+      _lastUserId = null;
     } catch (e, s) {
-      logger.e('AuthController: Error signing out', error: e, stackTrace: s);
+      logger.e(
+        'AuthController: Error setting status offline during logout',
+        error: e,
+        stackTrace: s,
+      );
     }
-
-    resetState();
-    Get.offAllNamed(AppRoutes.login);
-    _isLoggingOut = false;
-
-    // Optional: Reset controller to clear state
-    // Get.delete<AuthController>();
-    // Get.put(AuthController());
   }
+
+  try {//StatusController
+    // Cancel all active stream subscriptions
+    Get.delete<ChatController>(force: true);
+    //Get.delete<ProfileController>(force: true);
+   // Get.delete<TranslationController>(force: true);
+     Get.delete<StatusController>(force: true);
+
+
+    
+    // Add any other controllers that listen to Firestore
+
+    await FirebaseAuth.instance.signOut();
+  } catch (e, s) {
+    logger.e('AuthController: Error signing out', error: e, stackTrace: s);
+  }
+
+  resetState();
+
+  // Delay navigation slightly to ensure cleanup completes
+  await Future.delayed(const Duration(milliseconds: 100));
+  Get.offAllNamed(AppRoutes.login);
+
+  _isLoggingOut = false;
+}
+
 
   @override
   void onClose() {

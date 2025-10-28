@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
@@ -59,7 +58,7 @@ class SignKeyboardController extends GetxController {
 
     final loadedSigns = iconFiles.map((path) {
       final filename = path.split('/').last.split('.').first;
-      return SignKey(assetPath: path, insertText: filename); // insertText is filename for now
+      return SignKey(assetPath: path, insertText: filename);
     }).toList();
 
     log.i('Loaded ${loadedSigns.length} icons from $iconPath');
@@ -73,9 +72,14 @@ class SignKeyboardController extends GetxController {
   }
 
   void addIconToInput(String assetPath, String insertText) {
-    log.d('Adding icon to input: $assetPath for "$insertText"');
-    final signKey = SignKey(assetPath: assetPath, insertText: insertText);
-    selectedSignKeys.add(signKey);
+    if (assetPath == '__SPACE__') {
+      selectedSignKeys.add(SignKey(assetPath: '__SPACE__', insertText: ' '));
+      log.d('Added space to input');
+    } else {
+      log.d('Adding icon to input: $assetPath for "$insertText"');
+      final signKey = SignKey(assetPath: assetPath, insertText: insertText);
+      selectedSignKeys.add(signKey);
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (iconScrollController.hasClients) {
@@ -88,39 +92,49 @@ class SignKeyboardController extends GetxController {
     });
   }
 
- Future<void> sendIconsIfAny(String otherUid) async {
-  if (selectedSignKeys.isEmpty) {
-    log.w('No icons to send');
-    return;
-  }
-
-  final iconIdentifiers = selectedSignKeys.map((sign) {
-    final parts = sign.assetPath.split('/');
-    if (parts.length < 4) {
-      log.w('Invalid asset path: ${sign.assetPath}');
-      return 'unknown_icon';
+  void removeLastIcon() {
+    if (selectedSignKeys.isNotEmpty) {
+      final removed = selectedSignKeys.removeLast();
+      log.i('Removed last icon: ${removed.assetPath}');
+    } else {
+      log.w('No icons to remove');
     }
-    final language = parts[2];
-    final iconName = parts[3].replaceAll('.webp', '');
-    final identifier = '${language}_$iconName';
-    log.d('Built icon identifier: $identifier');
-    return identifier;
-  }).toList();
-
-  log.i('Sending ${iconIdentifiers.length} icons: $iconIdentifiers');
-
-  try {
-    final chatController = Get.find<ChatController>(tag: otherUid);
-    await chatController.sendMultipleIcons(iconIdentifiers);
-    log.i('✅ Icons sent successfully');
-  } catch (e, stack) {
-   // log.e('❌ Failed to send icons', e, stack);
   }
 
-  selectedSignKeys.clear();
-  log.i('Cleared selectedSignKeys');
-}
+  Future<void> sendIconsIfAny(String otherUid) async {
+    if (selectedSignKeys.isEmpty) {
+      log.w('No icons to send');
+      return;
+    }
 
+    final iconIdentifiers = selectedSignKeys.map((sign) {
+      if (sign.assetPath == '__SPACE__') return '__SPACE__';
+
+      final parts = sign.assetPath.split('/');
+      if (parts.length < 4) {
+        log.w('Invalid asset path: ${sign.assetPath}');
+        return 'unknown_icon';
+      }
+      final language = parts[2];
+      final iconName = parts[3].replaceAll('.webp', '');
+      final identifier = '${language}_$iconName';
+      log.d('Built icon identifier: $identifier');
+      return identifier;
+    }).toList();
+
+    log.i('Sending ${iconIdentifiers.length} icons: $iconIdentifiers');
+
+    try {
+      final chatController = Get.find<ChatController>(tag: otherUid);
+      await chatController.sendMultipleIcons(iconIdentifiers);
+      log.i('✅ Icons sent successfully');
+    } catch (e, stack) {
+      log.e('❌ Failed to send icons', error: e, stackTrace: stack);
+    }
+
+    selectedSignKeys.clear();
+    log.i('Cleared selectedSignKeys');
+  }
 
   @override
   void dispose() {

@@ -33,7 +33,6 @@ class ChatController extends GetxController {
   StreamSubscription<List<MessageModel>>? _messagesSub;
   StreamSubscription<AppUser>? _otherUserSub;
 
-  // Dependency on TranslationController
   final TranslationController translationController = Get.find<TranslationController>();
 
   @override
@@ -44,42 +43,45 @@ class ChatController extends GetxController {
 
   Future<void> _initStreams() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      developer.log('⛔ Skipping chat listeners: no user signed in', name: 'ChatController');
-      return;
-    }
-
-    if (otherUid.isEmpty) {
-      Get.snackbar(easy.tr('Error'), easy.tr('Invalid chat: user ID is empty'));
+    if (user == null || otherUid.isEmpty) {
+      developer.log('⛔ Skipping chat listeners: invalid user or UID', name: 'ChatController');
       return;
     }
 
     await _repo.ensureChatWith(otherUid);
-
     await _messagesSub?.cancel();
     await _otherUserSub?.cancel();
 
     _messagesSub = _repo.messagesStream(otherUid).listen((list) async {
-      messages.assignAll(list);
-      if (isLoading.value) {
-        isLoading.value = false;
+      final isSame = list.length == messages.length &&
+          list.every((msg) => messages.any((m) => m.id == msg.id));
+
+      if (!isSame) {
+        messages.assignAll(list);
       }
-      if (list.isNotEmpty) {
-        await _repo.markRead(otherUid);
-        currentDate.value = DateTime(
-          list.first.timestamp.year,
-          list.first.timestamp.month,
-          list.first.timestamp.day,
-        );
+
+      if (isLoading.value) isLoading.value = false;
+
+      await _repo.markRead(otherUid);
+
+      // Only scroll if user is near bottom
+      if (_isNearBottom()) {
+        await Future.delayed(const Duration(milliseconds: 50));
+        scrollToBottom();
       }
-      await Future.delayed(const Duration(milliseconds: 100));
-      scrollToBottom();
     });
 
     _otherUserSub = _repo.otherUserStream(otherUid).listen((u) {
       otherUser.value = u;
       developer.log('Fetched user data for $otherUid: ${u.toJson()}', name: 'ChatController');
     });
+  }
+
+  bool _isNearBottom() {
+    if (!scrollController.hasClients) return false;
+    final maxScroll = scrollController.position.maxScrollExtent;
+    final current = scrollController.offset;
+    return (maxScroll - current) < 100;
   }
 
   void updateCurrentDate(int firstVisibleIndex) {
@@ -97,7 +99,7 @@ class ChatController extends GetxController {
     if (!scrollController.hasClients) return;
     scrollController.animateTo(
       scrollController.position.maxScrollExtent,
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
     );
   }
@@ -106,7 +108,6 @@ class ChatController extends GetxController {
     final text = inputController.text.trim();
     if (text.isEmpty) return;
 
-    FocusManager.instance.primaryFocus?.unfocus();
     inputController.clear();
 
     final optimistic = MessageModel(
@@ -119,6 +120,7 @@ class ChatController extends GetxController {
     );
 
     messages.add(optimistic);
+    await Future.delayed(const Duration(milliseconds: 50));
     scrollToBottom();
 
     try {
@@ -146,6 +148,7 @@ class ChatController extends GetxController {
       );
 
       messages.add(optimistic);
+      await Future.delayed(const Duration(milliseconds: 50));
       scrollToBottom();
 
       await _repo.sendText(otherUid, downloadUrl, type: mediaType);
@@ -169,6 +172,7 @@ class ChatController extends GetxController {
       );
 
       messages.add(optimistic);
+      await Future.delayed(const Duration(milliseconds: 50));
       scrollToBottom();
 
       await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
@@ -194,6 +198,7 @@ class ChatController extends GetxController {
       );
 
       messages.add(optimistic);
+      await Future.delayed(const Duration(milliseconds: 50));
       scrollToBottom();
 
       await _repo.sendText(otherUid, iconIdentifier, type: 'icon');
@@ -220,6 +225,7 @@ class ChatController extends GetxController {
       );
 
       messages.add(optimistic);
+      await Future.delayed(const Duration(milliseconds: 50));
       scrollToBottom();
 
       await _repo.sendText(otherUid, combinedIdentifier, type: 'icon');
