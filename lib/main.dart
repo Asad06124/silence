@@ -24,12 +24,16 @@ import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_con
 import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 import 'firebase_options.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import 'package:firebase_app_check/firebase_app_check.dart';
+
 
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  
   developer.log('Handling background message: ${message.messageId}', name: 'FirebaseMessaging');
 }
+
 
 Future<void> main() async {
   debugPrint('Start main: ${DateTime.now()}');
@@ -60,6 +64,10 @@ Future<void> main() async {
 
   // Firebase (defer heavy init if possible)
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+// ✅ Enable App Check with Play Integrity
+await FirebaseAppCheck.instance.activate();
+
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   debugPrint('End Firebase init: ${DateTime.now()}');
 
@@ -73,7 +81,10 @@ Future<void> main() async {
 
   // Defer notification and other controllers to after UI render
   WidgetsBinding.instance.addPostFrameCallback((_) async {
-    final notificationService = Get.put(NotificationService(), permanent: true);
+
+Get.lazyPut(() => NotificationService(), fenix: true);
+
+   // final notificationService = Get.put(NotificationService(), permanent: true);
    // await notificationService.initialize();
     Get.put(AuthController(), permanent: true);
     Get.lazyPut(() => StatusController());

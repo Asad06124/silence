@@ -75,12 +75,13 @@ class EditProfileScreen extends StatelessWidget {
                       return CircleAvatar(
                         radius: avatarRadius,
                         backgroundColor: Colors.grey.shade200,
-                        backgroundImage: imageUrl.isEmpty
-                            ? const AssetImage('assets/images/user_profile.png')
-                                as ImageProvider
-                            : null,
-                        child: imageUrl.isNotEmpty
-                            ? ClipOval(
+                        child: imageUrl.isEmpty
+                            ? Icon(
+                                Icons.person,
+                                size: avatarRadius,
+                                color: Colors.grey,
+                              )
+                            : ClipOval(
                                 child: CachedNetworkImage(
                                   imageUrl: imageUrl,
                                   width: avatarDiameter,
@@ -96,14 +97,13 @@ class EditProfileScreen extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  errorWidget: (context, url, error) =>
-                                      Image.asset(
-                                    'assets/images/user_profile.png',
-                                    fit: BoxFit.cover,
+                                  errorWidget: (context, url, error) => Icon(
+                                    Icons.person,
+                                    size: avatarRadius,
+                                    color: Colors.grey,
                                   ),
                                 ),
-                              )
-                            : null,
+                              ),
                       );
                     }),
                     Positioned(
@@ -179,8 +179,9 @@ class EditProfileScreen extends StatelessWidget {
                   height: 52.h,
                   child: Obx(
                     () => ElevatedButton(
-                      onPressed:
-                          controller.isLoading.value ? null : _handleSaveProfile,
+                      onPressed: controller.isLoading.value
+                          ? null
+                          : _handleSaveProfile,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         shape: RoundedRectangleBorder(
@@ -212,8 +213,9 @@ class EditProfileScreen extends StatelessWidget {
                     color: Colors.white.withOpacity(0.7),
                     child: const Center(
                       child: CircularProgressIndicator(
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(AppColors.primary),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primary,
+                        ),
                       ),
                     ),
                   )

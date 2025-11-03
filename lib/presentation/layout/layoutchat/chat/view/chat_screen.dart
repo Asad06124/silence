@@ -149,6 +149,7 @@ class ChatScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      SizedBox(height: 6.h), // ✅ Adds space above the name
                       Text(
                         other?.name ?? easy.tr('loading'),
                         style: GoogleFonts.poppins(
@@ -157,7 +158,7 @@ class ChatScreen extends StatelessWidget {
                           color: Colors.white,
                         ),
                       ),
-                      SizedBox(height: 7.w),
+                      SizedBox(height: 4.w),
                       Row(
                         children: [
                           SvgPicture.asset(
@@ -175,8 +176,7 @@ class ChatScreen extends StatelessWidget {
                                 : (other.isOnline
                                       ? easy.tr('online')
                                       : (other.lastSeen != null
-                                            ? // Use easy.tr with args so translators can position the time properly
-                                              easy.tr(
+                                            ? easy.tr(
                                                 'last_seen',
                                                 args: [
                                                   _formatLastSeen(
@@ -625,7 +625,8 @@ class ChatScreen extends StatelessWidget {
                       await signKeyboardController.sendIconsIfAny(otherUid);
                     } else {
                       controller.sendTextMessage();
-                      inputFocusNode.requestFocus(); // ✅ Keeps system keyboard open
+                      inputFocusNode
+                          .requestFocus(); // ✅ Keeps system keyboard open
                     }
                   },
                   child: CircleAvatar(
@@ -1134,62 +1135,62 @@ class ReceiverTile extends StatelessWidget {
       ],
     );
   }
-Widget _buildIconWrap(String message, String translationType) {
-  if (translationType != 'icon') {
-    return Text(
-      message,
-      style: TextStyle(
-        fontFamily: "Poppins",
-        fontWeight: FontWeight.w400,
-        fontSize: 14.sp,
-        color: Colors.grey,
-        height: 1.0,
-      ),
+
+  Widget _buildIconWrap(String message, String translationType) {
+    if (translationType != 'icon') {
+      return Text(
+        message,
+        style: TextStyle(
+          fontFamily: "Poppins",
+          fontWeight: FontWeight.w400,
+          fontSize: 14.sp,
+          color: Colors.grey,
+          height: 1.0,
+        ),
+      );
+    }
+
+    final icons = message.isEmpty ? [] : message.split(',');
+    return Wrap(
+      spacing: 4.w,
+      runSpacing: 4.h,
+      children: icons.map((id) {
+        if (id.isEmpty) return const SizedBox.shrink();
+
+        if (id == '__SPACE__') {
+          return SizedBox(width: 16.w); // ✅ Render space as visual gap
+        }
+
+        final parts = id.trim().split('_');
+        if (parts.length < 2) {
+          logger.w('Invalid icon ID: $id');
+          return const Icon(Icons.error, color: Colors.red);
+        }
+
+        final language = parts[0].toLowerCase();
+        final iconName = language == 'isl'
+            ? id.replaceFirst('isl_', '')
+            : parts.sublist(1).join('_');
+        final assetPath = 'assets/keyboard/$language/$iconName.webp';
+        logger.d('Attempting to load icon: $assetPath');
+
+        return Image.asset(
+          assetPath,
+          width: 40.w,
+          height: 40.h,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) {
+            logger.e(
+              'Failed to load icon: $assetPath',
+              error: error,
+              stackTrace: stackTrace,
+            );
+            return const Icon(Icons.error, color: Colors.red);
+          },
+        );
+      }).toList(),
     );
   }
-
-  final icons = message.isEmpty ? [] : message.split(',');
-  return Wrap(
-    spacing: 4.w,
-    runSpacing: 4.h,
-    children: icons.map((id) {
-      if (id.isEmpty) return const SizedBox.shrink();
-
-      if (id == '__SPACE__') {
-        return SizedBox(width: 16.w); // ✅ Render space as visual gap
-      }
-
-      final parts = id.trim().split('_');
-      if (parts.length < 2) {
-        logger.w('Invalid icon ID: $id');
-        return const Icon(Icons.error, color: Colors.red);
-      }
-
-      final language = parts[0].toLowerCase();
-      final iconName = language == 'isl'
-          ? id.replaceFirst('isl_', '')
-          : parts.sublist(1).join('_');
-      final assetPath = 'assets/keyboard/$language/$iconName.webp';
-      logger.d('Attempting to load icon: $assetPath');
-
-      return Image.asset(
-        assetPath,
-        width: 40.w,
-        height: 40.h,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) {
-          logger.e(
-            'Failed to load icon: $assetPath',
-            error: error,
-            stackTrace: stackTrace,
-          );
-          return const Icon(Icons.error, color: Colors.red);
-        },
-      );
-    }).toList(),
-  );
-}
-
 
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(

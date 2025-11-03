@@ -4,9 +4,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:easy_localization/easy_localization.dart' as easy;
+import 'package:permission_handler/permission_handler.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
+import 'package:silence/presentation/widgets/loading_indicator.dart';
+import 'package:silence/presentation/widgets/smoth_loader.dart';
 
 class HeaderWidget extends StatelessWidget {
   final String? title;
@@ -20,11 +23,11 @@ class HeaderWidget extends StatelessWidget {
       color: AppColors.primary,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Row(
-         mainAxisAlignment: MainAxisAlignment.start, // Align left
+        mainAxisAlignment: MainAxisAlignment.start, // Align left
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp,),
+            icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
             onPressed: onBackPressed ?? () => Navigator.pop(context),
           ),
           if (title != null && title!.isNotEmpty)
@@ -182,13 +185,34 @@ class ContactsScreen extends StatefulWidget {
 class _ContactsScreenState extends State<ContactsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ContactsController controller = Get.find<ContactsController>();
+  bool _hasAskedPermissionThisSession = false;
 
   @override
   void initState() {
     super.initState();
+    _hasAskedPermissionThisSession = false;
     _searchController.addListener(() {
       controller.searchQuery.value = _searchController.text;
     });
+    _requestContactsPermission(); // Ask every time screen opens
+  }
+
+  Future<void> _requestContactsPermission() async {
+    if (_hasAskedPermissionThisSession) return;
+
+    final status = await Permission.contacts.status;
+    if (status.isGranted) {
+      await controller.importContacts();
+      return;
+    }
+
+    if (status.isDenied || status.isPermanentlyDenied) {
+      _hasAskedPermissionThisSession = true;
+      final result = await Permission.contacts.request();
+      if (result.isGranted) {
+        await controller.importContacts();
+      }
+    }
   }
 
   @override
@@ -270,7 +294,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
+                return SmoothLoader(isLoading: controller.isLoading.value);
               }
 
               final contacts = controller.filteredContacts;
@@ -391,4 +415,4 @@ class _ContactsScreenState extends State<ContactsScreen> {
       ),
     );
   }
-} 
+}

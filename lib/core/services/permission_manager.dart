@@ -2,15 +2,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
-
 class PermissionManager extends GetxService {
+  bool _snackbarShown = false;
+
   Future<void> requestAllRequiredPermissions({int maxRetries = 3}) async {
     final List<Permission> requiredPermissions = [
-      Permission.camera,
-      Permission.microphone,
       Permission.photos,
-      Permission.storage,
-      Permission.contacts,
       Permission.notification,
       Permission.location,
     ];
@@ -40,13 +37,19 @@ class PermissionManager extends GetxService {
           }
         }
 
-        if (permanentlyDenied.isNotEmpty) {
-          Get.snackbar(
-            'Permissions Required',
-            'Some permissions were permanently denied. Please enable them in settings for full app experience.',
-            snackPosition: SnackPosition.BOTTOM,
-          );
-          await openAppSettings();
+        if (permanentlyDenied.isNotEmpty && !_snackbarShown) {
+          _snackbarShown = true;
+
+          Future.delayed(Duration.zero, () {
+            if (Get.isSnackbarOpen) return;
+
+            Get.snackbar(
+              'Permissions Required',
+              'Some permissions were permanently denied. You can enable them manually in settings.',
+              snackPosition: SnackPosition.BOTTOM,
+              duration: const Duration(seconds: 4),
+            );
+          });
         } else {
           debugPrint('❌ Final attempt: Some permissions still denied, but not permanently.');
         }
@@ -54,13 +57,9 @@ class PermissionManager extends GetxService {
     }
   }
 
-  /// Open app settings manually if user permanently denies
   Future<void> openAppSettingsIfDenied() async {
     final permissions = [
-      Permission.camera,
-      Permission.storage,
       Permission.photos,
-      Permission.contacts,
       Permission.notification,
       Permission.location,
     ];

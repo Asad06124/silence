@@ -19,6 +19,7 @@ class SignKeyboardController extends GetxController {
   final Rx<SignLanguageType> currentSignLanguage = SignLanguageType.english.obs;
   final RxBool isSignKeyboardVisible = false.obs;
   final RxBool isLoadingKeyboard = true.obs;
+  final RxBool isRtlLanguage = false.obs; // ✅ NEW
 
   final RxList<SignKey> signs = <SignKey>[].obs;
   final RxList<SignKey> selectedSignKeys = <SignKey>[].obs;
@@ -35,6 +36,9 @@ class SignKeyboardController extends GetxController {
     log.i('Switching language to: $type');
     isLoadingKeyboard.value = true;
     currentSignLanguage.value = type;
+
+    // ✅ Flip icons only for Arabic
+    isRtlLanguage.value = type == SignLanguageType.arabic;
 
     final folder = switch (type) {
       SignLanguageType.english => 'asl',

@@ -25,6 +25,7 @@ class SignLanguageKeyboard extends StatelessWidget {
       }
 
       final signs = signKeyboardController.signs;
+      final isRtl = signKeyboardController.isRtlLanguage.value;
 
       return SizedBox(
         height: 220.h,
@@ -42,11 +43,15 @@ class SignLanguageKeyboard extends StatelessWidget {
                   sign.assetPath,
                   sign.insertText,
                 ),
-                child: Image.asset(
-                  sign.assetPath,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) =>
-                      Icon(Icons.error, color: AppColors.primary),
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: isRtl ? Matrix4.rotationY(3.1416) : Matrix4.identity(),
+                  child: Image.asset(
+                    sign.assetPath,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        Icon(Icons.error, color: AppColors.primary),
+                  ),
                 ),
               ),
             ),

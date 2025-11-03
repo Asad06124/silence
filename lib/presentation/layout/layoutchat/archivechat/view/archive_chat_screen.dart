@@ -108,69 +108,81 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                 align: TextAlign.start,
               ),
             ),
-            Expanded(
-              child: controller.isLoading.value
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      padding: EdgeInsets.zero,
-                      itemCount: controller.filteredArchivedChats.length,
-                      itemBuilder: (context, index) {
-                        final chat = controller.filteredArchivedChats[index];
-                        final chatData = chat.toMap();
-                        final participants = List<String>.from(chatData['participants'] ?? []);
-                        final otherId = participants.firstWhere(
-                          (id) => id != currentUid,
-                          orElse: () => '',
-                        );
+          Expanded(
+  child: controller.isLoading.value
+      ? const Center(child: CircularProgressIndicator())
+      : controller.filteredArchivedChats.isEmpty
+          ? Center(
+              child: Text(
+                easy.tr('no_chats_found'),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey,
+                ),
+              ),
+            )
+          : ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: controller.filteredArchivedChats.length,
+              itemBuilder: (context, index) {
+                final chat = controller.filteredArchivedChats[index];
+                final chatData = chat.toMap();
+                final participants = List<String>.from(chatData['participants'] ?? []);
+                final otherId = participants.firstWhere(
+                  (id) => id != currentUid,
+                  orElse: () => '',
+                );
 
-                        final userData = controller.userProfiles[otherId]?.toJson() ?? {};
-                        final name = userData['name'] ??  easy.tr('unknown_user');
-                        final avatar = userData['profileImage'] ?? '';
-                        final isOnline = userData['isOnline'] ?? false;
+                final userData = controller.userProfiles[otherId]?.toJson() ?? {};
+                final name = userData['name'] ?? easy.tr('unknown_user');
+                final avatar = userData['profileImage'] ?? '';
+                final isOnline = userData['isOnline'] ?? false;
 
-                        final message = chatData['lastMessage'] ??  easy.tr('no_messages_yet');
-                        final time = (chatData['lastTimestamp'] as Timestamp?)
-                                ?.toDate()
-                                .toLocal()
-                                .toString()
-                                .substring(11, 16) ??
-                            '';
-                        final unreadCount = (chatData['unread']?[currentUid] as int?) ??
-                            (chatData['unread.$currentUid'] as int?) ??
-                            0;
+                final message = chatData['lastMessage'] ?? easy.tr('no_messages_yet');
+                final time = (chatData['lastTimestamp'] as Timestamp?)
+                        ?.toDate()
+                        .toLocal()
+                        .toString()
+                        .substring(11, 16) ??
+                    '';
+                final unreadCount = (chatData['unread']?[currentUid] as int?) ??
+                    (chatData['unread.$currentUid'] as int?) ??
+                    0;
 
-                        return GestureDetector(
-                          onLongPress: () {
-                            _chatRepository.unarchiveChat(otherId);
-                            Get.snackbar(
-                               easy.tr('chat_unarchived'),
-                               easy.tr('moved_back_to_inbox'),
-                              snackPosition: SnackPosition.BOTTOM,
-                            );
-                          },
-                          child: ChatItem(
-                            isOnline: isOnline,
-                            avatarPath: avatar,
-                            name: name,
-                            message: message,
-                            time: time,
-                            unreadCount: unreadCount,
-                            isSelected: _selectedIndex == index,
-                            onTap: () {
-                              setState(() {
-                                _selectedIndex = index;
-                              });
-                              _chatRepository.markRead(otherId);
-                              Get.toNamed(
-                                '/chatscreen',
-                                arguments: {'otherUid': otherId},
-                              );
-                            },
-                          ),
-                        );
-                      },
-                    ),
+                return GestureDetector(
+                  onLongPress: () {
+                    _chatRepository.unarchiveChat(otherId);
+                    Get.snackbar(
+                      easy.tr('chat_unarchived'),
+                      easy.tr('moved_back_to_inbox'),
+                      snackPosition: SnackPosition.BOTTOM,
+                    );
+                  },
+                  child: ChatItem(
+                    isOnline: isOnline,
+                    avatarPath: avatar,
+                    name: name,
+                    message: message,
+                    time: time,
+                    unreadCount: unreadCount,
+                    isSelected: _selectedIndex == index,
+                    onTap: () {
+                      setState(() {
+                        _selectedIndex = index;
+                      });
+                      _chatRepository.markRead(otherId);
+                      Get.toNamed(
+                        '/chatscreen',
+                        arguments: {'otherUid': otherId},
+                      );
+                    },
+                  ),
+                );
+              },
             ),
+)
+
           ],
         );
       }),

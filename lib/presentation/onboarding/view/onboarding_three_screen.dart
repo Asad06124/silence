@@ -43,7 +43,7 @@ class OnboardingScreen3 extends StatelessWidget {
                 child: Column(
                   children: [
                     HeadingText(
-                       easy.tr('onboarding3_title'),
+                      easy.tr('onboarding3_title'),
                       color: AppColors.textPrimary,
                       isBold: true,
                     ),
@@ -51,7 +51,7 @@ class OnboardingScreen3 extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: BodyText(
-                       easy.tr('onboarding3_subtitle'),
+                        easy.tr('onboarding3_subtitle'),
                         align: TextAlign.center,
                         color: AppColors.textPrimary,
                       ),
@@ -84,14 +84,29 @@ class OnboardingScreen3 extends StatelessWidget {
                         ),
                       ),
                     ),
-                    IconButton(
+                    TextButton(
                       onPressed: _finishOnboarding,
-                      padding: EdgeInsets.zero,
-                      icon: SvgPicture.asset(
-                        'assets/icons/getstarted_button.svg',
-                        width: 60.w,
-                        height: 60.h,
-                        fit: BoxFit.contain,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(110, 42),
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9999),
+                          side: const BorderSide(
+                            color: Color(0xFFE5E7EB),
+                            width: 1,
+                          ),
+                        ),
+                        shadowColor: Colors.black.withOpacity(0.1),
+                        elevation: 10, // Matches 0px 10px 15px
+                        padding: EdgeInsets.zero,
+                      ),
+                      child: Text(
+                        easy.tr('Get Started'), // ✅ Localized text
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
                   ],

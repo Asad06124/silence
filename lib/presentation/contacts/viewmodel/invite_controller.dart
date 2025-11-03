@@ -78,7 +78,7 @@ class InviteController extends GetxController {
 
   /// Invite via share sheet (preferred) or SMS fallback
   Future<void> invite(ContactModel contact) async {
-    final text = 'Hey! Join me on Silence App — it\'s awesome! 🔒\nDownload: http://plsy.google.com/store/apps/details?id=com.silence';
+    final text = 'Hey! Join me on Silence App — it\'s awesome! 🔒\nDownload: https://play.google.com/store/apps/details?id=com.jeuxdeveloper.silence';
     try {
       // Prefer share sheet for many options
       await Share.share(text, subject: 'Join me on Silence');

@@ -1,4 +1,5 @@
-package com.example.silence
+package com.jeuxdeveloper.silence
+
 
 import io.flutter.embedding.android.FlutterActivity
 

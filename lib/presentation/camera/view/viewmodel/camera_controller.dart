@@ -17,6 +17,8 @@ import 'package:silence/presentation/camera/view/viewmodel/review_video_and_shar
 import 'package:image/image.dart' as img; // Add 'image: ^4.1.4' to pubspec.yaml
 import 'dart:developer' as developer;
 import 'package:easy_localization/easy_localization.dart' as easy;
+
+
 class AppCameraController extends GetxController with WidgetsBindingObserver {
   final isProcessing = false.obs;
   final isCameraInitialized = false.obs;
