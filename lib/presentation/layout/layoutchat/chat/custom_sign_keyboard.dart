@@ -43,22 +43,19 @@ class SignLanguageKeyboard extends StatelessWidget {
                   sign.assetPath,
                   sign.insertText,
                 ),
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: isRtl ? Matrix4.rotationY(3.1416) : Matrix4.identity(),
-                  child: Image.asset(
-                    sign.assetPath,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) =>
-                        Icon(Icons.error, color: AppColors.primary),
-                  ),
+                child: Image.asset(
+                  sign.assetPath,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) =>
+                      Icon(Icons.error, color: AppColors.primary),
                 ),
               ),
             ),
 
             // Space button
             GestureDetector(
-              onTap: () => signKeyboardController.addIconToInput('__SPACE__', ' '),
+              onTap: () =>
+                  signKeyboardController.addIconToInput('__SPACE__', ' '),
               child: Icon(
                 Icons.space_bar,
                 color: AppColors.primary,
