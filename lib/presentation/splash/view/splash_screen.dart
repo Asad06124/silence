@@ -113,7 +113,7 @@ Future<void> _navigateFromSplash() async {
                 child: Padding(
                   padding: EdgeInsets.only(bottom: 40.h),
                   child: BodyText(
-                    'Version 1.3.6',
+                    'Version 1.3.7',
                     align: TextAlign.center,
                     color: AppColors.textPrimary,
                   ),
