@@ -1136,30 +1136,65 @@ class ReceiverTile extends StatelessWidget {
     );
   }
 
-  Widget _buildIconWrap(String message, String translationType) {
-    if (translationType != 'icon') {
-      return Text(
-        message,
-        style: TextStyle(
-          fontFamily: "Poppins",
-          fontWeight: FontWeight.w400,
-          fontSize: 14.sp,
-          color: Colors.grey,
-          height: 1.0,
-        ),
-      );
-    }
 
-    final icons = message.isEmpty ? [] : message.split(',');
+
+
+  
+Widget _buildIconWrap(String message, String translationType) {
+  // ---------- 1. Text-only translation ----------
+  if (translationType != 'icon') {
+    return Text(
+      message,
+      style: TextStyle(
+        fontFamily: "Poppins",
+        fontWeight: FontWeight.w400,
+        fontSize: 14.sp,
+        color: Colors.grey,
+        height: 1.0,
+      ),
+    );
+  }
+
+  // ---------- 2. Icon translation ----------
+  final rawIcons = message.isEmpty
+      ? []
+      : message.split(',').where((id) => id.isNotEmpty).toList();
+  if (rawIcons.isEmpty) return const SizedBox.shrink();
+
+  // ---- Step 1: Group by __NEWLINE__ → list of words ----
+  final List<List<String>> words = [];
+  List<String> currentWord = [];
+
+  for (var id in rawIcons) {
+    if (id == '__NEWLINE__') {
+      if (currentWord.isNotEmpty) {
+        words.add(currentWord);
+        currentWord = [];
+      }
+    } else {
+      currentWord.add(id);
+    }
+  }
+  if (currentWord.isNotEmpty) words.add(currentWord);
+
+  // ---- Step 2: Detect language & RTL from first real icon ----
+  final firstIcon = rawIcons.firstWhere(
+    (id) => !id.startsWith('__'),
+    orElse: () => 'asl_a',
+  );
+  final lang = firstIcon.split('_').first.toLowerCase();
+  final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
+
+  // ---- Step 3: Reverse WORDS only (not letters) ----
+  final displayWords = isRtl ? words.reversed.toList() : words;
+
+  // ---- Step 4: Build each word as Wrap (letters in original order) ----
+  final List<Widget> wordWidgets = displayWords.map((wordIcons) {
     return Wrap(
       spacing: 4.w,
       runSpacing: 4.h,
-      children: icons.map((id) {
-        if (id.isEmpty) return const SizedBox.shrink();
-
-        if (id == '__SPACE__') {
-          return SizedBox(width: 16.w); // ✅ Render space as visual gap
-        }
+      children: wordIcons.map((id) {
+        if (id == '__SPACE__') return SizedBox(width: 16.w);
 
         final parts = id.trim().split('_');
         if (parts.length < 2) {
@@ -1171,27 +1206,29 @@ class ReceiverTile extends StatelessWidget {
         final iconName = language == 'isl'
             ? id.replaceFirst('isl_', '')
             : parts.sublist(1).join('_');
+
         final assetPath = 'assets/keyboard/$language/$iconName.webp';
-        logger.d('Attempting to load icon: $assetPath');
 
         return Image.asset(
           assetPath,
           width: 40.w,
           height: 40.h,
           fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            logger.e(
-              'Failed to load icon: $assetPath',
-              error: error,
-              stackTrace: stackTrace,
-            );
-            return const Icon(Icons.error, color: Colors.red);
-          },
+          errorBuilder: (c, e, s) => const Icon(Icons.error, color: Colors.red),
         );
       }).toList(),
     );
-  }
+  }).toList();
 
+  // ---- Step 5: Align column right/left based on RTL ----
+  return Align(
+    alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+    child: Column(
+      crossAxisAlignment: isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: wordWidgets,
+    ),
+  );
+}
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
       onTap: () => Get.to(() => MediaViewerScreen(url: message, type: type)),
@@ -1420,7 +1457,7 @@ class SenderTile extends StatelessWidget {
                             color: Colors.white,
                             height: 1.0,
                           ),
-                        ),
+                        ), SizedBox(height: 6.h),
                         Obx(() {
                           final translatedValue = controller
                               .translationController
@@ -1448,7 +1485,7 @@ class SenderTile extends StatelessWidget {
                               ),
                             ),
                           );
-                        }),
+                        }), SizedBox(height: 12.h),
                         Obx(() {
                           final lang = controller.translationController
                               .getLanguage(messageId);
@@ -1553,77 +1590,94 @@ class SenderTile extends StatelessWidget {
     );
   }
 
-  Widget _buildIconWrap(String message, String translationType) {
-    if (translationType != 'icon') {
-      return Text(
-        message,
-        style: TextStyle(
-          fontFamily: "Poppins",
-          fontWeight: FontWeight.w400,
-          fontSize: 14.sp,
-          color: Colors.grey[300],
-          height: 1.0,
-        ),
-      );
-    }
-
-    final icons = message.isEmpty
-        ? []
-        : message.split(',').where((id) => id.isNotEmpty).toList();
-    if (icons.isEmpty) return const SizedBox.shrink();
-
-    // Detect language from first icon
-    final firstId = icons.first.trim();
-    final parts = firstId.split('_');
-    final language = parts.isNotEmpty ? parts[0].toLowerCase() : 'asl';
-
-    // RTL check
-    final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(language);
-    final displayIcons = isRtl ? icons.reversed.toList() : icons;
-
-    return Align(
-      alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
-      child: Wrap(
-        alignment: isRtl ? WrapAlignment.end : WrapAlignment.start,
-        spacing: 4.w,
-        runSpacing: 4.h,
-        children: displayIcons.map((id) {
-          if (id == '__SPACE__') {
-            return SizedBox(width: 16.w); // Visual gap between words
-          }
-
-          final parts = id.trim().split('_');
-          if (parts.length < 2) {
-            logger.w('Invalid icon ID: $id');
-            return const Icon(Icons.error, color: Colors.red);
-          }
-
-          final lang = parts[0].toLowerCase();
-          final iconName = lang == 'isl'
-              ? id.replaceFirst('isl_', '')
-              : parts.sublist(1).join('_');
-
-          final assetPath = 'assets/keyboard/$lang/$iconName.webp';
-          logger.d('Attempting to load icon: $assetPath');
-
-          return Image.asset(
-            assetPath,
-            width: 40.w,
-            height: 40.h,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) {
-              logger.e(
-                'Failed to load icon: $assetPath',
-                error: error,
-                stackTrace: stackTrace,
-              );
-              return const Icon(Icons.error, color: Colors.red);
-            },
-          );
-        }).toList(),
+Widget _buildIconWrap(String message, String translationType) {
+  if (translationType != 'icon') {
+    return Text(
+      message,
+      style: TextStyle(
+        fontFamily: "Poppins",
+        fontWeight: FontWeight.w400,
+        fontSize: 14.sp,
+        color: Colors.grey[300],
+        height: 1.0,
       ),
     );
   }
+
+  final rawIcons = message.isEmpty
+      ? []
+      : message.split(',').where((id) => id.isNotEmpty).toList();
+  if (rawIcons.isEmpty) return const SizedBox.shrink();
+
+  // Step 1: Group by __NEWLINE__ → list of words
+  final List<List<String>> words = [];
+  List<String> currentWord = [];
+
+  for (var id in rawIcons) {
+    if (id == '__NEWLINE__') {
+      if (currentWord.isNotEmpty) {
+        words.add(currentWord);
+        currentWord = [];
+      }
+    } else {
+      currentWord.add(id);
+    }
+  }
+  if (currentWord.isNotEmpty) words.add(currentWord);
+
+  // Step 2: Detect language from first real icon
+  final firstIcon = rawIcons.firstWhere(
+    (id) => !id.startsWith('__'),
+    orElse: () => 'asl_a',
+  );
+  final lang = firstIcon.split('_').first.toLowerCase();
+  final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
+
+  // Step 3: Reverse WORDS only (not letters inside)
+  final displayWords = isRtl ? words.reversed.toList() : words;
+
+  // Step 4: Build each word (letters in original order)
+  final List<Widget> wordWidgets = displayWords.map((wordIcons) {
+    return Wrap(
+      spacing: 4.w,
+      runSpacing: 4.h,
+      
+      children: wordIcons.map((id) {
+        if (id == '__SPACE__') return SizedBox(width: 16.w);
+
+        final parts = id.trim().split('_');
+        if (parts.length < 2) {
+          logger.w('Invalid icon ID: $id');
+          return const Icon(Icons.error, color: Colors.red);
+        }
+
+        final language = parts[0].toLowerCase();
+        final iconName = language == 'isl'
+            ? id.replaceFirst('isl_', '')
+            : parts.sublist(1).join('_');
+
+        final assetPath = 'assets/keyboard/$language/$iconName.webp';
+
+        return Image.asset(
+          assetPath,
+          width: 40.w,
+          height: 40.h,
+          fit: BoxFit.contain,
+          errorBuilder: (c, e, s) => const Icon(Icons.error, color: Colors.red),
+        );
+      }).toList(),
+    );
+  }).toList();
+
+  // Step 5: Align column to right for RTL
+  return Align(
+    alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+    child: Column(
+      crossAxisAlignment: isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: wordWidgets,
+    ),
+  );
+}
 
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(

@@ -201,34 +201,41 @@ Future<List<String>> translateTextToIcons(String text, String targetLang) async 
   log.d("Loading $folder.json for icon conversion...");
   final jsonString = await rootBundle.loadString('assets/mapping/$folder.json');
   final Map<String, dynamic> mapping = json.decode(jsonString);
-  log.d("JSON mapping for $folder: $mapping");
 
   final words = text.trim().split(RegExp(r'\s+'));
   final iconIds = <String>[];
 
+  final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(targetLang);
+
   for (final word in words) {
-    final cleanWord = word.toLowerCase().replaceAll(RegExp(r'[^a-z\u0600-\u06FF\u0590-\u05FF]'), '');
-    for (final char in cleanWord.split('')) {
+    final cleanWord = word.replaceAll(RegExp(r'[^a-z\u0600-\u06FF\u0590-\u05FF]'), '');
+
+    // Step 1: Get letters in original order
+    final letters = cleanWord.split('');
+
+    // Step 2: For RTL, reverse letters (because signing is LTR)
+    final displayLetters = isRtl ? letters.reversed.toList() : letters;
+
+    // Step 3: Map to icons
+    for (final char in displayLetters) {
       final iconFile = mapping[char];
       if (iconFile != null) {
         final iconName = iconFile.replaceAll('.webp', '');
         final iconId = folder == 'isl' ? '${folder}_${iconName}' : '${folder}_$iconName';
         iconIds.add(iconId);
-      } else {
-        log.w("No icon found for character '$char' in $folder");
       }
     }
-    iconIds.add('__SPACE__'); // Add spacing marker
+
+    iconIds.add('__NEWLINE__');
   }
 
-  if (iconIds.isNotEmpty && iconIds.last == '__SPACE__') {
-    iconIds.removeLast(); // Remove trailing space
+  if (iconIds.isNotEmpty && iconIds.last == '__NEWLINE__') {
+    iconIds.removeLast();
   }
 
-  log.i("Text→Icon result: ${iconIds.join(',')}");
+  log.i("Text to Icon result: ${iconIds.join(',')}");
   return iconIds;
 }
-
   Future<List<String>> translateTextToIconsInOtherLang(
     String text,
     String targetLang,
