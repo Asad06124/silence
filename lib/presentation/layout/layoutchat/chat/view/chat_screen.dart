@@ -481,141 +481,114 @@ class ChatScreen extends StatelessWidget {
                 ),
                 SizedBox(width: 10.w),
 
-                /// Typing Box
-                Expanded(
-                  child: Obx(
-                    () => Container(
-                      height: 52.h,
-                      padding: EdgeInsets.symmetric(horizontal: 18.w),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(1000.r),
-                        border: Border.all(
-                          color: const Color(0xFFF3E8FF),
-                          width: 1.15,
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: SingleChildScrollView(
-                              controller:
-                                  signKeyboardController.iconScrollController,
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  // Text input
-                                  SizedBox(
-                                    width: 200.w,
-                                    child: TextField(
-                                      focusNode: inputFocusNode,
-                                      controller: controller.inputController,
-                                      decoration: InputDecoration(
-                                        hintText:
-                                            signKeyboardController
-                                                .selectedSignKeys
-                                                .isEmpty
-                                            ? easy.tr('Type your message...')
-                                            : '',
-                                        border: InputBorder.none,
-                                      ),
-                                    ),
-                                  ),
-
-                                  // Icons inside the text field area
-                                  if (signKeyboardController
-                                      .selectedSignKeys
-                                      .isNotEmpty)
-                                    Row(
-                                      children: signKeyboardController
-                                          .selectedSignKeys
-                                          .map((sign) {
-                                            if (sign.assetPath == '__SPACE__') {
-                                              return SizedBox(
-                                                width: 16.w,
-                                              ); // Visual gap for space
-                                            }
-
-                                            return Padding(
-                                              padding: EdgeInsets.only(
-                                                left: 4.w,
-                                              ),
-                                              child: Image.asset(
-                                                sign.assetPath,
-                                                width: 40.w,
-                                                height: 40.h,
-                                                fit: BoxFit.contain,
-                                                errorBuilder:
-                                                    (
-                                                      context,
-                                                      error,
-                                                      stackTrace,
-                                                    ) => const Icon(
-                                                      Icons.error,
-                                                      color: Colors.red,
-                                                    ),
-                                              ),
-                                            );
-                                          })
-                                          .toList(),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          // Hand icon inside the text field area
-                          GestureDetector(
-                            behavior: HitTestBehavior.translucent,
-                            onTap: () {
-                              signKeyboardController.toggleSignKeyboard();
-                              if (signKeyboardController
-                                  .isSignKeyboardVisible
-                                  .value) {
-                                FocusScope.of(
-                                  context,
-                                ).unfocus(); // Hide system keyboard
-                              }
-                            },
-                            onLongPress: () {
-                              final scrollOffset =
-                                  controller.scrollController.offset;
-                              showDialog(
-                                context: context,
-                                builder: (_) => LanguageSelectionDialog(
-                                  onLanguageSelected: (SignLanguageType type) {
-                                    signKeyboardController.switchLanguage(type);
-                                    FocusScope.of(context).unfocus();
-                                    Navigator.pop(context);
-                                    Future.delayed(
-                                      const Duration(milliseconds: 300),
-                                      () {
-                                        controller.scrollController.jumpTo(
-                                          scrollOffset,
-                                        );
-                                      },
-                                    );
-                                  },
-                                ),
-                              );
-                            },
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 8.w),
-                              child: SvgPicture.asset(
-                                "assets/icons/hand_icon.svg",
-                                width: 20.w,
-                                height: 20.h,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+              /// Typing Box
+Expanded(
+  child: Container(
+    height: 52.h,
+    padding: EdgeInsets.symmetric(horizontal: 18.w),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(1000.r),
+      border: Border.all(
+        color: const Color(0xFFF3E8FF),
+        width: 1.15,
+      ),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            controller: signKeyboardController.iconScrollController,
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // ✅ Keep fixed width for layout stability
+                SizedBox(
+                  width: 200.w,
+                  child: TextField(
+                    focusNode: inputFocusNode,
+                    controller: controller.inputController,
+                    maxLines: 1,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      hintText: signKeyboardController.selectedSignKeys.isEmpty
+                          ? easy.tr('Type your message...')
+                          : '',
+                      border: InputBorder.none,
                     ),
                   ),
                 ),
-                SizedBox(width: 10.w),
+
+                // ✅ Wrap icon rendering in Obx to isolate rebuilds
+                Obx(() {
+                  final icons = signKeyboardController.selectedSignKeys;
+                  if (icons.isEmpty) return const SizedBox.shrink();
+
+                  return Row(
+                    children: icons.map((sign) {
+                      if (sign.assetPath == '__SPACE__') {
+                        return SizedBox(width: 16.w);
+                      }
+                      return Padding(
+                        padding: EdgeInsets.only(left: 4.w),
+                        child: Image.asset(
+                          sign.assetPath,
+                          width: 40.w,
+                          height: 40.h,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.error, color: Colors.red),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+
+        // Hand icon
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () {
+            signKeyboardController.toggleSignKeyboard();
+            if (signKeyboardController.isSignKeyboardVisible.value) {
+              FocusScope.of(context).unfocus();
+            }
+          },
+          onLongPress: () {
+            final scrollOffset = controller.scrollController.offset;
+            showDialog(
+              context: context,
+              builder: (_) => LanguageSelectionDialog(
+                onLanguageSelected: (SignLanguageType type) {
+                  signKeyboardController.switchLanguage(type);
+                  FocusScope.of(context).unfocus();
+                  Navigator.pop(context);
+                  Future.delayed(const Duration(milliseconds: 300), () {
+                    controller.scrollController.jumpTo(scrollOffset);
+                  });
+                },
+              ),
+            );
+          },
+          child: Padding(
+            padding: EdgeInsets.only(left: 8.w),
+            child: SvgPicture.asset(
+              "assets/icons/hand_icon.svg",
+              width: 20.w,
+              height: 20.h,
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+SizedBox(width: 10.w),
 
                 /// Send button
                 GestureDetector(
@@ -1138,8 +1111,6 @@ class ReceiverTile extends StatelessWidget {
 
 
 
-
-  
 Widget _buildIconWrap(String message, String translationType) {
   // ---------- 1. Text-only translation ----------
   if (translationType != 'icon') {
@@ -1185,10 +1156,10 @@ Widget _buildIconWrap(String message, String translationType) {
   final lang = firstIcon.split('_').first.toLowerCase();
   final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
 
-  // ---- Step 3: Reverse WORDS only (not letters) ----
-  final displayWords = isRtl ? words.reversed.toList() : words;
+  // ---- Step 3: KEEP ORIGINAL ORDER → first word = first line ----
+  final displayWords = words;  // ← NO .reversed() !
 
-  // ---- Step 4: Build each word as Wrap (letters in original order) ----
+  // ---- Step 4: Build each word as Wrap (letters in correct order) ----
   final List<Widget> wordWidgets = displayWords.map((wordIcons) {
     return Wrap(
       spacing: 4.w,
@@ -1220,12 +1191,27 @@ Widget _buildIconWrap(String message, String translationType) {
     );
   }).toList();
 
-  // ---- Step 5: Align column right/left based on RTL ----
+  // ---- Step 5: Align to right for RTL, left for LTR + Add spacing ----
   return Align(
     alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
     child: Column(
       crossAxisAlignment: isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: wordWidgets,
+      children: wordWidgets
+          .asMap()
+          .entries
+          .map((entry) {
+            final widget = entry.value;
+            // Add gap between lines (except last)
+            return entry.key < wordWidgets.length - 1
+                ? Column(
+                    children: [
+                      widget,
+                      SizedBox(height: 12.h), // ← CLEAN SPACING
+                    ],
+                  )
+                : widget;
+          })
+          .toList(),
     ),
   );
 }
@@ -1589,7 +1575,6 @@ class SenderTile extends StatelessWidget {
       ],
     );
   }
-
 Widget _buildIconWrap(String message, String translationType) {
   if (translationType != 'icon') {
     return Text(
@@ -1633,15 +1618,14 @@ Widget _buildIconWrap(String message, String translationType) {
   final lang = firstIcon.split('_').first.toLowerCase();
   final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
 
-  // Step 3: Reverse WORDS only (not letters inside)
-  final displayWords = isRtl ? words.reversed.toList() : words;
+  // Step 3: KEEP ORIGINAL ORDER → first word = first line
+  final displayWords = words;  // ← NO .reversed() !
 
-  // Step 4: Build each word (letters in original order)
+  // Step 4: Build each word (letters in correct order)
   final List<Widget> wordWidgets = displayWords.map((wordIcons) {
     return Wrap(
       spacing: 4.w,
       runSpacing: 4.h,
-      
       children: wordIcons.map((id) {
         if (id == '__SPACE__') return SizedBox(width: 16.w);
 
@@ -1669,16 +1653,30 @@ Widget _buildIconWrap(String message, String translationType) {
     );
   }).toList();
 
-  // Step 5: Align column to right for RTL
+  // Step 5: Align to right for RTL, left for LTR + Add spacing
   return Align(
     alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
     child: Column(
       crossAxisAlignment: isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: wordWidgets,
+      children: wordWidgets
+          .asMap()
+          .entries
+          .map((entry) {
+            final widget = entry.value;
+            // Add gap between lines (except last)
+            return entry.key < wordWidgets.length - 1
+                ? Column(
+                    children: [
+                      widget,
+                      SizedBox(height: 12.h), // ← CLEAN SPACING
+                    ],
+                  )
+                : widget;
+          })
+          .toList(),
     ),
   );
 }
-
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
       onTap: () => Get.to(() => MediaViewerScreen(url: message, type: type)),
