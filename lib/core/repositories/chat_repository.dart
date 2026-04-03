@@ -30,7 +30,9 @@ class ChatRepository {
         'lastSender': '',
         'archivedBy': [],
       });
-      print('   - [Chat Creation] Created chat $chatId for users $currentUid and $otherUid');
+      print(
+        '   - [Chat Creation] Created chat $chatId for users $currentUid and $otherUid',
+      );
     }
   }
 
@@ -43,59 +45,71 @@ class ChatRepository {
         .orderBy('timestamp', descending: false)
         .snapshots()
         .map((snap) {
-      print('   - [Messages Stream] Fetched ${snap.docs.length} messages for chat $chatId');
-      return snap.docs.map((doc) => MessageModel.fromDoc(doc)).toList();
-    });
+          print(
+            '   - [Messages Stream] Fetched ${snap.docs.length} messages for chat $chatId',
+          );
+          return snap.docs.map((doc) => MessageModel.fromDoc(doc)).toList();
+        });
   }
 
   Stream<AppUser> otherUserStream(String otherUid) {
     return _db.collection('users').doc(otherUid).snapshots().map((doc) {
-      print('   - [User Stream] Fetched user data for $otherUid: ${doc.data()}');
+      print(
+        '   - [User Stream] Fetched user data for $otherUid: ${doc.data()}',
+      );
       return AppUser.fromDoc(doc);
     });
   }
-Future<void> sendText(String otherUid, String text, {String type = 'text'}) async {
-  final chatId = _chatId(otherUid);
-  final msgRef = _db.collection('chats').doc(chatId).collection('messages').doc();
 
-  await msgRef.set({
-    'senderId': currentUid,
-    'text': text,
-    'type': type,
-    'timestamp': FieldValue.serverTimestamp(),
-    'isRead': false,
-  });
+  Future<void> sendText(
+    String otherUid,
+    String text, {
+    String type = 'text',
+  }) async {
+    final chatId = _chatId(otherUid);
+    final msgRef = _db
+        .collection('chats')
+        .doc(chatId)
+        .collection('messages')
+        .doc();
 
-  // 👇 Determine a user-friendly preview for the inbox
-  String lastMessage;
-  if (type == 'icon') {
-    lastMessage = 'Sign message';
-  } else if (type == 'image') {
-    lastMessage = '📷 Photo';
-  } else if (type == 'video') {
-    lastMessage = '🎥 Video';
-  } else if (type == 'audio') {
-    lastMessage = '🎧 Audio';
-  } else if (type == 'file') {
-    lastMessage = '📄 File';
-  } else {
-    lastMessage = text;
+    await msgRef.set({
+      'senderId': currentUid,
+      'text': text,
+      'type': type,
+      'timestamp': FieldValue.serverTimestamp(),
+      'isRead': false,
+    });
+
+    // 👇 Determine a user-friendly preview for the inbox
+    String lastMessage;
+    if (type == 'icon') {
+      lastMessage = 'Sign message';
+    } else if (type == 'image') {
+      lastMessage = '📷 Photo';
+    } else if (type == 'video') {
+      lastMessage = '🎥 Video';
+    } else if (type == 'audio') {
+      lastMessage = '🎧 Audio';
+    } else if (type == 'file') {
+      lastMessage = '📄 File';
+    } else {
+      lastMessage = text;
+    }
+
+    // 👇 Save metadata including message type
+    await _db.collection('chats').doc(chatId).set({
+      'lastMessage': lastMessage,
+      'lastMessageType': type,
+      'lastSender': currentUid,
+      'lastTimestamp': FieldValue.serverTimestamp(),
+      'unread': {currentUid: 0, otherUid: FieldValue.increment(1)},
+    }, SetOptions(merge: true));
+
+    print(
+      '   - [Send Text] Sent $type message to $chatId, Updated unread for $otherUid',
+    );
   }
-
-  // 👇 Save metadata including message type
-  await _db.collection('chats').doc(chatId).set({
-    'lastMessage': lastMessage,
-    'lastMessageType': type,
-    'lastSender': currentUid,
-    'lastTimestamp': FieldValue.serverTimestamp(),
-    'unread': {
-      currentUid: 0,
-      otherUid: FieldValue.increment(1),
-    },
-  }, SetOptions(merge: true));
-
-  print('   - [Send Text] Sent $type message to $chatId, Updated unread for $otherUid');
-}
 
   Future<void> markRead(String otherUid) async {
     final chatId = _chatId(otherUid);
@@ -117,7 +131,9 @@ Future<void> sendText(String otherUid, String text, {String type = 'text'}) asyn
     });
 
     await batch.commit();
-    print('   - [Mark Read] Marked ${unreadQuery.docs.length} messages as read for chat $chatId');
+    print(
+      '   - [Mark Read] Marked ${unreadQuery.docs.length} messages as read for chat $chatId',
+    );
   }
 
   Stream<List<ChatModel>> inboxStream() {
@@ -127,14 +143,16 @@ Future<void> sendText(String otherUid, String text, {String type = 'text'}) asyn
         .orderBy('lastTimestamp', descending: true)
         .snapshots()
         .map((snap) {
-      final filteredDocs = snap.docs.where((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        final archivedBy = List<String>.from(data['archivedBy'] ?? []);
-        return !archivedBy.contains(currentUid);
-      }).toList();
-      print('   - [Inbox Stream] Fetched ${snap.docs.length} chats, filtered to ${filteredDocs.length} for $currentUid');
-      return filteredDocs.map((doc) => ChatModel.fromDoc(doc)).toList();
-    });
+          final filteredDocs = snap.docs.where((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            final archivedBy = List<String>.from(data['archivedBy'] ?? []);
+            return !archivedBy.contains(currentUid);
+          }).toList();
+          print(
+            '   - [Inbox Stream] Fetched ${snap.docs.length} chats, filtered to ${filteredDocs.length} for $currentUid',
+          );
+          return filteredDocs.map((doc) => ChatModel.fromDoc(doc)).toList();
+        });
   }
 
   Stream<List<ChatModel>> archiveStream() {
@@ -144,14 +162,16 @@ Future<void> sendText(String otherUid, String text, {String type = 'text'}) asyn
         .orderBy('lastTimestamp', descending: true)
         .snapshots()
         .map((snap) {
-      final filteredDocs = snap.docs.where((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        final archivedBy = List<String>.from(data['archivedBy'] ?? []);
-        return archivedBy.contains(currentUid);
-      }).toList();
-      print('   - [Archive Stream] Fetched ${snap.docs.length} chats, filtered to ${filteredDocs.length} archived for $currentUid');
-      return filteredDocs.map((doc) => ChatModel.fromDoc(doc)).toList();
-    });
+          final filteredDocs = snap.docs.where((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            final archivedBy = List<String>.from(data['archivedBy'] ?? []);
+            return archivedBy.contains(currentUid);
+          }).toList();
+          print(
+            '   - [Archive Stream] Fetched ${snap.docs.length} chats, filtered to ${filteredDocs.length} archived for $currentUid',
+          );
+          return filteredDocs.map((doc) => ChatModel.fromDoc(doc)).toList();
+        });
   }
 
   Future<void> archiveChat(String otherUid) async {

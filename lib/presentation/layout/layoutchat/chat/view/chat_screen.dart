@@ -76,7 +76,7 @@ class ChatScreen extends StatelessWidget {
             final other = controller.otherUser.value;
             return Container(
               width: double.infinity,
-              height: 110.h,
+              height: 112.h,
               padding: EdgeInsets.only(
                 left: 16.w,
                 right: 16.w,
@@ -1110,7 +1110,6 @@ class ReceiverTile extends StatelessWidget {
   }
 
 
-
 Widget _buildIconWrap(String message, String translationType) {
   // ---------- 1. Text-only translation ----------
   if (translationType != 'icon') {
@@ -1157,14 +1156,16 @@ Widget _buildIconWrap(String message, String translationType) {
   final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
 
   // ---- Step 3: KEEP ORIGINAL ORDER → first word = first line ----
-  final displayWords = words;  // ← NO .reversed() !
+  final displayWords = words;
 
-  // ---- Step 4: Build each word as Wrap (letters in correct order) ----
+  // ---- Step 4: Build each word (reverse icons manually if RTL) ----
   final List<Widget> wordWidgets = displayWords.map((wordIcons) {
-    return Wrap(
-      spacing: 4.w,
-      runSpacing: 4.h,
-      children: wordIcons.map((id) {
+    final icons = isRtl ? wordIcons.reversed.toList() : wordIcons;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: isRtl ? MainAxisAlignment.end : MainAxisAlignment.start,
+      children: icons.map((id) {
         if (id == '__SPACE__') return SizedBox(width: 16.w);
 
         final parts = id.trim().split('_');
@@ -1191,7 +1192,7 @@ Widget _buildIconWrap(String message, String translationType) {
     );
   }).toList();
 
-  // ---- Step 5: Align to right for RTL, left for LTR + Add spacing ----
+  // ---- Step 5: Stack words vertically with alignment ----
   return Align(
     alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
     child: Column(
@@ -1201,12 +1202,11 @@ Widget _buildIconWrap(String message, String translationType) {
           .entries
           .map((entry) {
             final widget = entry.value;
-            // Add gap between lines (except last)
             return entry.key < wordWidgets.length - 1
                 ? Column(
                     children: [
                       widget,
-                      SizedBox(height: 12.h), // ← CLEAN SPACING
+                      SizedBox(height: 12.h),
                     ],
                   )
                 : widget;
@@ -1215,6 +1215,7 @@ Widget _buildIconWrap(String message, String translationType) {
     ),
   );
 }
+
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
       onTap: () => Get.to(() => MediaViewerScreen(url: message, type: type)),
@@ -1575,7 +1576,10 @@ class SenderTile extends StatelessWidget {
       ],
     );
   }
-Widget _buildIconWrap(String message, String translationType) {
+
+
+  
+  Widget _buildIconWrap(String message, String translationType) {
   if (translationType != 'icon') {
     return Text(
       message,
@@ -1619,14 +1623,16 @@ Widget _buildIconWrap(String message, String translationType) {
   final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
 
   // Step 3: KEEP ORIGINAL ORDER → first word = first line
-  final displayWords = words;  // ← NO .reversed() !
+  final displayWords = words;
 
-  // Step 4: Build each word (letters in correct order)
+  // Step 4: Build each word (reverse icons manually if RTL)
   final List<Widget> wordWidgets = displayWords.map((wordIcons) {
-    return Wrap(
-      spacing: 4.w,
-      runSpacing: 4.h,
-      children: wordIcons.map((id) {
+    final icons = isRtl ? wordIcons.reversed.toList() : wordIcons;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: isRtl ? MainAxisAlignment.end : MainAxisAlignment.start,
+      children: icons.map((id) {
         if (id == '__SPACE__') return SizedBox(width: 16.w);
 
         final parts = id.trim().split('_');
@@ -1653,7 +1659,7 @@ Widget _buildIconWrap(String message, String translationType) {
     );
   }).toList();
 
-  // Step 5: Align to right for RTL, left for LTR + Add spacing
+  // Step 5: Stack words vertically with alignment
   return Align(
     alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
     child: Column(
@@ -1663,12 +1669,11 @@ Widget _buildIconWrap(String message, String translationType) {
           .entries
           .map((entry) {
             final widget = entry.value;
-            // Add gap between lines (except last)
             return entry.key < wordWidgets.length - 1
                 ? Column(
                     children: [
                       widget,
-                      SizedBox(height: 12.h), // ← CLEAN SPACING
+                      SizedBox(height: 12.h),
                     ],
                   )
                 : widget;
@@ -1677,6 +1682,10 @@ Widget _buildIconWrap(String message, String translationType) {
     ),
   );
 }
+
+
+
+
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
       onTap: () => Get.to(() => MediaViewerScreen(url: message, type: type)),

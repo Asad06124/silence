@@ -20,9 +20,7 @@
    <uses-permission
     android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
     tools:node="remove" />
-    <uses-library
-    android:name="android.ext.adservices"
-    tools:node="remove" />
+  
 
 
     <application
@@ -34,6 +32,11 @@
         <meta-data
             android:name="com.google.android.gms.ads.AD_ID_OPT_OUT"
             android:value="true"/>
+
+          <!-- Correct placement -->
+        <uses-library
+            android:name="android.ext.adservices"
+            tools:node="remove" />    
 
         <activity
             android:name=".MainActivity"

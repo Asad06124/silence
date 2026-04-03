@@ -305,6 +305,7 @@ class AuthController extends GetxController {
       isProfileCompleted ? AppRoutes.navigationbar : AppRoutes.createAccount,
     );
   }
+  
 Future<void> logout() async {
   _isLoggingOut = true;
 
