@@ -80,10 +80,6 @@
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>This app uses your location to provide location-based features.</string>
 
-		<!-- ✅ Notifications & Tracking -->
-		<key>NSUserTrackingUsageDescription</key>
-		<string>This app uses tracking to improve performance and personalize your experience.</string>
-
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>remote-notification</string>
