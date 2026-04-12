@@ -10,11 +10,13 @@ import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:silence/core/repositories/chat_repository.dart';
+import 'package:silence/core/services/chat/block_service.dart';
 import 'package:silence/presentation/layout/layoutchat/model/message_model.dart';
 import 'package:silence/presentation/layout/layoutchat/model/user_model.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/translation_controller.dart';
 import 'package:easy_localization/easy_localization.dart' as easy;
 import 'dart:developer' as developer;
+
 
 class ChatController extends GetxController {
   final ChatRepository _repo = ChatRepository();
@@ -22,6 +24,7 @@ class ChatController extends GetxController {
   final String otherUid;
 
   ChatController({required this.otherUid});
+  final BlockService blockService = BlockService();
 
   final RxList<MessageModel> messages = <MessageModel>[].obs;
   final RxBool isLoading = true.obs;
@@ -34,11 +37,15 @@ class ChatController extends GetxController {
   StreamSubscription<AppUser>? _otherUserSub;
 
   final TranslationController translationController = Get.find<TranslationController>();
+final RxBool isBlockedByMe = false.obs;
+final RxBool isBlockedByOther = false.obs;
+  
 
   @override
   void onInit() {
     super.onInit();
     _initStreams();
+    checkBlockStatus();
   }
 
   Future<void> _initStreams() async {
@@ -84,6 +91,49 @@ class ChatController extends GetxController {
     return (maxScroll - current) < 100;
   }
 
+  Future<bool> _checkBlockStatus() async {
+  bool isBlockedByMe = await blockService.isBlockedByMe(otherUid);
+  bool isBlockedByOther = await blockService.amIBlockedByUser(otherUid);
+
+  if (isBlockedByMe) {
+    Get.snackbar("Blocked", "You blocked this user. Unblock to send messages.");
+    return true;
+  }
+
+  if (isBlockedByOther) {
+    Get.snackbar("Blocked", "This user has blocked you.");
+    return true;
+  }
+
+  return false;
+}
+Future<void> clearChatForMe() async {
+final chatId = _repo.getChatId(currentUid!, otherUid);
+
+  final messagesRef = FirebaseFirestore.instance
+      .collection('chats')
+      .doc(chatId)
+      .collection('messages');
+
+  final snapshot = await messagesRef.get();
+
+  final batch = FirebaseFirestore.instance.batch();
+
+  for (var doc in snapshot.docs) {
+    batch.delete(doc.reference); // ✅ delete ALL messages
+  }
+
+  await batch.commit();
+
+  Get.snackbar("Success", "Chat cleared");
+}
+
+
+
+Future<void> checkBlockStatus() async {
+  isBlockedByMe.value = await blockService.isBlockedByMe(otherUid);
+  isBlockedByOther.value = await blockService.amIBlockedByUser(otherUid);
+}
   void updateCurrentDate(int firstVisibleIndex) {
     if (messages.isEmpty || firstVisibleIndex < 0 || firstVisibleIndex >= messages.length) return;
     final message = messages[firstVisibleIndex];
@@ -108,7 +158,9 @@ class ChatController extends GetxController {
     final text = inputController.text.trim();
     if (text.isEmpty) return;
 
+
     inputController.clear();
+    if (await _checkBlockStatus()) return;
 
     final optimistic = MessageModel(
       id: 'local_${DateTime.now().millisecondsSinceEpoch}',
@@ -131,6 +183,7 @@ class ChatController extends GetxController {
   }
 
   Future<void> sendMediaMessage(XFile file, String mediaType) async {
+    if (await _checkBlockStatus()) return;
     try {
       final fileName = '${DateTime.now().millisecondsSinceEpoch}_${mediaType}_${currentUid}';
       final storageRef = FirebaseStorage.instance.ref().child('chat_media/$otherUid/$fileName');
@@ -160,6 +213,7 @@ class ChatController extends GetxController {
   }
 
   Future<void> sendIconMessage(String iconIdentifier) async {
+    // if (await _checkBlockStatus()) return;
     try {
       final optimistic = MessageModel(
         id: 'local_${DateTime.now().millisecondsSinceEpoch}_${iconIdentifier.hashCode}',
@@ -184,6 +238,7 @@ class ChatController extends GetxController {
   }
 
   Future<void> sendSelectedIconOnEnter(String? iconIdentifier) async {
+    // if (await _checkBlockStatus()) return;
     if (iconIdentifier == null || iconIdentifier.isEmpty) return;
 
     try {
@@ -210,6 +265,7 @@ class ChatController extends GetxController {
   }
 
   Future<void> sendMultipleIcons(List<String> iconIdentifiers) async {
+    // if (await _checkBlockStatus()) return;
     try {
       if (iconIdentifiers.isEmpty) return;
 

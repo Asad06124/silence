@@ -97,25 +97,39 @@ class ChatScreen extends StatelessWidget {
                   ),
                   SizedBox(width: 12.w),
 
-                  /// Avatar with online dot
+                  /// Avatar with online dot  
                   Stack(
                     children: [
                       ClipOval(
                         child: SizedBox(
                           width: 44.r,
                           height: 44.r,
-                          child: CachedNetworkImage(
-                            imageUrl: other?.profileImage ?? '',
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => const Center(
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.0,
-                              ),
-                            ),
-                            errorWidget: (context, url, error) =>
-                                Container(), // Removed static image
-                          ),
+                          child:  CachedNetworkImage(
+  imageUrl: other?.profileImage ?? '',
+  fit: BoxFit.cover,
+  placeholder: (context, url) => const Center(
+    child: CircularProgressIndicator(
+      color: Colors.white,
+      strokeWidth: 2.0,
+    ),
+  ),
+  errorWidget: (context, url, error) => Container(
+    width: 44.r,
+    height: 44.r,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 2),
+      color: AppColors.primary.withOpacity(0.2),
+    ),
+    child: Center(
+      child: Icon(
+        Icons.person,
+        size: 22.r, // smaller size
+        color: Colors.white,
+      ),
+    ),
+  ),
+)
                         ),
                       ),
                       if (other?.isOnline == true)
@@ -197,6 +211,51 @@ class ChatScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                          const Spacer(),
+Obx(() {
+  final isBlocked = controller.isBlockedByMe.value;
+
+  return Flexible(
+    child: PopupMenuButton<String>(
+      icon: Icon(Icons.more_vert, color: Colors.white),
+      onSelected: (value) async {
+        if (value == "block_toggle") {
+          if (isBlocked) {
+            await controller.blockService.unblockUser(otherUid);
+            Get.snackbar("Success", "User unblocked");
+          } else {
+            await controller.blockService.blockUser(otherUid);
+            Get.snackbar("Success", "User blocked");
+          }
+          await controller.checkBlockStatus();
+        }
+    
+        // if (value == "clear_chat") {
+        //   Get.defaultDialog(
+        //     title: "Clear Chat",
+        //     middleText: "Are you sure you want to clear chat?",
+        //     textConfirm: "Yes",
+        //     textCancel: "No",
+        //     onConfirm: () async {
+        //       Get.back();
+        //       await controller.clearChatForMe();
+        //     },
+        //   );
+        // }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: "block_toggle",
+          child: Text(isBlocked ? "Unblock" : "Block"),
+        ),
+        // PopupMenuItem(
+        //   value: "clear_chat",
+        //   child: Text("Clear Chat"),
+        // ),
+      ],
+    ),
+  );
+})
                 ],
               ),
             );

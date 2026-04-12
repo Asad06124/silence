@@ -35,6 +35,10 @@ class ChatRepository {
       );
     }
   }
+ String getChatId(String uid, String otherUid) {
+    final ids = [uid, otherUid]..sort();
+    return ids.join('_');
+  }
 
   Stream<List<MessageModel>> messagesStream(String otherUid) {
     final chatId = _chatId(otherUid);
