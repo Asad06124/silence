@@ -1,12 +1,13 @@
+import 'dart:developer' as developer;
+
 import 'package:camera/camera.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/camera/view/viewmodel/camera_controller.dart';
-import 'package:easy_localization/easy_localization.dart' as easy;
-import 'dart:developer' as developer;
 
 class CameraScreen extends GetView<AppCameraController> {
   const CameraScreen({super.key});
@@ -49,6 +50,91 @@ class CameraScreen extends GetView<AppCameraController> {
           // Camera Preview
           Expanded(
             child: Obx(() {
+              if (!controller.hasCameraPermissions.value) {
+                return Container(
+                  color: Colors.black,
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24.w),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.camera_alt,
+                            color: Colors.white,
+                            size: 52.w,
+                          ),
+                          SizedBox(height: 18.h),
+                          Text(
+                            'Camera access required',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          Text(
+                            'Camera and microphone permissions are required to use the camera.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.85),
+                              fontSize: 14.sp,
+                            ),
+                          ),
+                          SizedBox(height: 24.h),
+                          ElevatedButton(
+                            onPressed: () async {
+                              await controller.requestCameraPermissions();
+                              if (controller.hasCameraPermissions.value) {
+                                await controller.retryCameraInitialization();
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 24.w,
+                                vertical: 12.h,
+                              ),
+                            ),
+                            child: Text(
+                              'Allow access',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.sp,
+                              ),
+                            ),
+                          ),
+                          if (controller.isCameraPermissionPermanentlyDenied.value ||
+                              controller.isMicrophonePermissionPermanentlyDenied.value)
+                            Padding(
+                              padding: EdgeInsets.only(top: 12.h),
+                              child: OutlinedButton(
+                                onPressed: controller.openCameraPermissionSettings,
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: Colors.white),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 24.w,
+                                    vertical: 12.h,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Open Settings',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16.sp,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
               if (!controller.isCameraInitialized.value ||
                   controller.cameraController == null) {
                 return Container(
@@ -59,15 +145,15 @@ class CameraScreen extends GetView<AppCameraController> {
                       children: [
                         const CircularProgressIndicator(color: Colors.white),
                         SizedBox(height: 16.h),
-                      Text(
-  controller.initializationFailed.value
-      ? easy.tr('camera_failed_to_initialize')
-      : easy.tr('initializing_camera'),
-  style: TextStyle(
-    color: Colors.white,
-    fontSize: 16.sp,
-  ),
-),
+                        Text(
+                          controller.initializationFailed.value
+                              ? easy.tr('camera_failed_to_initialize')
+                              : easy.tr('initializing_camera'),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16.sp,
+                          ),
+                        ),
 
                         if (controller.initializationFailed.value) ...[
                           SizedBox(height: 16.h),
@@ -77,8 +163,7 @@ class CameraScreen extends GetView<AppCameraController> {
                                 'Retry button pressed',
                                 name: 'CameraScreen',
                               );
-                              controller
-                                  .retryCameraInitialization(); // Updated to public method
+                              controller.retryCameraInitialization();
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,

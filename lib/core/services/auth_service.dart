@@ -1,10 +1,11 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
-import 'package:silence/core/routes/app_routes.dart';
 
 class AuthService extends GetxService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -14,6 +15,7 @@ class AuthService extends GetxService {
 
   String? _verificationId;
   int? _resendToken;
+  Completer<void>? _verificationCompleter;
 
   int? get resendToken => _resendToken;
   String? get verificationId => _verificationId;
@@ -27,9 +29,7 @@ class AuthService extends GetxService {
               'fcmToken': newToken,
               'updatedAt': FieldValue.serverTimestamp(),
             }, SetOptions(merge: true));
-            logger.i(
-              'AuthService: FCM token refreshed and updated for uid=${user.uid}: $newToken',
-            );
+            logger.i('AuthService: FCM token refreshed for uid=${user.uid}');
           } else {
             logger.w('AuthService: No user logged in during token refresh');
           }
@@ -45,6 +45,7 @@ class AuthService extends GetxService {
 
   Future<void> resendOtp(String phoneNumber) async {
     logger.i('AuthService: Resending OTP for $phoneNumber');
+    _verificationCompleter = Completer<void>();
     try {
       await _configurePhoneAuthForCurrentPlatform();
       await _auth.verifyPhoneNumber(
@@ -53,6 +54,7 @@ class AuthService extends GetxService {
         verificationCompleted: (PhoneAuthCredential credential) async {
           logger.i('AuthService: Verification completed automatically');
           await _signInWithCredential(credential);
+          _completeVerification();
         },
         verificationFailed: (FirebaseAuthException e) {
           logger.e(
@@ -60,41 +62,35 @@ class AuthService extends GetxService {
             error: e,
             stackTrace: StackTrace.current,
           );
-          Get.snackbar(
-            'Error',
-            e.message ?? 'Verification failed',
-            duration: const Duration(seconds: 5),
-          );
+          _completeVerification(error: e);
         },
         codeSent: (String verificationId, int? resendToken) {
           _verificationId = verificationId;
           _resendToken = resendToken;
           logger.i('AuthService: OTP resent, verificationId=$verificationId');
-          Get.toNamed(
-            AppRoutes.otp,
-            arguments: {'verificationId': verificationId},
-          );
+          _completeVerification();
         },
         codeAutoRetrievalTimeout: (String verificationId) {
           _verificationId = verificationId;
           logger.i(
             'AuthService: Auto retrieval timeout, verificationId=$verificationId',
           );
+          _completeVerification();
         },
         timeout: const Duration(seconds: 60),
       );
+      await _verificationCompleter!.future;
     } catch (e, s) {
       logger.e('AuthService: Error resending OTP', error: e, stackTrace: s);
-      Get.snackbar(
-        'Error',
-        'Failed to resend OTP: $e',
-        duration: const Duration(seconds: 5),
-      );
+      rethrow;
+    } finally {
+      _verificationCompleter = null;
     }
   }
 
   Future<void> sendOtp(String phoneNumber) async {
     logger.i('AuthService: Sending OTP for $phoneNumber');
+    _verificationCompleter = Completer<void>();
     try {
       await _configurePhoneAuthForCurrentPlatform();
       await _auth.verifyPhoneNumber(
@@ -102,6 +98,7 @@ class AuthService extends GetxService {
         verificationCompleted: (PhoneAuthCredential credential) async {
           logger.i('AuthService: Verification completed automatically');
           await _signInWithCredential(credential);
+          _completeVerification();
         },
         verificationFailed: (FirebaseAuthException e) {
           logger.e(
@@ -109,11 +106,7 @@ class AuthService extends GetxService {
             error: e,
             stackTrace: StackTrace.current,
           );
-          Get.snackbar(
-            'Error',
-            e.message ?? 'Verification failed',
-            duration: const Duration(seconds: 5),
-          );
+          _completeVerification(error: e);
         },
         codeSent: (String verificationId, int? resendToken) {
           _verificationId = verificationId;
@@ -121,27 +114,23 @@ class AuthService extends GetxService {
           logger.i(
             'AuthService: Code sent, verificationId=$verificationId, resendToken=$resendToken',
           );
-          Get.toNamed(
-            AppRoutes.otp,
-            arguments: {'verificationId': verificationId},
-          );
+          _completeVerification();
         },
         codeAutoRetrievalTimeout: (String verificationId) {
           _verificationId = verificationId;
           logger.i(
             'AuthService: Auto retrieval timeout, verificationId=$verificationId',
           );
+          _completeVerification();
         },
         timeout: const Duration(seconds: 60),
       );
+      await _verificationCompleter!.future;
     } catch (e, s) {
       logger.e('AuthService: Error sending OTP', error: e, stackTrace: s);
-      Get.snackbar(
-        'Error',
-        'Failed to send OTP: $e',
-        duration: const Duration(seconds: 5),
-      );
       rethrow;
+    } finally {
+      _verificationCompleter = null;
     }
   }
 
@@ -156,74 +145,60 @@ class AuthService extends GetxService {
         'fcmToken': token,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-      logger.i('AuthService: FCM token updated for uid=$uid: $token');
+      logger.i('AuthService: FCM token updated for uid=$uid');
     } catch (e, s) {
       logger.e(
         'AuthService: Error updating FCM token',
         error: e,
         stackTrace: s,
       );
-      Get.snackbar(
-        'Error',
-        'Failed to update FCM token: $e',
-        duration: const Duration(seconds: 5),
-      );
     }
   }
 
-  Future<void> verifyOtp(String otp) async {
+  Future<UserCredential> verifyOtp(String otp) async {
     if (_verificationId == null) {
       logger.e('AuthService: No verification ID found');
-      Get.snackbar(
-        'Error',
-        'No verification ID found',
-        duration: const Duration(seconds: 5),
+      throw FirebaseAuthException(
+        code: 'missing-verification-id',
+        message: 'No verification ID found. Please request a new code.',
       );
+    }
+
+    final credential = PhoneAuthProvider.credential(
+      verificationId: _verificationId!,
+      smsCode: otp,
+    );
+    return _signInWithCredential(credential);
+  }
+
+  void _completeVerification({Object? error}) {
+    if (_verificationCompleter == null || _verificationCompleter!.isCompleted) {
       return;
     }
-    try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: _verificationId!,
-        smsCode: otp,
-      );
-      await _signInWithCredential(credential);
-    } catch (e, s) {
-      logger.e('AuthService: Invalid OTP', error: e, stackTrace: s);
-      Get.snackbar(
-        'Error',
-        'Invalid OTP: $e',
-        duration: const Duration(seconds: 5),
-      );
+    if (error != null) {
+      _verificationCompleter!.completeError(error);
+    } else {
+      _verificationCompleter!.complete();
     }
   }
 
   Future<void> _configurePhoneAuthForCurrentPlatform() async {
-    // iOS debug builds can crash in native phone auth app verification flow
-    // when simulator/device test config is incomplete. This keeps dev flow safe.
-    if (!kReleaseMode && defaultTargetPlatform == TargetPlatform.iOS) {
+    if (!kReleaseMode) {
       await _auth.setSettings(appVerificationDisabledForTesting: true);
-      logger.i('AuthService: iOS debug phone auth testing mode enabled');
+      logger.i('AuthService: Debug phone auth testing mode enabled');
     }
   }
 
-  Future<void> _signInWithCredential(PhoneAuthCredential credential) async {
-    try {
-      final userCredential = await _auth.signInWithCredential(credential);
-      if (userCredential.user != null) {
-        await _storeFcmToken(userCredential.user!.uid);
-        logger.i(
-          'AuthService: Sign-in successful, uid=${userCredential.user!.uid}',
-        );
-        Get.offAllNamed(AppRoutes.createAccount);
-      }
-    } catch (e, s) {
-      logger.e('AuthService: Sign-in failed', error: e, stackTrace: s);
-      Get.snackbar(
-        'Error',
-        'Sign-in failed: $e',
-        duration: const Duration(seconds: 5),
-      );
+  Future<UserCredential> _signInWithCredential(
+    PhoneAuthCredential credential,
+  ) async {
+    final userCredential = await _auth.signInWithCredential(credential);
+    final user = userCredential.user;
+    if (user != null) {
+      await _storeFcmToken(user.uid);
+      logger.i('AuthService: Sign-in successful, uid=${user.uid}');
     }
+    return userCredential;
   }
 
   Future<void> _storeFcmToken(String uid) async {
@@ -236,16 +211,11 @@ class AuthService extends GetxService {
       await _firestore.collection('users').doc(uid).set({
         'fcmToken': token,
         'updatedAt': FieldValue.serverTimestamp(),
-        'isProfileCompleted': false, // Initialize for new users
+        'isProfileCompleted': false,
       }, SetOptions(merge: true));
-      logger.i('AuthService: FCM token stored for uid=$uid: $token');
+      logger.i('AuthService: FCM token stored for uid=$uid');
     } catch (e, s) {
       logger.e('AuthService: Error storing FCM token', error: e, stackTrace: s);
-      Get.snackbar(
-        'Error',
-        'Failed to store FCM token: $e',
-        duration: const Duration(seconds: 5),
-      );
     }
   }
 }

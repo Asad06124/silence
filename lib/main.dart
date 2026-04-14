@@ -1,39 +1,40 @@
 import 'dart:developer' as developer;
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silence/core/bindings/app_binding.dart';
+import 'package:silence/core/routes/app_pages.dart';
+import 'package:silence/core/routes/app_routes.dart';
 import 'package:silence/core/services/auth_service.dart';
 import 'package:silence/core/services/notifications_service.dart';
 import 'package:silence/core/services/permission_manager.dart';
-import 'package:silence/core/services/user_status_service.dart';
-import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
+import 'package:silence/core/theme/theme.dart';
 import 'package:silence/presentation/contacts/viewmodel/contact_controller.dart';
 import 'package:silence/presentation/contacts/viewmodel/invite_controller.dart';
 import 'package:silence/presentation/language/viewmodel/language_controller.dart';
-import 'package:silence/core/theme/theme.dart';
-import 'package:silence/core/routes/app_pages.dart';
-import 'package:silence/core/routes/app_routes.dart';
 import 'package:silence/presentation/layout/layoutchat/inbox/viewmodel/inbox_controller.dart';
 import 'package:silence/presentation/status/viewmodel/status_controller.dart';
-import 'firebase_options.dart';
 import 'package:timeago/timeago.dart' as timeago;
-import 'package:firebase_app_check/firebase_app_check.dart';
 
-
+import 'firebase_options.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  
-  developer.log('Handling background message: ${message.messageId}', name: 'FirebaseMessaging');
-}
 
+  developer.log(
+    'Handling background message: ${message.messageId}',
+    name: 'FirebaseMessaging',
+  );
+}
 
 Future<void> main() async {
   debugPrint('Start main: ${DateTime.now()}');
@@ -51,22 +52,32 @@ Future<void> main() async {
       startLocale = Locale(parts[0], parts[1]);
     }
 
-    
     // ✅ ADD THIS TIMEAGO SECTION HERE
     timeago.setLocaleMessages('en', timeago.EnMessages());
     timeago.setLocaleMessages('ar', timeago.ArMessages());
     timeago.setLocaleMessages('he', timeago.HeMessages());
   } catch (e, s) {
     localizationAvailable = false;
-    developer.log("⚠️ Localization disabled: $e", name: "Localization", error: e, stackTrace: s);
+    developer.log(
+      "⚠️ Localization disabled: $e",
+      name: "Localization",
+      error: e,
+      stackTrace: s,
+    );
   }
   debugPrint('End localization: ${DateTime.now()}');
 
   // Firebase (defer heavy init if possible)
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-// ✅ Enable App Check with Play Integrity
-await FirebaseAppCheck.instance.activate();
+  // Use production attestation in release and debug providers locally so
+  // phone auth and App Check do not stall in debug builds.
+  await FirebaseAppCheck.instance.activate(
+    androidProvider: kReleaseMode
+        ? AndroidProvider.playIntegrity
+        : AndroidProvider.debug,
+    appleProvider: kReleaseMode ? AppleProvider.appAttest : AppleProvider.debug,
+  );
 
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   debugPrint('End Firebase init: ${DateTime.now()}');
@@ -74,19 +85,13 @@ await FirebaseAppCheck.instance.activate();
   // Minimal services to start
   await GetStorage.init();
   Get.put(AuthService(), permanent: true);
-  Get.put(UserStatusService(), permanent: true);
   Get.put(LanguageController());
   Get.put(PermissionManager(), permanent: true);
   debugPrint('End services: ${DateTime.now()}');
 
   // Defer notification and other controllers to after UI render
   WidgetsBinding.instance.addPostFrameCallback((_) async {
-
-Get.lazyPut(() => NotificationService(), fenix: true);
-
-   // final notificationService = Get.put(NotificationService(), permanent: true);
-   // await notificationService.initialize();
-    Get.put(AuthController(), permanent: true);
+    Get.lazyPut(() => NotificationService(), fenix: true);
     Get.lazyPut(() => StatusController());
     Get.lazyPut(() => InboxController());
     Get.lazyPut(() => ContactsController());
@@ -95,12 +100,17 @@ Get.lazyPut(() => NotificationService(), fenix: true);
   });
 
   // UI setup
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-  ));
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+  );
   debugPrint('End UI setup: ${DateTime.now()}');
 
   // Run app
@@ -108,7 +118,11 @@ Get.lazyPut(() => NotificationService(), fenix: true);
   runApp(
     localizationAvailable
         ? EasyLocalization(
-            supportedLocales: const [Locale('en', 'US'), Locale('ar', 'EG'), Locale('he', 'IL')],
+            supportedLocales: const [
+              Locale('en', 'US'),
+              Locale('ar', 'EG'),
+              Locale('he', 'IL'),
+            ],
             path: 'assets/translations',
             fallbackLocale: const Locale('en', 'US'),
             startLocale: startLocale,
@@ -139,12 +153,21 @@ class MyApp extends StatelessWidget {
           themeMode: ThemeMode.light,
           initialRoute: initialRoute,
           getPages: AppPages.routes,
-          localizationsDelegates: EasyLocalization.of(context)?.delegates ?? const [],
-          supportedLocales: EasyLocalization.of(context)?.supportedLocales ?? const [Locale('en', 'US')],
-          locale: EasyLocalization.of(context)?.locale ?? const Locale('en', 'US'),
+          localizationsDelegates:
+              EasyLocalization.of(context)?.delegates ?? const [],
+          supportedLocales:
+              EasyLocalization.of(context)?.supportedLocales ??
+              const [Locale('en', 'US')],
+          locale:
+              EasyLocalization.of(context)?.locale ?? const Locale('en', 'US'),
           builder: (context, widget) {
             ErrorWidget.builder = (FlutterErrorDetails details) {
-              developer.log("Flutter UI error: ${details.exceptionAsString()}", name: "FlutterError", error: details.exception, stackTrace: details.stack);
+              developer.log(
+                "Flutter UI error: ${details.exceptionAsString()}",
+                name: "FlutterError",
+                error: details.exception,
+                stackTrace: details.stack,
+              );
               return const Material(
                 color: Colors.white,
                 child: Center(

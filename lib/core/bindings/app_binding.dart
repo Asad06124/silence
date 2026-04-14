@@ -15,31 +15,40 @@ import 'package:silence/presentation/status/viewmodel/status_controller.dart';
 class AppBinding extends Bindings {
   @override
   void dependencies() {
-    // ✅ Global Services
-    Get.put(FirebaseService.instance, permanent: true);
+    if (!Get.isRegistered<FirebaseService>()) {
+      Get.put(FirebaseService.instance, permanent: true);
+    }
 
-    // ✅ Auth-related
-    Get.put(UserStatusService(), permanent: true);
-    Get.put(AuthController(), permanent: true);
-    Get.put(CreateAccountController(), permanent: true);
+    if (!Get.isRegistered<UserStatusService>()) {
+      Get.put(UserStatusService(), permanent: true);
+    }
 
-    // ✅ Navigation and Inbox
-    Get.put(BottomNavController(), permanent: true);
-    Get.put(InboxController(), permanent: true);
-    Get.put(StatusController(), permanent: true);
+    if (!Get.isRegistered<AuthController>()) {
+      Get.put(AuthController(), permanent: true);
+    }
 
-    // ✅ Camera-related (lazy, only when needed)
+    if (!Get.isRegistered<CreateAccountController>()) {
+      Get.put(CreateAccountController(), permanent: true);
+    }
+
+    if (!Get.isRegistered<BottomNavController>()) {
+      Get.put(BottomNavController(), permanent: true);
+    }
+
+    if (!Get.isRegistered<InboxController>()) {
+      Get.put(InboxController(), permanent: true);
+    }
+
+    if (!Get.isRegistered<StatusController>()) {
+      Get.put(StatusController(), permanent: true);
+    }
+
     Get.lazyPut(() => AppCameraController(), fenix: true);
-
-    // ✅ Contacts
     Get.lazyPut(() => ContactsController(), fenix: true);
-
-    // ✅ Review Screens
     Get.lazyPut(() => ReviewAndShareController());
     Get.lazyPut(() => ReviewVideoAndShareController());
-    Get.put(TranslationController());
-    
-
-
+    if (!Get.isRegistered<TranslationController>()) {
+      Get.put(TranslationController());
+    }
   }
 }

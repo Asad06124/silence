@@ -1,29 +1,29 @@
 import 'package:country_picker/country_picker.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:silence/core/theme/app_colors.dart';
-import 'package:silence/core/theme/app_text_styles.dart';
 import 'package:silence/core/theme/app_typography.dart';
 import 'package:silence/presentation/auth/login/viewmodel/auth_controller.dart';
 import 'package:silence/presentation/auth/login/widgets/custom_phone_input.dart';
 import 'package:silence/presentation/widgets/custom_button.dart';
-import 'package:easy_localization/easy_localization.dart' as easy;
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  late final AuthController authController;
+  late final Logger logger;
+  late final TextEditingController phoneController;
+
+  @override
   Widget build(BuildContext context) {
-    final AuthController authController = Get.find<AuthController>();
-    final Logger logger = Logger();
-
-    authController.resetState();
-    logger.i('LoginScreen: State reset');
-
-    final TextEditingController phoneController = TextEditingController();
-
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: Stack(
@@ -106,9 +106,7 @@ class LoginScreen extends StatelessWidget {
                             },
                             onChanged: (value) {
                               final fullNumber =
-                                  '+' +
-                                  authController.selectedCountryCode.value +
-                                  value;
+                                  '+${authController.selectedCountryCode.value}$value';
                               authController.setPhoneNumber(fullNumber);
                               logger.i(
                                 'LoginScreen: Phone number set - $fullNumber',
@@ -130,9 +128,12 @@ class LoginScreen extends StatelessWidget {
                               ? easy.tr('sending') // "Sending..."
                               : easy.tr('send_code'), // "Send Code"
                           onPressed: () async {
-                            if (!authController.isLoading.value) {
+                            if (true) {
                               authController.isLoading.value = true;
                               logger.i('LoginScreen: Send Code button pressed');
+                              debugPrint(
+                                'LoginScreen: Send Code button pressed',
+                              );
 
                               Get.snackbar(
                                 easy.tr('sending_otp'),
@@ -207,5 +208,22 @@ class LoginScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    authController = Get.find<AuthController>();
+    logger = Logger();
+    phoneController = TextEditingController();
+
+    authController.resetState();
+    logger.i('LoginScreen: State reset');
   }
 }

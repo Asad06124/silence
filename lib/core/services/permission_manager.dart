@@ -1,12 +1,14 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 class PermissionManager extends GetxService {
   bool _snackbarShown = false;
 
   Future<void> requestAllRequiredPermissions({int maxRetries = 3}) async {
     final List<Permission> requiredPermissions = [
+      Permission.camera,
+      Permission.microphone,
       Permission.photos,
       Permission.notification,
       Permission.location,
@@ -26,7 +28,9 @@ class PermissionManager extends GetxService {
       }
 
       if (attempt < maxRetries) {
-        debugPrint('⚠️ Attempt $attempt: Some permissions denied. Retrying in 5 seconds...');
+        debugPrint(
+          '⚠️ Attempt $attempt: Some permissions denied. Retrying in 5 seconds...',
+        );
         await Future.delayed(const Duration(seconds: 5));
       } else {
         final permanentlyDenied = <Permission>[];
@@ -51,7 +55,9 @@ class PermissionManager extends GetxService {
             );
           });
         } else {
-          debugPrint('❌ Final attempt: Some permissions still denied, but not permanently.');
+          debugPrint(
+            '❌ Final attempt: Some permissions still denied, but not permanently.',
+          );
         }
       }
     }
@@ -59,6 +65,8 @@ class PermissionManager extends GetxService {
 
   Future<void> openAppSettingsIfDenied() async {
     final permissions = [
+      Permission.camera,
+      Permission.microphone,
       Permission.photos,
       Permission.notification,
       Permission.location,

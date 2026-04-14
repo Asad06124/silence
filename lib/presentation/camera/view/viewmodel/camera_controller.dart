@@ -1,30 +1,39 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io';
+
 import 'package:camera/camera.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:flutter/material.dart';
 import 'package:get/Get.dart';
+import 'package:image/image.dart' as img; // Add 'image: ^4.1.4' to pubspec.yaml
+import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:silence/presentation/camera/view/review_and_share_screen.dart';
 import 'package:silence/presentation/camera/view/review_video_and_share_screen.dart';
 import 'package:silence/presentation/camera/view/viewmodel/review_and_share_controller.dart';
 import 'package:silence/presentation/camera/view/viewmodel/review_video_and_share_controller.dart';
-import 'package:image/image.dart' as img; // Add 'image: ^4.1.4' to pubspec.yaml
-import 'dart:developer' as developer;
-import 'package:easy_localization/easy_localization.dart' as easy;
-
 
 class AppCameraController extends GetxController with WidgetsBindingObserver {
+  // Config
+  static const Duration longPressThreshold = Duration(milliseconds: 200);
+  static const int fileFinalizeRetries = 8;
+  static const Duration fileFinalizeRetryDelay = Duration(milliseconds: 300);
+  static const int minFileSizeBytes = 1024;
+  static const int maxInitRetries = 5;
+
+  static const Duration initRetryDelay = Duration(milliseconds: 1000);
   final isProcessing = false.obs;
   final isCameraInitialized = false.obs;
   final isRecording = false.obs;
   final recordingDuration = 0.obs;
   final initializationFailed = false.obs;
+  final hasCameraPermissions = false.obs;
+  final isCameraPermissionPermanentlyDenied = false.obs;
+  final isMicrophonePermissionPermanentlyDenied = false.obs;
 
   CameraController? cameraController;
   List<CameraDescription>? cameras;
@@ -32,287 +41,6 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   Timer? _timer;
   Timer? _pressTimer;
   bool _recordingStartedFromPress = false;
-
-  // Config
-  static const Duration longPressThreshold = Duration(milliseconds: 200);
-  static const int fileFinalizeRetries = 8;
-  static const Duration fileFinalizeRetryDelay = Duration(milliseconds: 300);
-  static const int minFileSizeBytes = 1024;
-  static const int maxInitRetries = 5;
-  static const Duration initRetryDelay = Duration(milliseconds: 1000);
-
-  @override
-  Future<void> onInit() async {
-    super.onInit();
-    cameras = await availableCameras(); // preload early
-
-    WidgetsBinding.instance.addObserver(this);
-    _initCameraWithRetry();
-    _requestGalleryPermission();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    developer.log(
-      'AppLifecycleState changed: $state',
-      name: 'AppCameraController',
-    );
-    if (cameraController == null && state != AppLifecycleState.resumed) return;
-
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      _safeDisposeController();
-    } else if (state == AppLifecycleState.resumed) {
-      if (!isCameraInitialized.value && !isProcessing.value) {
-        developer.log(
-          'Resuming: Triggering camera reinitialization',
-          name: 'AppCameraController',
-        );
-        _initCameraWithRetry();
-      }
-    }
-  }
-
-  // Public method to trigger retry
-  Future<void> retryCameraInitialization() async {
-    developer.log(
-      'retryCameraInitialization called',
-      name: 'AppCameraController',
-    );
-    await _initCameraWithRetry();
-  }
-
-  Future<void> _initCameraWithRetry({
-    int retries = maxInitRetries,
-    Duration delay = initRetryDelay,
-  }) async {
-    initializationFailed.value = false;
-    for (int attempt = 1; attempt <= retries; attempt++) {
-      developer.log(
-        'Attempt $attempt of $retries to initialize camera',
-        name: 'AppCameraController',
-      );
-      try {
-        await _initCamera();
-        if (isCameraInitialized.value) {
-          developer.log(
-            'Camera initialized successfully on attempt $attempt',
-            name: 'AppCameraController',
-          );
-          initializationFailed.value = false;
-          return;
-        }
-      } catch (e, stackTrace) {
-        developer.log(
-          'Camera initialization failed on attempt $attempt: $e',
-          name: 'AppCameraController',
-          stackTrace: stackTrace,
-        );
-      }
-      if (attempt < retries) {
-        await Future.delayed(delay);
-      }
-    }
-    developer.log(
-      'Camera initialization failed after $retries attempts',
-      name: 'AppCameraController',
-    );
-    initializationFailed.value = true;
-    Get.snackbar(
-      'Camera Error',
-      'Failed to initialize camera after $retries attempts. Tap to retry.',
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 5),
-      onTap: (_) => retryCameraInitialization(),
-    );
-  }
-
-  Future<void> _initCamera() async {
-    if (isProcessing.value) {
-      developer.log(
-        'Camera initialization skipped: already processing',
-        name: 'AppCameraController',
-      );
-      return;
-    }
-    isProcessing.value = true;
-
-    try {
-      // Ensure permissions
-      final cameraPermission = await Permission.camera.request();
-      final micPermission = await Permission.microphone.request();
-      developer.log(
-        'Permissions - Camera: $cameraPermission, Microphone: $micPermission',
-        name: 'AppCameraController',
-      );
-
-      if (!cameraPermission.isGranted || !micPermission.isGranted) {
-        developer.log(
-          'Permissions denied: camera=$cameraPermission, mic=$micPermission',
-          name: 'AppCameraController',
-        );
-        Get.snackbar(
-          'Permission Denied',
-          'Camera and microphone permissions are required',
-          snackPosition: SnackPosition.BOTTOM,
-        );
-        isProcessing.value = false;
-        return;
-      }
-
-      // Fetch available cameras
-      cameras ??= await availableCameras();
-      if (cameras == null || cameras!.isEmpty) {
-        developer.log('No cameras available', name: 'AppCameraController');
-        Get.snackbar(
-          'Camera Error',
-          'No cameras found',
-          snackPosition: SnackPosition.BOTTOM,
-        );
-        isProcessing.value = false;
-        return;
-      }
-
-      // Dispose existing controller
-      await _safeDisposeController();
-
-      // Initialize new controller
-      developer.log(
-        'Creating CameraController for camera index $selectedCameraIndex',
-        name: 'AppCameraController',
-      );
-      cameraController = CameraController(
-        cameras![selectedCameraIndex],
-        ResolutionPreset.veryHigh,
-        enableAudio: true,
-        imageFormatGroup: ImageFormatGroup.yuv420,
-      );
-
-      developer.log('Initializing camera', name: 'AppCameraController');
-      await cameraController!.initialize().timeout(
-        const Duration(seconds: 5),
-        onTimeout: () {
-          throw CameraException('timeout', 'Camera initialization timed out');
-        },
-      );
-      isCameraInitialized.value = true;
-      developer.log(
-        'Camera initialized: ${cameraController!.value.isInitialized}',
-        name: 'AppCameraController',
-      );
-    } catch (e, stackTrace) {
-      isCameraInitialized.value = false;
-      developer.log(
-        'Camera initialization error: $e',
-        name: 'AppCameraController',
-        stackTrace: stackTrace,
-      );
-      throw e;
-    } finally {
-      isProcessing.value = false;
-    }
-  }
-
-  Future<void> _safeDisposeController() async {
-    developer.log('Disposing camera controller', name: 'AppCameraController');
-    _timer?.cancel();
-    recordingDuration.value = 0;
-    isRecording.value = false;
-    _pressTimer?.cancel();
-    _recordingStartedFromPress = false;
-
-    if (cameraController != null) {
-      try {
-        if (cameraController!.value.isRecordingVideo) {
-          await cameraController!.stopVideoRecording();
-          developer.log(
-            'Stopped video recording during dispose',
-            name: 'AppCameraController',
-          );
-        }
-      } catch (e) {
-        developer.log(
-          'Error stopping video recording during dispose: $e',
-          name: 'AppCameraController',
-        );
-      }
-      try {
-        await cameraController!.dispose();
-        developer.log(
-          'Camera controller disposed',
-          name: 'AppCameraController',
-        );
-      } catch (e) {
-        developer.log(
-          'Error disposing camera controller: $e',
-          name: 'AppCameraController',
-        );
-      }
-      cameraController = null;
-    }
-    isCameraInitialized.value = false;
-  }
-
-  void onResumed() {
-    if (!isCameraInitialized.value && !isProcessing.value) {
-      developer.log(
-        'onResumed: Triggering camera reinitialization',
-        name: 'AppCameraController',
-      );
-      _initCameraWithRetry();
-    }
-  }
-
-  Future<void> switchCamera() async {
-    if (isProcessing.value ||
-        isRecording.value ||
-        cameras == null ||
-        cameras!.length < 2) {
-      developer.log(
-        'Switch camera skipped: processing=$isProcessing, recording=$isRecording, cameras=${cameras?.length}',
-        name: 'AppCameraController',
-      );
-      return;
-    }
-    isProcessing.value = true;
-    isCameraInitialized.value = false;
-
-    try {
-      await _safeDisposeController();
-      selectedCameraIndex = (selectedCameraIndex + 1) % cameras!.length;
-      developer.log(
-        'Switching to camera index $selectedCameraIndex',
-        name: 'AppCameraController',
-      );
-      isProcessing.value = false; // Reset before reinitialization
-      await _initCameraWithRetry(
-        retries: maxInitRetries + 2,
-        delay: const Duration(milliseconds: 500),
-      );
-      if (!isCameraInitialized.value) {
-        throw CameraException(
-          'switch_failed',
-          'Failed to initialize camera after switch',
-        );
-      }
-    } catch (e, stackTrace) {
-      developer.log(
-        'Switch camera failed: $e',
-        name: 'AppCameraController',
-        stackTrace: stackTrace,
-      );
-      Get.snackbar(
-        'Switch Camera Failed',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      isProcessing.value = false; // Reset on failure
-      await _initCameraWithRetry(); // Fallback to reinitialize on failure
-    } finally {
-      isProcessing.value = false;
-    }
-  }
 
   Future<void> capturePhoto() async {
     if (isProcessing.value ||
@@ -355,20 +83,350 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  Future<XFile> _flipImage(XFile image) async {
-    final isFrontCamera =
-        cameras?[selectedCameraIndex].lensDirection ==
-        CameraLensDirection.front;
-    if (!isFrontCamera) return image;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    developer.log(
+      'AppLifecycleState changed: $state',
+      name: 'AppCameraController',
+    );
+    if (cameraController == null && state != AppLifecycleState.resumed) return;
 
-    final fileBytes = await File(image.path).readAsBytes();
-    img.Image imgImage = img.decodeImage(fileBytes)!;
-    imgImage = img.flipHorizontal(imgImage); // Flip horizontally
-    final flippedBytes = img.encodeJpg(imgImage, quality: 100);
-    final tempDir = await getTemporaryDirectory();
-    final flippedPath = '${tempDir.path}/flipped_${p.basename(image.path)}';
-    await File(flippedPath).writeAsBytes(flippedBytes);
-    return XFile(flippedPath);
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _safeDisposeController();
+    } else if (state == AppLifecycleState.resumed) {
+      if (!hasCameraPermissions.value) {
+        developer.log(
+          'Resuming: Skipping camera initialization because permissions are not granted',
+          name: 'AppCameraController',
+        );
+        return;
+      }
+
+      if (!isCameraInitialized.value && !isProcessing.value) {
+        developer.log(
+          'Resuming: Triggering camera reinitialization',
+          name: 'AppCameraController',
+        );
+        _initCameraWithRetry();
+      }
+    }
+  }
+
+  void handlePressEnd() {
+    if (_pressTimer != null && _pressTimer!.isActive) {
+      _pressTimer!.cancel();
+      _pressTimer = null;
+      capturePhoto();
+      return;
+    }
+    if (isRecording.value && _recordingStartedFromPress) {
+      stopVideoRecording();
+    } else {
+      _pressTimer?.cancel();
+      _pressTimer = null;
+    }
+  }
+
+  void handlePressStart() {
+    if (isRecording.value || isProcessing.value) {
+      developer.log(
+        'Handle press start skipped: recording=$isRecording, processing=$isProcessing',
+        name: 'AppCameraController',
+      );
+      return;
+    }
+    _pressTimer?.cancel();
+    _pressTimer = Timer(longPressThreshold, () async {
+      await startVideoRecording();
+    });
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _safeDisposeController();
+    super.onClose();
+  }
+
+  @override
+  Future<void> onInit() async {
+    super.onInit();
+    WidgetsBinding.instance.addObserver(this);
+
+    final permissionsGranted = await requestCameraPermissions();
+    if (permissionsGranted) {
+      try {
+        cameras = await availableCameras(); // preload early
+      } catch (e, stackTrace) {
+        developer.log(
+          'Preloading cameras failed: $e',
+          name: 'AppCameraController',
+          stackTrace: stackTrace,
+        );
+      }
+      await _initCameraWithRetry();
+    } else {
+      initializationFailed.value = true;
+    }
+
+    await _requestGalleryPermission();
+  }
+
+  void onResumed() {
+    if (!hasCameraPermissions.value) {
+      developer.log(
+        'onResumed: Permissions missing, skipping camera reinitialization',
+        name: 'AppCameraController',
+      );
+      return;
+    }
+
+    if (!isCameraInitialized.value && !isProcessing.value) {
+      developer.log(
+        'onResumed: Triggering camera reinitialization',
+        name: 'AppCameraController',
+      );
+      _initCameraWithRetry();
+    }
+  }
+
+  Future<void> openCameraPermissionSettings() async {
+    await openAppSettings();
+  }
+
+  Future<void> pickFromGallery() async {
+    if (isProcessing.value) {
+      developer.log(
+        'Pick from gallery skipped: already processing',
+        name: 'AppCameraController',
+      );
+      return;
+    }
+
+    isProcessing.value = true;
+    try {
+      var galleryPermission = await _requestGalleryPermission();
+
+      if (!galleryPermission.isGranted) {
+        developer.log(
+          'Gallery permission not granted, requesting...',
+          name: 'AppCameraController',
+        );
+        galleryPermission = await _requestGalleryPermission();
+      }
+
+      if (!galleryPermission.isGranted) {
+        developer.log(
+          'Gallery permission denied by user',
+          name: 'AppCameraController',
+        );
+        Get.snackbar(
+          easy.tr('permission_needed'),
+          easy.tr('gallery_permission_needed'),
+          snackPosition: SnackPosition.BOTTOM,
+          duration: const Duration(seconds: 3),
+        );
+
+        isProcessing.value = false;
+        return;
+      }
+
+      // Localized bottom sheet
+      final choice = await showModalBottomSheet<String>(
+        context: Get.context!,
+        backgroundColor: Colors.transparent,
+        builder: (context) => Container(
+          padding: const EdgeInsets.all(20),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 50,
+                height: 5,
+                margin: const EdgeInsets.only(bottom: 15),
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo, color: Colors.blue),
+                title: Text(easy.tr('pick_photo')),
+                onTap: () => Navigator.pop(context, 'photo'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.videocam, color: Colors.deepPurple),
+                title: Text(easy.tr('pick_video')),
+                onTap: () => Navigator.pop(context, 'video'),
+              ),
+              const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Icons.close, color: Colors.red),
+                title: Text(easy.tr('cancel')),
+                onTap: () => Navigator.pop(context, null),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (choice == null) {
+        developer.log(
+          'User canceled gallery choice',
+          name: 'AppCameraController',
+        );
+        isProcessing.value = false;
+        return;
+      }
+
+      final picker = ImagePicker();
+      XFile? file;
+
+      try {
+        if (choice == 'photo') {
+          file = await picker.pickImage(source: ImageSource.gallery);
+        } else if (choice == 'video') {
+          file = await picker.pickVideo(
+            source: ImageSource.gallery,
+            maxDuration: const Duration(minutes: 5),
+          );
+        }
+      } catch (e) {
+        developer.log('ImagePicker error: $e', name: 'AppCameraController');
+        Get.snackbar(
+          easy.tr('error'),
+          easy.tr('gallery_error'),
+          snackPosition: SnackPosition.BOTTOM,
+        );
+
+        isProcessing.value = false;
+        return;
+      }
+
+      if (file == null) {
+        developer.log(
+          'No file selected from gallery',
+          name: 'AppCameraController',
+        );
+        isProcessing.value = false;
+        return;
+      }
+
+      final selectedFile = File(file.path);
+      final isVideo = choice == 'video';
+      developer.log(
+        'Gallery file selected: ${file.path}, isVideo: $isVideo',
+        name: 'AppCameraController',
+      );
+
+      if (isVideo) {
+        final videoController = Get.put(ReviewVideoAndShareController());
+        await videoController.setCapturedVideo(selectedFile);
+        Get.to(
+          () => const ReviewVideoAndShareScreen(),
+          arguments: selectedFile.path,
+        );
+      } else {
+        final reviewController = Get.put(ReviewAndShareController());
+        reviewController.setCapturedImage(selectedFile);
+        Get.to(
+          () => const ReviewAndShareScreen(),
+          arguments: selectedFile.path,
+        );
+      }
+    } catch (e, stackTrace) {
+      developer.log(
+        'Gallery picker error: $e',
+        name: 'AppCameraController',
+        stackTrace: stackTrace,
+      );
+      Get.snackbar(
+        easy.tr('error'),
+        easy.tr('failed_to_open_gallery'),
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isProcessing.value = false;
+      if (!isCameraInitialized.value && !isProcessing.value) {
+        developer.log(
+          'Reinitializing camera after gallery pick',
+          name: 'AppCameraController',
+        );
+        await _initCameraWithRetry();
+      }
+    }
+  }
+
+  Future<bool> requestCameraPermissions() async {
+    developer.log(
+      'requestCameraPermissions called',
+      name: 'AppCameraController',
+    );
+
+    final currentCameraStatus = await Permission.camera.status;
+    developer.log(
+      'Current camera status before request: $currentCameraStatus',
+      name: 'AppCameraController',
+    );
+
+    // If already granted, return immediately
+    if (currentCameraStatus.isGranted) {
+      developer.log(
+        'Camera permission already granted, skipping request',
+        name: 'AppCameraController',
+      );
+      hasCameraPermissions.value = true;
+      isCameraPermissionPermanentlyDenied.value = false;
+      return true;
+    }
+
+    // Request permission via the dedicated method
+    final granted = await _requestCameraPermission();
+    developer.log(
+      'Camera permission request result: $granted, hasCameraPermissions: ${hasCameraPermissions.value}',
+      name: 'AppCameraController',
+    );
+    return granted;
+  }
+
+  Future<bool> requestMicrophonePermission() async {
+    final currentMicStatus = await Permission.microphone.status;
+    if (currentMicStatus.isGranted) {
+      isMicrophonePermissionPermanentlyDenied.value = false;
+      return true;
+    }
+
+    final micPermission = await Permission.microphone.request();
+    isMicrophonePermissionPermanentlyDenied.value =
+        micPermission.isPermanentlyDenied;
+
+    if (!micPermission.isGranted) {
+      Get.snackbar(
+        'Microphone Permission',
+        micPermission.isPermanentlyDenied
+            ? 'Microphone permission is permanently denied. Please enable it from Settings to record video with sound.'
+            : 'Microphone permission is required to record video with sound.',
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 4),
+      );
+    }
+
+    return micPermission.isGranted;
+  }
+
+  // Public method to trigger retry
+  Future<void> retryCameraInitialization() async {
+    developer.log(
+      'retryCameraInitialization called',
+      name: 'AppCameraController',
+    );
+    await _initCameraWithRetry();
   }
 
   Future<void> startVideoRecording() async {
@@ -381,6 +439,16 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
       );
       return;
     }
+
+    final micGranted = await requestMicrophonePermission();
+    if (!micGranted) {
+      developer.log(
+        'Video recording cancelled because microphone permission was not granted',
+        name: 'AppCameraController',
+      );
+      return;
+    }
+
     isProcessing.value = true;
     try {
       await cameraController!.startVideoRecording();
@@ -461,19 +529,6 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
     }
 
     isRecording.value = false;
-
-    if (recordedXFile == null) {
-      developer.log('No recorded file returned', name: 'AppCameraController');
-      Get.snackbar(
-        'Recording Failed',
-        'No recorded file returned',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      isProcessing.value = false;
-      recordingDuration.value = 0;
-      return;
-    }
-
     final tmpPath = recordedXFile.path;
     final tmpFile = File(tmpPath);
 
@@ -698,33 +753,373 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  void handlePressStart() {
-    if (isRecording.value || isProcessing.value) {
+  Future<void> switchCamera() async {
+    if (isProcessing.value ||
+        isRecording.value ||
+        cameras == null ||
+        cameras!.length < 2) {
       developer.log(
-        'Handle press start skipped: recording=$isRecording, processing=$isProcessing',
+        'Switch camera skipped: processing=$isProcessing, recording=$isRecording, cameras=${cameras?.length}',
         name: 'AppCameraController',
       );
       return;
     }
-    _pressTimer?.cancel();
-    _pressTimer = Timer(longPressThreshold, () async {
-      await startVideoRecording();
-    });
+    isProcessing.value = true;
+    isCameraInitialized.value = false;
+
+    try {
+      await _safeDisposeController();
+      selectedCameraIndex = (selectedCameraIndex + 1) % cameras!.length;
+      developer.log(
+        'Switching to camera index $selectedCameraIndex',
+        name: 'AppCameraController',
+      );
+      isProcessing.value = false; // Reset before reinitialization
+      await _initCameraWithRetry(
+        retries: maxInitRetries + 2,
+        delay: const Duration(milliseconds: 500),
+      );
+      if (!isCameraInitialized.value) {
+        throw CameraException(
+          'switch_failed',
+          'Failed to initialize camera after switch',
+        );
+      }
+    } catch (e, stackTrace) {
+      developer.log(
+        'Switch camera failed: $e',
+        name: 'AppCameraController',
+        stackTrace: stackTrace,
+      );
+      Get.snackbar(
+        'Switch Camera Failed',
+        e.toString(),
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      isProcessing.value = false; // Reset on failure
+      await _initCameraWithRetry(); // Fallback to reinitialize on failure
+    } finally {
+      isProcessing.value = false;
+    }
   }
 
-  void handlePressEnd() {
-    if (_pressTimer != null && _pressTimer!.isActive) {
-      _pressTimer!.cancel();
-      _pressTimer = null;
-      capturePhoto();
+  Future<XFile> _flipImage(XFile image) async {
+    final isFrontCamera =
+        cameras?[selectedCameraIndex].lensDirection ==
+        CameraLensDirection.front;
+    if (!isFrontCamera) return image;
+
+    final fileBytes = await File(image.path).readAsBytes();
+    img.Image imgImage = img.decodeImage(fileBytes)!;
+    imgImage = img.flipHorizontal(imgImage); // Flip horizontally
+    final flippedBytes = img.encodeJpg(imgImage, quality: 100);
+    final tempDir = await getTemporaryDirectory();
+    final flippedPath = '${tempDir.path}/flipped_${p.basename(image.path)}';
+    await File(flippedPath).writeAsBytes(flippedBytes);
+    return XFile(flippedPath);
+  }
+
+  Future<void> _initCamera() async {
+    if (isProcessing.value) {
+      developer.log(
+        'Camera initialization skipped: already processing',
+        name: 'AppCameraController',
+      );
       return;
     }
-    if (isRecording.value && _recordingStartedFromPress) {
-      stopVideoRecording();
-    } else {
-      _pressTimer?.cancel();
-      _pressTimer = null;
+    isProcessing.value = true;
+
+    try {
+      developer.log(
+        'Starting camera initialization',
+        name: 'AppCameraController',
+      );
+
+      // Check and request camera permission
+      final currentCameraStatus = await Permission.camera.status;
+      developer.log(
+        'Camera status: $currentCameraStatus (granted: ${currentCameraStatus.isGranted}, permanently denied: ${currentCameraStatus.isPermanentlyDenied})',
+        name: 'AppCameraController',
+      );
+
+      PermissionStatus cameraPermission;
+      if (currentCameraStatus.isGranted) {
+        cameraPermission = currentCameraStatus;
+      } else if (currentCameraStatus.isPermanentlyDenied) {
+        developer.log(
+          'Camera permission is permanently denied',
+          name: 'AppCameraController',
+        );
+        isCameraPermissionPermanentlyDenied.value = true;
+        throw CameraPermissionException(
+          'Camera permission is permanently denied',
+        );
+      } else {
+        developer.log(
+          'Camera permission not granted, requesting...',
+          name: 'AppCameraController',
+        );
+        cameraPermission = await Permission.camera.request();
+        developer.log(
+          'Camera permission response: $cameraPermission',
+          name: 'AppCameraController',
+        );
+      }
+
+      // Check and request microphone permission
+      final currentMicStatus = await Permission.microphone.status;
+      developer.log(
+        'Microphone status: $currentMicStatus (granted: ${currentMicStatus.isGranted}, permanently denied: ${currentMicStatus.isPermanentlyDenied})',
+        name: 'AppCameraController',
+      );
+
+      PermissionStatus micPermission;
+      if (currentMicStatus.isGranted) {
+        micPermission = currentMicStatus;
+      } else if (currentMicStatus.isPermanentlyDenied) {
+        developer.log(
+          'Microphone permission is permanently denied',
+          name: 'AppCameraController',
+        );
+        isMicrophonePermissionPermanentlyDenied.value = true;
+        throw CameraPermissionException(
+          'Microphone permission is permanently denied',
+        );
+      } else {
+        developer.log(
+          'Microphone permission not granted, requesting...',
+          name: 'AppCameraController',
+        );
+        micPermission = await Permission.microphone.request();
+        developer.log(
+          'Microphone permission response: $micPermission',
+          name: 'AppCameraController',
+        );
+      }
+
+      developer.log(
+        'Permissions - Camera: ${cameraPermission.isGranted}, Microphone: ${micPermission.isGranted}',
+        name: 'AppCameraController',
+      );
+
+      if (!cameraPermission.isGranted || !micPermission.isGranted) {
+        developer.log(
+          'Permissions not granted: camera=${cameraPermission.isGranted}, mic=${micPermission.isGranted}',
+          name: 'AppCameraController',
+        );
+
+        final isPermanentDeny =
+            cameraPermission.isPermanentlyDenied ||
+            micPermission.isPermanentlyDenied;
+        final message = isPermanentDeny
+            ? 'Camera and microphone permissions are permanently denied. Please open Settings and enable them.'
+            : 'Camera and microphone permissions are required to use the camera.';
+
+        Get.snackbar(
+          'Permission Denied',
+          message,
+          snackPosition: SnackPosition.BOTTOM,
+          duration: const Duration(seconds: 5),
+        );
+
+        isProcessing.value = false;
+        throw CameraPermissionException(
+          'Camera: ${cameraPermission.isGranted}, Mic: ${micPermission.isGranted}',
+        );
+      }
+
+      // Permissions are granted, proceed with camera initialization
+      developer.log(
+        'Permissions granted, proceeding with camera initialization',
+        name: 'AppCameraController',
+      );
+      hasCameraPermissions.value = true;
+      isCameraPermissionPermanentlyDenied.value = false;
+      isMicrophonePermissionPermanentlyDenied.value = false;
+
+      // Fetch available cameras
+      cameras ??= await availableCameras();
+      if (cameras == null || cameras!.isEmpty) {
+        developer.log('No cameras available', name: 'AppCameraController');
+        Get.snackbar(
+          'Camera Error',
+          'No cameras found',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        isProcessing.value = false;
+        return;
+      }
+
+      // Dispose existing controller
+      await _safeDisposeController();
+
+      // Initialize new controller
+      developer.log(
+        'Creating CameraController for camera index $selectedCameraIndex',
+        name: 'AppCameraController',
+      );
+      cameraController = CameraController(
+        cameras![selectedCameraIndex],
+        ResolutionPreset.veryHigh,
+        enableAudio: true,
+        imageFormatGroup: ImageFormatGroup.yuv420,
+      );
+
+      developer.log('Initializing camera', name: 'AppCameraController');
+      await cameraController!.initialize().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () {
+          throw CameraException('timeout', 'Camera initialization timed out');
+        },
+      );
+      isCameraInitialized.value = true;
+      developer.log(
+        'Camera initialized: ${cameraController!.value.isInitialized}',
+        name: 'AppCameraController',
+      );
+    } catch (e, stackTrace) {
+      isCameraInitialized.value = false;
+      developer.log(
+        'Camera initialization error: $e',
+        name: 'AppCameraController',
+        stackTrace: stackTrace,
+      );
+      rethrow;
+    } finally {
+      isProcessing.value = false;
     }
+  }
+
+  Future<void> _initCameraWithRetry({
+    int retries = maxInitRetries,
+    Duration delay = initRetryDelay,
+  }) async {
+    initializationFailed.value = false;
+    for (int attempt = 1; attempt <= retries; attempt++) {
+      developer.log(
+        'Attempt $attempt of $retries to initialize camera',
+        name: 'AppCameraController',
+      );
+      try {
+        await _initCamera();
+        if (isCameraInitialized.value) {
+          developer.log(
+            'Camera initialized successfully on attempt $attempt',
+            name: 'AppCameraController',
+          );
+          initializationFailed.value = false;
+          return;
+        }
+      } on CameraPermissionException catch (e, stackTrace) {
+        developer.log(
+          'Camera initialization stopped due to permission issue: $e',
+          name: 'AppCameraController',
+          stackTrace: stackTrace,
+        );
+        initializationFailed.value = true;
+        isProcessing.value = false;
+        return;
+      } catch (e, stackTrace) {
+        developer.log(
+          'Camera initialization failed on attempt $attempt: $e',
+          name: 'AppCameraController',
+          stackTrace: stackTrace,
+        );
+      }
+      if (attempt < retries) {
+        await Future.delayed(delay);
+      }
+    }
+    developer.log(
+      'Camera initialization failed after $retries attempts',
+      name: 'AppCameraController',
+    );
+    initializationFailed.value = true;
+    Get.snackbar(
+      'Camera Error',
+      'Failed to initialize camera after $retries attempts. Tap to retry.',
+      snackPosition: SnackPosition.BOTTOM,
+      duration: const Duration(seconds: 5),
+      onTap: (_) => retryCameraInitialization(),
+    );
+  }
+
+  Future<bool> _requestCameraPermission() async {
+    developer.log(
+      'Starting camera permission request',
+      name: 'AppCameraController',
+    );
+
+    final currentCameraStatus = await Permission.camera.status;
+    developer.log(
+      'Current camera status: $currentCameraStatus, isGranted: ${currentCameraStatus.isGranted}, isDenied: ${currentCameraStatus.isDenied}, isPermanentlyDenied: ${currentCameraStatus.isPermanentlyDenied}',
+      name: 'AppCameraController',
+    );
+
+    // If already granted, return immediately
+    if (currentCameraStatus.isGranted) {
+      developer.log(
+        'Camera permission already granted',
+        name: 'AppCameraController',
+      );
+      hasCameraPermissions.value = true;
+      isCameraPermissionPermanentlyDenied.value = false;
+      return true;
+    }
+
+    // Only mark as permanently denied if it actually is
+    if (currentCameraStatus.isPermanentlyDenied) {
+      developer.log(
+        'Camera permission is permanently denied',
+        name: 'AppCameraController',
+      );
+      isCameraPermissionPermanentlyDenied.value = true;
+      hasCameraPermissions.value = false;
+
+      Get.snackbar(
+        'Permission Denied',
+        'Camera permission is permanently denied. Please open Settings and enable it.',
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 5),
+      );
+      return false;
+    }
+
+    // Attempt to request permission
+    developer.log('Requesting camera permission', name: 'AppCameraController');
+    final cameraPermission = await Permission.camera.request();
+
+    developer.log(
+      'Camera permission result: $cameraPermission, isGranted: ${cameraPermission.isGranted}, isPermanentlyDenied: ${cameraPermission.isPermanentlyDenied}',
+      name: 'AppCameraController',
+    );
+
+    isCameraPermissionPermanentlyDenied.value =
+        cameraPermission.isPermanentlyDenied;
+
+    if (!cameraPermission.isGranted) {
+      final message = cameraPermission.isPermanentlyDenied
+          ? 'Camera permission is permanently denied. Please open Settings and enable it.'
+          : 'Camera permission is required to use the camera.';
+
+      Get.snackbar(
+        'Permission Denied',
+        message,
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 5),
+      );
+
+      hasCameraPermissions.value = false;
+      return false;
+    }
+
+    developer.log(
+      'Camera permission granted successfully',
+      name: 'AppCameraController',
+    );
+    hasCameraPermissions.value = true;
+    isCameraPermissionPermanentlyDenied.value = false;
+    return true;
   }
 
   Future<PermissionStatus> _requestGalleryPermission() async {
@@ -769,146 +1164,55 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
       return PermissionStatus.denied;
     }
   }
-Future<void> pickFromGallery() async {
-  if (isProcessing.value) {
-    developer.log('Pick from gallery skipped: already processing', name: 'AppCameraController');
-    return;
-  }
 
-  isProcessing.value = true;
-  try {
-    var galleryPermission = await _requestGalleryPermission();
+  Future<void> _safeDisposeController() async {
+    developer.log('Disposing camera controller', name: 'AppCameraController');
+    _timer?.cancel();
+    recordingDuration.value = 0;
+    isRecording.value = false;
+    _pressTimer?.cancel();
+    _recordingStartedFromPress = false;
 
-    if (!galleryPermission.isGranted) {
-      developer.log('Gallery permission not granted, requesting...', name: 'AppCameraController');
-      galleryPermission = await _requestGalleryPermission();
-    }
-
-    if (!galleryPermission.isGranted) {
-      developer.log('Gallery permission denied by user', name: 'AppCameraController');
-      Get.snackbar(
-        easy.tr('permission_needed'),
-        easy.tr('gallery_permission_needed'),
-        snackPosition: SnackPosition.BOTTOM,
-        duration: const Duration(seconds: 3),
-      );
-
-      isProcessing.value = false;
-      return;
-    }
-
-    // Localized bottom sheet
-    final choice = await showModalBottomSheet<String>(
-      context: Get.context!,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 50,
-              height: 5,
-              margin: const EdgeInsets.only(bottom: 15),
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo, color: Colors.blue),
-              title: Text(easy.tr('pick_photo')),
-              onTap: () => Navigator.pop(context, 'photo'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.videocam, color: Colors.deepPurple),
-              title: Text(easy.tr('pick_video')),
-              onTap: () => Navigator.pop(context, 'video'),
-            ),
-            const SizedBox(height: 10),
-            ListTile(
-              leading: const Icon(Icons.close, color: Colors.red),
-              title: Text(easy.tr('cancel')),
-              onTap: () => Navigator.pop(context, null),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (choice == null) {
-      developer.log('User canceled gallery choice', name: 'AppCameraController');
-      isProcessing.value = false;
-      return;
-    }
-
-    final picker = ImagePicker();
-    XFile? file;
-
-    try {
-      if (choice == 'photo') {
-        file = await picker.pickImage(source: ImageSource.gallery);
-      } else if (choice == 'video') {
-        file = await picker.pickVideo(
-          source: ImageSource.gallery,
-          maxDuration: const Duration(minutes: 5),
+    if (cameraController != null) {
+      try {
+        if (cameraController!.value.isRecordingVideo) {
+          await cameraController!.stopVideoRecording();
+          developer.log(
+            'Stopped video recording during dispose',
+            name: 'AppCameraController',
+          );
+        }
+      } catch (e) {
+        developer.log(
+          'Error stopping video recording during dispose: $e',
+          name: 'AppCameraController',
         );
       }
-    } catch (e) {
-      developer.log('ImagePicker error: $e', name: 'AppCameraController');
-      Get.snackbar(
-        easy.tr('error'),
-        easy.tr('gallery_error'),
-        snackPosition: SnackPosition.BOTTOM,
-      );
-
-      isProcessing.value = false;
-      return;
+      try {
+        await cameraController!.dispose();
+        developer.log(
+          'Camera controller disposed',
+          name: 'AppCameraController',
+        );
+      } catch (e) {
+        developer.log(
+          'Error disposing camera controller: $e',
+          name: 'AppCameraController',
+        );
+      }
+      cameraController = null;
     }
-
-    if (file == null) {
-      developer.log('No file selected from gallery', name: 'AppCameraController');
-      isProcessing.value = false;
-      return;
-    }
-
-    final selectedFile = File(file.path);
-    final isVideo = choice == 'video';
-    developer.log('Gallery file selected: ${file.path}, isVideo: $isVideo', name: 'AppCameraController');
-
-    if (isVideo) {
-      final videoController = Get.put(ReviewVideoAndShareController());
-      await videoController.setCapturedVideo(selectedFile);
-      Get.to(() => const ReviewVideoAndShareScreen(), arguments: selectedFile.path);
-    } else {
-      final reviewController = Get.put(ReviewAndShareController());
-      reviewController.setCapturedImage(selectedFile);
-      Get.to(() => const ReviewAndShareScreen(), arguments: selectedFile.path);
-    }
-  } catch (e, stackTrace) {
-    developer.log('Gallery picker error: $e', name: 'AppCameraController', stackTrace: stackTrace);
-    Get.snackbar(
-      easy.tr('error'),
-      easy.tr('failed_to_open_gallery'),
-      snackPosition: SnackPosition.BOTTOM,
-    );
-  } finally {
-    isProcessing.value = false;
-    if (!isCameraInitialized.value && !isProcessing.value) {
-      developer.log('Reinitializing camera after gallery pick', name: 'AppCameraController');
-      await _initCameraWithRetry();
-    }
+    isCameraInitialized.value = false;
   }
 }
 
+class CameraPermissionException implements Exception {
+  final String message;
+
+  CameraPermissionException([
+    this.message = 'Camera or microphone permission denied',
+  ]);
+
   @override
-  void onClose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _safeDisposeController();
-    super.onClose();
-  }
+  String toString() => message;
 }
