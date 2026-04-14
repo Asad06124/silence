@@ -5,6 +5,23 @@ import 'package:permission_handler/permission_handler.dart';
 class PermissionManager extends GetxService {
   bool _snackbarShown = false;
 
+  Future<void> openAppSettingsIfDenied() async {
+    final permissions = [
+      Permission.camera,
+      Permission.microphone,
+      Permission.photos,
+      Permission.notification,
+      Permission.location,
+    ];
+
+    for (final permission in permissions) {
+      if (await permission.isPermanentlyDenied) {
+        await openAppSettings();
+        break;
+      }
+    }
+  }
+
   Future<void> requestAllRequiredPermissions({int maxRetries = 3}) async {
     final List<Permission> requiredPermissions = [
       Permission.camera,
@@ -59,23 +76,6 @@ class PermissionManager extends GetxService {
             '❌ Final attempt: Some permissions still denied, but not permanently.',
           );
         }
-      }
-    }
-  }
-
-  Future<void> openAppSettingsIfDenied() async {
-    final permissions = [
-      Permission.camera,
-      Permission.microphone,
-      Permission.photos,
-      Permission.notification,
-      Permission.location,
-    ];
-
-    for (final permission in permissions) {
-      if (await permission.isPermanentlyDenied) {
-        await openAppSettings();
-        break;
       }
     }
   }
