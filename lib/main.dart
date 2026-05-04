@@ -27,15 +27,6 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import 'firebase_options.dart';
 
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-
-  developer.log(
-    'Handling background message: ${message.messageId}',
-    name: 'FirebaseMessaging',
-  );
-}
-
 Future<void> main() async {
   debugPrint('Start main: ${DateTime.now()}');
   WidgetsFlutterBinding.ensureInitialized();
@@ -137,6 +128,15 @@ Future<void> main() async {
         : MyApp(initialRoute: AppRoutes.splash),
   );
   debugPrint('After runApp: ${DateTime.now()}');
+}
+
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  developer.log(
+    'Handling background message: ${message.messageId}',
+    name: 'FirebaseMessaging',
+  );
 }
 
 class MyApp extends StatelessWidget {
