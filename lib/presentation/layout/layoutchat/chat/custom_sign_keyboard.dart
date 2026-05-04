@@ -3,8 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:silence/core/constants/sign_language_type.dart';
 import 'package:silence/core/theme/app_colors.dart';
-import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/keyboard_controller.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
+import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/keyboard_controller.dart';
 import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
 
 class SignLanguageKeyboard extends StatelessWidget {
@@ -80,7 +80,9 @@ class SignLanguageKeyboard extends StatelessWidget {
                     ? Get.arguments['otherUid'] as String? ?? ''
                     : '';
                 final chatController = Get.find<ChatController>(tag: otherUid);
-                final scrollOffset = chatController.scrollController.offset;
+                final scrollOffset = chatController.scrollController.hasClients
+                    ? chatController.scrollController.offset
+                    : 0.0;
 
                 showDialog(
                   context: context,
@@ -90,7 +92,9 @@ class SignLanguageKeyboard extends StatelessWidget {
                       FocusScope.of(context).unfocus();
                       Navigator.pop(context);
                       Future.delayed(const Duration(milliseconds: 300), () {
-                        chatController.scrollController.jumpTo(scrollOffset);
+                        if (chatController.scrollController.hasClients) {
+                          chatController.scrollController.jumpTo(scrollOffset);
+                        }
                       });
                     },
                   ),

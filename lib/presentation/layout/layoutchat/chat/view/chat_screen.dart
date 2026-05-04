@@ -1,4 +1,8 @@
+import 'dart:developer' as developer;
+
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:easy_localization/easy_localization.dart' as easy;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -11,14 +15,11 @@ import 'package:silence/core/theme/app_colors.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/custom_sign_keyboard.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/keyboard_controller.dart';
-import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
 import 'package:silence/presentation/layout/layoutchat/widgets/translation_selection_dialog.dart';
+import 'package:silence/presentation/widgets/language_selection_dialogue.dart';
+import 'package:timeago/timeago.dart' as timeago;
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
-import 'dart:developer' as developer;
-import 'package:easy_localization/easy_localization.dart' as easy;
-import 'package:timeago/timeago.dart' as timeago;
-import 'package:easy_localization/easy_localization.dart';
 
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
@@ -43,7 +44,7 @@ class ChatScreen extends StatelessWidget {
       return message; // leave icon untouched
     }
 
-    String _formatLastSeen(DateTime lastSeen) {
+    String formatLastSeen(DateTime lastSeen) {
       final locale =
           EasyLocalization.of(Get.context!)?.locale.languageCode ?? 'en';
       return timeago.format(lastSeen, locale: locale);
@@ -97,39 +98,42 @@ class ChatScreen extends StatelessWidget {
                   ),
                   SizedBox(width: 12.w),
 
-                  /// Avatar with online dot  
+                  /// Avatar with online dot
                   Stack(
                     children: [
                       ClipOval(
                         child: SizedBox(
                           width: 44.r,
                           height: 44.r,
-                          child:  CachedNetworkImage(
-  imageUrl: other?.profileImage ?? '',
-  fit: BoxFit.cover,
-  placeholder: (context, url) => const Center(
-    child: CircularProgressIndicator(
-      color: Colors.white,
-      strokeWidth: 2.0,
-    ),
-  ),
-  errorWidget: (context, url, error) => Container(
-    width: 44.r,
-    height: 44.r,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 2),
-      color: AppColors.primary.withOpacity(0.2),
-    ),
-    child: Center(
-      child: Icon(
-        Icons.person,
-        size: 22.r, // smaller size
-        color: Colors.white,
-      ),
-    ),
-  ),
-)
+                          child: CachedNetworkImage(
+                            imageUrl: other?.profileImage ?? '',
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => const Center(
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.0,
+                              ),
+                            ),
+                            errorWidget: (context, url, error) => Container(
+                              width: 44.r,
+                              height: 44.r,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                                color: AppColors.primary.withOpacity(0.2),
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  Icons.person,
+                                  size: 22.r, // smaller size
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       if (other?.isOnline == true)
@@ -193,7 +197,7 @@ class ChatScreen extends StatelessWidget {
                                             ? easy.tr(
                                                 'last_seen',
                                                 args: [
-                                                  _formatLastSeen(
+                                                  formatLastSeen(
                                                     other.lastSeen!,
                                                   ),
                                                 ],
@@ -211,51 +215,53 @@ class ChatScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                          const Spacer(),
-Obx(() {
-  final isBlocked = controller.isBlockedByMe.value;
+                  const Spacer(),
+                  Obx(() {
+                    final isBlocked = controller.isBlockedByMe.value;
 
-  return Flexible(
-    child: PopupMenuButton<String>(
-      icon: Icon(Icons.more_vert, color: Colors.white),
-      onSelected: (value) async {
-        if (value == "block_toggle") {
-          if (isBlocked) {
-            await controller.blockService.unblockUser(otherUid);
-            Get.snackbar("Success", "User unblocked");
-          } else {
-            await controller.blockService.blockUser(otherUid);
-            Get.snackbar("Success", "User blocked");
-          }
-          await controller.checkBlockStatus();
-        }
-    
-        // if (value == "clear_chat") {
-        //   Get.defaultDialog(
-        //     title: "Clear Chat",
-        //     middleText: "Are you sure you want to clear chat?",
-        //     textConfirm: "Yes",
-        //     textCancel: "No",
-        //     onConfirm: () async {
-        //       Get.back();
-        //       await controller.clearChatForMe();
-        //     },
-        //   );
-        // }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: "block_toggle",
-          child: Text(isBlocked ? "Unblock" : "Block"),
-        ),
-        // PopupMenuItem(
-        //   value: "clear_chat",
-        //   child: Text("Clear Chat"),
-        // ),
-      ],
-    ),
-  );
-})
+                    return Flexible(
+                      child: PopupMenuButton<String>(
+                        icon: Icon(Icons.more_vert, color: Colors.white),
+                        onSelected: (value) async {
+                          if (value == "block_toggle") {
+                            if (isBlocked) {
+                              await controller.blockService.unblockUser(
+                                otherUid,
+                              );
+                              Get.snackbar("Success", "User unblocked");
+                            } else {
+                              await controller.blockService.blockUser(otherUid);
+                              Get.snackbar("Success", "User blocked");
+                            }
+                            await controller.checkBlockStatus();
+                          }
+
+                          // if (value == "clear_chat") {
+                          //   Get.defaultDialog(
+                          //     title: "Clear Chat",
+                          //     middleText: "Are you sure you want to clear chat?",
+                          //     textConfirm: "Yes",
+                          //     textCancel: "No",
+                          //     onConfirm: () async {
+                          //       Get.back();
+                          //       await controller.clearChatForMe();
+                          //     },
+                          //   );
+                          // }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: "block_toggle",
+                            child: Text(isBlocked ? "Unblock" : "Block"),
+                          ),
+                          // PopupMenuItem(
+                          //   value: "clear_chat",
+                          //   child: Text("Clear Chat"),
+                          // ),
+                        ],
+                      ),
+                    );
+                  }),
                 ],
               ),
             );
@@ -461,7 +467,7 @@ Obx(() {
                                 } catch (e) {
                                   Get.snackbar(
                                     easy.tr('Error'),
-                                    easy.tr('Failed to select photo:') + ' $e',
+                                    '${easy.tr('Failed to select photo:')} $e',
                                   );
                                   developer.log(
                                     'Error selecting photo: $e',
@@ -509,7 +515,7 @@ Obx(() {
                                 } catch (e) {
                                   Get.snackbar(
                                     easy.tr('Error'),
-                                    easy.tr('Failed to select video:') + ' $e',
+                                    '${easy.tr('Failed to select video:')} $e',
                                   );
                                   developer.log(
                                     'Error selecting video: $e',
@@ -540,114 +546,137 @@ Obx(() {
                 ),
                 SizedBox(width: 10.w),
 
-              /// Typing Box
-Expanded(
-  child: Container(
-    height: 52.h,
-    padding: EdgeInsets.symmetric(horizontal: 18.w),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(1000.r),
-      border: Border.all(
-        color: const Color(0xFFF3E8FF),
-        width: 1.15,
-      ),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            controller: signKeyboardController.iconScrollController,
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // ✅ Keep fixed width for layout stability
-                SizedBox(
-                  width: 200.w,
-                  child: TextField(
-                    focusNode: inputFocusNode,
-                    controller: controller.inputController,
-                    maxLines: 1,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      hintText: signKeyboardController.selectedSignKeys.isEmpty
-                          ? easy.tr('Type your message...')
-                          : '',
-                      border: InputBorder.none,
+                /// Typing Box
+                Expanded(
+                  child: Container(
+                    height: 52.h,
+                    padding: EdgeInsets.symmetric(horizontal: 18.w),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(1000.r),
+                      border: Border.all(
+                        color: const Color(0xFFF3E8FF),
+                        width: 1.15,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            controller:
+                                signKeyboardController.iconScrollController,
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                // ✅ Keep fixed width for layout stability
+                                SizedBox(
+                                  width: 200.w,
+                                  child: TextField(
+                                    focusNode: inputFocusNode,
+                                    controller: controller.inputController,
+                                    maxLines: 1,
+                                    textInputAction: TextInputAction.done,
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          signKeyboardController
+                                              .selectedSignKeys
+                                              .isEmpty
+                                          ? easy.tr('Type your message...')
+                                          : '',
+                                      border: InputBorder.none,
+                                    ),
+                                  ),
+                                ),
+
+                                // ✅ Wrap icon rendering in Obx to isolate rebuilds
+                                Obx(() {
+                                  final icons =
+                                      signKeyboardController.selectedSignKeys;
+                                  if (icons.isEmpty)
+                                    return const SizedBox.shrink();
+
+                                  return Row(
+                                    children: icons.map((sign) {
+                                      if (sign.assetPath == '__SPACE__') {
+                                        return SizedBox(width: 16.w);
+                                      }
+                                      return Padding(
+                                        padding: EdgeInsets.only(left: 4.w),
+                                        child: Image.asset(
+                                          sign.assetPath,
+                                          width: 40.w,
+                                          height: 40.h,
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, __, ___) =>
+                                              const Icon(
+                                                Icons.error,
+                                                color: Colors.red,
+                                              ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // Hand icon
+                        GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: () {
+                            signKeyboardController.toggleSignKeyboard();
+                            if (signKeyboardController
+                                .isSignKeyboardVisible
+                                .value) {
+                              FocusScope.of(context).unfocus();
+                            }
+                          },
+                          onLongPress: () {
+                            final scrollOffset =
+                                controller.scrollController.hasClients
+                                ? controller.scrollController.offset
+                                : 0.0;
+                            showDialog(
+                              context: context,
+                              builder: (_) => LanguageSelectionDialog(
+                                onLanguageSelected: (SignLanguageType type) {
+                                  signKeyboardController.switchLanguage(type);
+                                  FocusScope.of(context).unfocus();
+                                  Navigator.pop(context);
+                                  Future.delayed(
+                                    const Duration(milliseconds: 300),
+                                    () {
+                                      if (controller
+                                          .scrollController
+                                          .hasClients) {
+                                        controller.scrollController.jumpTo(
+                                          scrollOffset,
+                                        );
+                                      }
+                                    },
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 8.w),
+                            child: SvgPicture.asset(
+                              "assets/icons/hand_icon.svg",
+                              width: 20.w,
+                              height: 20.h,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-
-                // ✅ Wrap icon rendering in Obx to isolate rebuilds
-                Obx(() {
-                  final icons = signKeyboardController.selectedSignKeys;
-                  if (icons.isEmpty) return const SizedBox.shrink();
-
-                  return Row(
-                    children: icons.map((sign) {
-                      if (sign.assetPath == '__SPACE__') {
-                        return SizedBox(width: 16.w);
-                      }
-                      return Padding(
-                        padding: EdgeInsets.only(left: 4.w),
-                        child: Image.asset(
-                          sign.assetPath,
-                          width: 40.w,
-                          height: 40.h,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.error, color: Colors.red),
-                        ),
-                      );
-                    }).toList(),
-                  );
-                }),
-              ],
-            ),
-          ),
-        ),
-
-        // Hand icon
-        GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: () {
-            signKeyboardController.toggleSignKeyboard();
-            if (signKeyboardController.isSignKeyboardVisible.value) {
-              FocusScope.of(context).unfocus();
-            }
-          },
-          onLongPress: () {
-            final scrollOffset = controller.scrollController.offset;
-            showDialog(
-              context: context,
-              builder: (_) => LanguageSelectionDialog(
-                onLanguageSelected: (SignLanguageType type) {
-                  signKeyboardController.switchLanguage(type);
-                  FocusScope.of(context).unfocus();
-                  Navigator.pop(context);
-                  Future.delayed(const Duration(milliseconds: 300), () {
-                    controller.scrollController.jumpTo(scrollOffset);
-                  });
-                },
-              ),
-            );
-          },
-          child: Padding(
-            padding: EdgeInsets.only(left: 8.w),
-            child: SvgPicture.asset(
-              "assets/icons/hand_icon.svg",
-              width: 20.w,
-              height: 20.h,
-            ),
-          ),
-        ),
-      ],
-    ),
-  ),
-),
-SizedBox(width: 10.w),
+                SizedBox(width: 10.w),
 
                 /// Send button
                 GestureDetector(
@@ -686,12 +715,15 @@ SizedBox(width: 10.w),
     );
   }
 
-  static String _formatTime(DateTime t) {
-    final hour = t.hour;
-    final minute = t.minute.toString().padLeft(2, '0');
-    final suffix = hour >= 12 ? 'PM' : 'AM';
-    final h = hour % 12 == 0 ? 12 : hour % 12;
-    return '$h:$minute $suffix';
+  static String _formatDateHeader(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final messageDate = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(messageDate).inDays;
+
+    if (diff == 0) return '${easy.tr("today")}, ${_humanReadableDate(d)}';
+    if (diff == 1) return '${easy.tr("yesterday")}, ${_humanReadableDate(d)}';
+    return '${_humanReadableDate(d)}, ${d.year}';
   }
 
   static String _formatLastSeen(DateTime d) {
@@ -718,15 +750,12 @@ SizedBox(width: 10.w),
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
-  static String _formatDateHeader(DateTime d) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final messageDate = DateTime(d.year, d.month, d.day);
-    final diff = today.difference(messageDate).inDays;
-
-    if (diff == 0) return '${easy.tr("today")}, ${_humanReadableDate(d)}';
-    if (diff == 1) return '${easy.tr("yesterday")}, ${_humanReadableDate(d)}';
-    return '${_humanReadableDate(d)}, ${d.year}';
+  static String _formatTime(DateTime t) {
+    final hour = t.hour;
+    final minute = t.minute.toString().padLeft(2, '0');
+    final suffix = hour >= 12 ? 'PM' : 'AM';
+    final h = hour % 12 == 0 ? 12 : hour % 12;
+    return '$h:$minute $suffix';
   }
 
   static String _humanReadableDate(DateTime d) {
@@ -759,107 +788,6 @@ class MediaViewerScreen extends StatefulWidget {
   State<MediaViewerScreen> createState() => _MediaViewerScreenState();
 }
 
-class _MediaViewerScreenState extends State<MediaViewerScreen> {
-  VideoPlayerController? _videoController;
-  bool _isInitialized = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.type == 'video') {
-      _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-        ..initialize()
-            .then((_) {
-              if (mounted) {
-                setState(() {
-                  _isInitialized = true;
-                });
-              }
-            })
-            .catchError((e) {
-              developer.log(
-                'Error initializing video: $e',
-                name: 'MediaViewerScreen',
-              );
-              Get.snackbar('Error', 'Failed to load video');
-            });
-    }
-  }
-
-  @override
-  void dispose() {
-    _videoController?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          Center(
-            child: widget.type == 'image'
-                ? CachedNetworkImage(
-                    imageUrl: widget.url,
-                    fit: BoxFit.contain,
-                    placeholder: (context, url) => const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    ),
-                    errorWidget: (context, url, error) =>
-                        const Icon(Icons.error, color: Colors.white, size: 40),
-                  )
-                : _isInitialized && _videoController != null
-                ? AspectRatio(
-                    aspectRatio: _videoController!.value.aspectRatio,
-                    child: VideoPlayer(_videoController!),
-                  )
-                : const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
-                  ),
-          ),
-          if (widget.type == 'video' && _isInitialized)
-            Center(
-              child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    if (_videoController!.value.isPlaying) {
-                      _videoController!.pause();
-                    } else {
-                      _videoController!.play();
-                    }
-                  });
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.4),
-                    shape: BoxShape.circle,
-                  ),
-                  padding: EdgeInsets.all(10.w),
-                  child: Icon(
-                    _videoController!.value.isPlaying
-                        ? Icons.pause
-                        : Icons.play_arrow,
-                    color: Colors.white,
-                    size: 60.sp,
-                  ),
-                ),
-              ),
-            ),
-          Positioned(
-            top: 40.h,
-            left: 16.w,
-            child: IconButton(
-              icon: Icon(Icons.close, color: Colors.white, size: 30.sp),
-              onPressed: () => Navigator.pop(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// RECEIVER TILE
 ///
 ///
@@ -883,102 +811,6 @@ class ReceiverTile extends StatelessWidget {
     required this.otherUid,
     required this.onTranslationSelected,
   });
-
-  void _showTranslationDialog(BuildContext context, ChatController controller) {
-    Get.dialog(
-      TranslationSelectionDialog(
-        messageId: messageId,
-        messageText: message,
-        onTranslationSelected: (translatedText, language) async {
-          final langCode = language == 'English'
-              ? 'en'
-              : language == 'Arabic'
-              ? 'ar'
-              : language == 'Hebrew'
-              ? 'he'
-              : language == 'American Sign Language'
-              ? 'asl'
-              : language == 'Arabic Sign Language'
-              ? 'arsl'
-              : 'isl';
-          try {
-            if (type == 'text' && ['asl', 'arsl', 'isl'].contains(langCode)) {
-              await controller.translationController.translateMessageToIcons(
-                messageId,
-                message,
-                langCode,
-              );
-              final translated =
-                  controller.translationController.getTranslation(messageId) ??
-                  message;
-              await onTranslationSelected(translated, language);
-            } else if (type == 'icon' &&
-                ['en', 'ar', 'he'].contains(langCode)) {
-              final iconIds = message
-                  .split(',')
-                  .where((id) => id.isNotEmpty)
-                  .toList();
-              final nativeLang = iconIds.isNotEmpty
-                  ? iconIds[0].startsWith('asl_')
-                        ? 'en'
-                        : iconIds[0].startsWith('arsl_')
-                        ? 'ar'
-                        : 'he'
-                  : 'en';
-              final nativeText = await controller.translationController
-                  .translateIconsToText(iconIds, nativeLang);
-              String translated;
-              if (langCode == nativeLang) {
-                translated = nativeText;
-              } else {
-                final tempMessageId =
-                    'temp_${DateTime.now().millisecondsSinceEpoch}';
-                await controller.translationController.translateMessage(
-                  tempMessageId,
-                  nativeText,
-                  langCode,
-                );
-                translated =
-                    controller.translationController.getTranslation(
-                      tempMessageId,
-                    ) ??
-                    nativeText;
-                controller.translationController.clearTranslation(
-                  tempMessageId,
-                );
-              }
-              controller.translationController.storeTranslation(
-                messageId,
-                translated,
-                langCode,
-                'text',
-              );
-              await onTranslationSelected(translated, language);
-            } else {
-              await controller.translationController.translateMessage(
-                messageId,
-                message,
-                langCode,
-              );
-              final translated =
-                  controller.translationController.getTranslation(messageId) ??
-                  message;
-              await onTranslationSelected(translated, language);
-            }
-            controller.update();
-            logger.d(
-              'Translation selected: $translatedText ($language) for messageId: $messageId',
-            );
-          } catch (e) {
-            logger.e('Translation failed for messageId: $messageId', error: e);
-            Get.snackbar('Error', 'Translation failed: $e');
-          }
-        },
-        otherUid: otherUid,
-        type: type,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1168,112 +1000,112 @@ class ReceiverTile extends StatelessWidget {
     );
   }
 
+  Widget _buildIconWrap(String message, String translationType) {
+    // ---------- 1. Text-only translation ----------
+    if (translationType != 'icon') {
+      return Text(
+        message,
+        style: TextStyle(
+          fontFamily: "Poppins",
+          fontWeight: FontWeight.w400,
+          fontSize: 14.sp,
+          color: Colors.grey,
+          height: 1.0,
+        ),
+      );
+    }
 
-Widget _buildIconWrap(String message, String translationType) {
-  // ---------- 1. Text-only translation ----------
-  if (translationType != 'icon') {
-    return Text(
-      message,
-      style: TextStyle(
-        fontFamily: "Poppins",
-        fontWeight: FontWeight.w400,
-        fontSize: 14.sp,
-        color: Colors.grey,
-        height: 1.0,
+    // ---------- 2. Icon translation ----------
+    final rawIcons = message.isEmpty
+        ? []
+        : message.split(',').where((id) => id.isNotEmpty).toList();
+    if (rawIcons.isEmpty) return const SizedBox.shrink();
+
+    // ---- Step 1: Group by __NEWLINE__ → list of words ----
+    final List<List<String>> words = [];
+    List<String> currentWord = [];
+
+    for (var id in rawIcons) {
+      if (id == '__NEWLINE__') {
+        if (currentWord.isNotEmpty) {
+          words.add(currentWord);
+          currentWord = [];
+        }
+      } else {
+        currentWord.add(id);
+      }
+    }
+    if (currentWord.isNotEmpty) words.add(currentWord);
+
+    // ---- Step 2: Detect language & RTL from first real icon ----
+    final firstIcon = rawIcons.firstWhere(
+      (id) => !id.startsWith('__'),
+      orElse: () => 'asl_a',
+    );
+    final lang = firstIcon.split('_').first.toLowerCase();
+    final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
+
+    // ---- Step 3: KEEP ORIGINAL ORDER → first word = first line ----
+    final displayWords = words;
+
+    // ---- Step 4: Build each word (reverse icons manually if RTL) ----
+    final List<Widget> wordWidgets = displayWords.map((wordIcons) {
+      final icons = isRtl ? wordIcons.reversed.toList() : wordIcons;
+
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: isRtl
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        children: icons.map((id) {
+          if (id == '__SPACE__') return SizedBox(width: 16.w);
+
+          final parts = id.trim().split('_');
+          if (parts.length < 2) {
+            logger.w('Invalid icon ID: $id');
+            return const Icon(Icons.error, color: Colors.red);
+          }
+
+          final language = parts[0].toLowerCase();
+          final iconName = language == 'isl'
+              ? id.replaceFirst('isl_', '')
+              : parts.sublist(1).join('_');
+
+          final assetPath = 'assets/keyboard/$language/$iconName.webp';
+
+          return Image.asset(
+            assetPath,
+            width: 40.w,
+            height: 40.h,
+            fit: BoxFit.contain,
+            errorBuilder: (c, e, s) =>
+                const Icon(Icons.error, color: Colors.red),
+          );
+        }).toList(),
+      );
+    }).toList();
+
+    // ---- Step 5: Stack words vertically with alignment ----
+    return Align(
+      alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment: isRtl
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: wordWidgets.asMap().entries.map((entry) {
+          final widget = entry.value;
+          return entry.key < wordWidgets.length - 1
+              ? Column(
+                  children: [
+                    widget,
+                    SizedBox(height: 12.h),
+                  ],
+                )
+              : widget;
+        }).toList(),
       ),
     );
   }
-
-  // ---------- 2. Icon translation ----------
-  final rawIcons = message.isEmpty
-      ? []
-      : message.split(',').where((id) => id.isNotEmpty).toList();
-  if (rawIcons.isEmpty) return const SizedBox.shrink();
-
-  // ---- Step 1: Group by __NEWLINE__ → list of words ----
-  final List<List<String>> words = [];
-  List<String> currentWord = [];
-
-  for (var id in rawIcons) {
-    if (id == '__NEWLINE__') {
-      if (currentWord.isNotEmpty) {
-        words.add(currentWord);
-        currentWord = [];
-      }
-    } else {
-      currentWord.add(id);
-    }
-  }
-  if (currentWord.isNotEmpty) words.add(currentWord);
-
-  // ---- Step 2: Detect language & RTL from first real icon ----
-  final firstIcon = rawIcons.firstWhere(
-    (id) => !id.startsWith('__'),
-    orElse: () => 'asl_a',
-  );
-  final lang = firstIcon.split('_').first.toLowerCase();
-  final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
-
-  // ---- Step 3: KEEP ORIGINAL ORDER → first word = first line ----
-  final displayWords = words;
-
-  // ---- Step 4: Build each word (reverse icons manually if RTL) ----
-  final List<Widget> wordWidgets = displayWords.map((wordIcons) {
-    final icons = isRtl ? wordIcons.reversed.toList() : wordIcons;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: isRtl ? MainAxisAlignment.end : MainAxisAlignment.start,
-      children: icons.map((id) {
-        if (id == '__SPACE__') return SizedBox(width: 16.w);
-
-        final parts = id.trim().split('_');
-        if (parts.length < 2) {
-          logger.w('Invalid icon ID: $id');
-          return const Icon(Icons.error, color: Colors.red);
-        }
-
-        final language = parts[0].toLowerCase();
-        final iconName = language == 'isl'
-            ? id.replaceFirst('isl_', '')
-            : parts.sublist(1).join('_');
-
-        final assetPath = 'assets/keyboard/$language/$iconName.webp';
-
-        return Image.asset(
-          assetPath,
-          width: 40.w,
-          height: 40.h,
-          fit: BoxFit.contain,
-          errorBuilder: (c, e, s) => const Icon(Icons.error, color: Colors.red),
-        );
-      }).toList(),
-    );
-  }).toList();
-
-  // ---- Step 5: Stack words vertically with alignment ----
-  return Align(
-    alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
-    child: Column(
-      crossAxisAlignment: isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: wordWidgets
-          .asMap()
-          .entries
-          .map((entry) {
-            final widget = entry.value;
-            return entry.key < wordWidgets.length - 1
-                ? Column(
-                    children: [
-                      widget,
-                      SizedBox(height: 12.h),
-                    ],
-                  )
-                : widget;
-          })
-          .toList(),
-    ),
-  );
-}
 
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
@@ -1311,30 +1143,6 @@ Widget _buildIconWrap(String message, String translationType) {
       ),
     );
   }
-}
-
-class SenderTile extends StatelessWidget {
-  final String name;
-  final String message;
-  final String messageId;
-  final String time;
-  final bool isSeen;
-  final String type;
-  final String otherUid;
-  final Function(String, String) onTranslationSelected;
-  final Logger logger = Logger(printer: PrettyPrinter(methodCount: 2));
-
-  SenderTile({
-    super.key,
-    required this.name,
-    required this.message,
-    required this.messageId,
-    required this.time,
-    required this.isSeen,
-    required this.type,
-    required this.otherUid,
-    required this.onTranslationSelected,
-  });
 
   void _showTranslationDialog(BuildContext context, ChatController controller) {
     Get.dialog(
@@ -1431,6 +1239,30 @@ class SenderTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class SenderTile extends StatelessWidget {
+  final String name;
+  final String message;
+  final String messageId;
+  final String time;
+  final bool isSeen;
+  final String type;
+  final String otherUid;
+  final Function(String, String) onTranslationSelected;
+  final Logger logger = Logger(printer: PrettyPrinter(methodCount: 2));
+
+  SenderTile({
+    super.key,
+    required this.name,
+    required this.message,
+    required this.messageId,
+    required this.time,
+    required this.isSeen,
+    required this.type,
+    required this.otherUid,
+    required this.onTranslationSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1503,7 +1335,8 @@ class SenderTile extends StatelessWidget {
                             color: Colors.white,
                             height: 1.0,
                           ),
-                        ), SizedBox(height: 6.h),
+                        ),
+                        SizedBox(height: 6.h),
                         Obx(() {
                           final translatedValue = controller
                               .translationController
@@ -1531,7 +1364,8 @@ class SenderTile extends StatelessWidget {
                               ),
                             ),
                           );
-                        }), SizedBox(height: 12.h),
+                        }),
+                        SizedBox(height: 12.h),
                         Obx(() {
                           final lang = controller.translationController
                               .getLanguage(messageId);
@@ -1636,114 +1470,110 @@ class SenderTile extends StatelessWidget {
     );
   }
 
-
-  
   Widget _buildIconWrap(String message, String translationType) {
-  if (translationType != 'icon') {
-    return Text(
-      message,
-      style: TextStyle(
-        fontFamily: "Poppins",
-        fontWeight: FontWeight.w400,
-        fontSize: 14.sp,
-        color: Colors.grey[300],
-        height: 1.0,
+    if (translationType != 'icon') {
+      return Text(
+        message,
+        style: TextStyle(
+          fontFamily: "Poppins",
+          fontWeight: FontWeight.w400,
+          fontSize: 14.sp,
+          color: Colors.grey[300],
+          height: 1.0,
+        ),
+      );
+    }
+
+    final rawIcons = message.isEmpty
+        ? []
+        : message.split(',').where((id) => id.isNotEmpty).toList();
+    if (rawIcons.isEmpty) return const SizedBox.shrink();
+
+    // Step 1: Group by __NEWLINE__ → list of words
+    final List<List<String>> words = [];
+    List<String> currentWord = [];
+
+    for (var id in rawIcons) {
+      if (id == '__NEWLINE__') {
+        if (currentWord.isNotEmpty) {
+          words.add(currentWord);
+          currentWord = [];
+        }
+      } else {
+        currentWord.add(id);
+      }
+    }
+    if (currentWord.isNotEmpty) words.add(currentWord);
+
+    // Step 2: Detect language from first real icon
+    final firstIcon = rawIcons.firstWhere(
+      (id) => !id.startsWith('__'),
+      orElse: () => 'asl_a',
+    );
+    final lang = firstIcon.split('_').first.toLowerCase();
+    final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
+
+    // Step 3: KEEP ORIGINAL ORDER → first word = first line
+    final displayWords = words;
+
+    // Step 4: Build each word (reverse icons manually if RTL)
+    final List<Widget> wordWidgets = displayWords.map((wordIcons) {
+      final icons = isRtl ? wordIcons.reversed.toList() : wordIcons;
+
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: isRtl
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        children: icons.map((id) {
+          if (id == '__SPACE__') return SizedBox(width: 16.w);
+
+          final parts = id.trim().split('_');
+          if (parts.length < 2) {
+            logger.w('Invalid icon ID: $id');
+            return const Icon(Icons.error, color: Colors.red);
+          }
+
+          final language = parts[0].toLowerCase();
+          final iconName = language == 'isl'
+              ? id.replaceFirst('isl_', '')
+              : parts.sublist(1).join('_');
+
+          final assetPath = 'assets/keyboard/$language/$iconName.webp';
+
+          return Image.asset(
+            assetPath,
+            width: 40.w,
+            height: 40.h,
+            fit: BoxFit.contain,
+            errorBuilder: (c, e, s) =>
+                const Icon(Icons.error, color: Colors.red),
+          );
+        }).toList(),
+      );
+    }).toList();
+
+    // Step 5: Stack words vertically with alignment
+    return Align(
+      alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment: isRtl
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: wordWidgets.asMap().entries.map((entry) {
+          final widget = entry.value;
+          return entry.key < wordWidgets.length - 1
+              ? Column(
+                  children: [
+                    widget,
+                    SizedBox(height: 12.h),
+                  ],
+                )
+              : widget;
+        }).toList(),
       ),
     );
   }
-
-  final rawIcons = message.isEmpty
-      ? []
-      : message.split(',').where((id) => id.isNotEmpty).toList();
-  if (rawIcons.isEmpty) return const SizedBox.shrink();
-
-  // Step 1: Group by __NEWLINE__ → list of words
-  final List<List<String>> words = [];
-  List<String> currentWord = [];
-
-  for (var id in rawIcons) {
-    if (id == '__NEWLINE__') {
-      if (currentWord.isNotEmpty) {
-        words.add(currentWord);
-        currentWord = [];
-      }
-    } else {
-      currentWord.add(id);
-    }
-  }
-  if (currentWord.isNotEmpty) words.add(currentWord);
-
-  // Step 2: Detect language from first real icon
-  final firstIcon = rawIcons.firstWhere(
-    (id) => !id.startsWith('__'),
-    orElse: () => 'asl_a',
-  );
-  final lang = firstIcon.split('_').first.toLowerCase();
-  final isRtl = ['ar', 'arsl', 'he', 'isl'].contains(lang);
-
-  // Step 3: KEEP ORIGINAL ORDER → first word = first line
-  final displayWords = words;
-
-  // Step 4: Build each word (reverse icons manually if RTL)
-  final List<Widget> wordWidgets = displayWords.map((wordIcons) {
-    final icons = isRtl ? wordIcons.reversed.toList() : wordIcons;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: isRtl ? MainAxisAlignment.end : MainAxisAlignment.start,
-      children: icons.map((id) {
-        if (id == '__SPACE__') return SizedBox(width: 16.w);
-
-        final parts = id.trim().split('_');
-        if (parts.length < 2) {
-          logger.w('Invalid icon ID: $id');
-          return const Icon(Icons.error, color: Colors.red);
-        }
-
-        final language = parts[0].toLowerCase();
-        final iconName = language == 'isl'
-            ? id.replaceFirst('isl_', '')
-            : parts.sublist(1).join('_');
-
-        final assetPath = 'assets/keyboard/$language/$iconName.webp';
-
-        return Image.asset(
-          assetPath,
-          width: 40.w,
-          height: 40.h,
-          fit: BoxFit.contain,
-          errorBuilder: (c, e, s) => const Icon(Icons.error, color: Colors.red),
-        );
-      }).toList(),
-    );
-  }).toList();
-
-  // Step 5: Stack words vertically with alignment
-  return Align(
-    alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
-    child: Column(
-      crossAxisAlignment: isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: wordWidgets
-          .asMap()
-          .entries
-          .map((entry) {
-            final widget = entry.value;
-            return entry.key < wordWidgets.length - 1
-                ? Column(
-                    children: [
-                      widget,
-                      SizedBox(height: 12.h),
-                    ],
-                  )
-                : widget;
-          })
-          .toList(),
-    ),
-  );
-}
-
-
-
 
   Widget _buildMediaTile(String message, String type) {
     return GestureDetector(
@@ -1780,5 +1610,202 @@ class SenderTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _showTranslationDialog(BuildContext context, ChatController controller) {
+    Get.dialog(
+      TranslationSelectionDialog(
+        messageId: messageId,
+        messageText: message,
+        onTranslationSelected: (translatedText, language) async {
+          final langCode = language == 'English'
+              ? 'en'
+              : language == 'Arabic'
+              ? 'ar'
+              : language == 'Hebrew'
+              ? 'he'
+              : language == 'American Sign Language'
+              ? 'asl'
+              : language == 'Arabic Sign Language'
+              ? 'arsl'
+              : 'isl';
+          try {
+            if (type == 'text' && ['asl', 'arsl', 'isl'].contains(langCode)) {
+              await controller.translationController.translateMessageToIcons(
+                messageId,
+                message,
+                langCode,
+              );
+              final translated =
+                  controller.translationController.getTranslation(messageId) ??
+                  message;
+              await onTranslationSelected(translated, language);
+            } else if (type == 'icon' &&
+                ['en', 'ar', 'he'].contains(langCode)) {
+              final iconIds = message
+                  .split(',')
+                  .where((id) => id.isNotEmpty)
+                  .toList();
+              final nativeLang = iconIds.isNotEmpty
+                  ? iconIds[0].startsWith('asl_')
+                        ? 'en'
+                        : iconIds[0].startsWith('arsl_')
+                        ? 'ar'
+                        : 'he'
+                  : 'en';
+              final nativeText = await controller.translationController
+                  .translateIconsToText(iconIds, nativeLang);
+              String translated;
+              if (langCode == nativeLang) {
+                translated = nativeText;
+              } else {
+                final tempMessageId =
+                    'temp_${DateTime.now().millisecondsSinceEpoch}';
+                await controller.translationController.translateMessage(
+                  tempMessageId,
+                  nativeText,
+                  langCode,
+                );
+                translated =
+                    controller.translationController.getTranslation(
+                      tempMessageId,
+                    ) ??
+                    nativeText;
+                controller.translationController.clearTranslation(
+                  tempMessageId,
+                );
+              }
+              controller.translationController.storeTranslation(
+                messageId,
+                translated,
+                langCode,
+                'text',
+              );
+              await onTranslationSelected(translated, language);
+            } else {
+              await controller.translationController.translateMessage(
+                messageId,
+                message,
+                langCode,
+              );
+              final translated =
+                  controller.translationController.getTranslation(messageId) ??
+                  message;
+              await onTranslationSelected(translated, language);
+            }
+            controller.update();
+            logger.d(
+              'Translation selected: $translatedText ($language) for messageId: $messageId',
+            );
+          } catch (e) {
+            logger.e('Translation failed for messageId: $messageId', error: e);
+            Get.snackbar('Error', 'Translation failed: $e');
+          }
+        },
+        otherUid: otherUid,
+        type: type,
+      ),
+    );
+  }
+}
+
+class _MediaViewerScreenState extends State<MediaViewerScreen> {
+  VideoPlayerController? _videoController;
+  bool _isInitialized = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Center(
+            child: widget.type == 'image'
+                ? CachedNetworkImage(
+                    imageUrl: widget.url,
+                    fit: BoxFit.contain,
+                    placeholder: (context, url) => const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    ),
+                    errorWidget: (context, url, error) =>
+                        const Icon(Icons.error, color: Colors.white, size: 40),
+                  )
+                : _isInitialized && _videoController != null
+                ? AspectRatio(
+                    aspectRatio: _videoController!.value.aspectRatio,
+                    child: VideoPlayer(_videoController!),
+                  )
+                : const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
+          ),
+          if (widget.type == 'video' && _isInitialized)
+            Center(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    if (_videoController!.value.isPlaying) {
+                      _videoController!.pause();
+                    } else {
+                      _videoController!.play();
+                    }
+                  });
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.4),
+                    shape: BoxShape.circle,
+                  ),
+                  padding: EdgeInsets.all(10.w),
+                  child: Icon(
+                    _videoController!.value.isPlaying
+                        ? Icons.pause
+                        : Icons.play_arrow,
+                    color: Colors.white,
+                    size: 60.sp,
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            top: 40.h,
+            left: 16.w,
+            child: IconButton(
+              icon: Icon(Icons.close, color: Colors.white, size: 30.sp),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.type == 'video') {
+      _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+        ..initialize()
+            .then((_) {
+              if (mounted) {
+                setState(() {
+                  _isInitialized = true;
+                });
+              }
+            })
+            .catchError((e) {
+              developer.log(
+                'Error initializing video: $e',
+                name: 'MediaViewerScreen',
+              );
+              Get.snackbar('Error', 'Failed to load video');
+            });
+    }
   }
 }

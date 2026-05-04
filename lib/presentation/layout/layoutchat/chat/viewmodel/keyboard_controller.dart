@@ -1,8 +1,7 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
-import 'package:flutter/services.dart';
 import 'package:silence/core/constants/sign_language_type.dart';
 import 'package:silence/presentation/layout/layoutchat/chat/viewmodel/chat_controller.dart';
 
@@ -26,55 +25,6 @@ class SignKeyboardController extends GetxController {
 
   final ScrollController iconScrollController = ScrollController();
 
-  @override
-  void onInit() {
-    super.onInit();
-    Future.delayed(Duration.zero, () => switchLanguage(currentSignLanguage.value));
-  }
-
-  Future<void> switchLanguage(SignLanguageType type) async {
-    log.i('Switching language to: $type');
-    isLoadingKeyboard.value = true;
-    currentSignLanguage.value = type;
-
-    // ✅ Flip icons only for Arabic
-    isRtlLanguage.value = type == SignLanguageType.arabic;
-
-    final folder = switch (type) {
-      SignLanguageType.english => 'asl',
-      SignLanguageType.arabic => 'arsl',
-      SignLanguageType.israel => 'isl',
-    };
-
-    final iconPath = 'assets/keyboard/$folder';
-    final manifestContent = await rootBundle.loadString('AssetManifest.json');
-    final Map<String, dynamic> manifestMap = Map<String, dynamic>.from(
-      await Future.value(manifestContent.isNotEmpty ? json.decode(manifestContent) : {}),
-    );
-
-    final iconFiles = manifestMap.keys
-        .where((path) => path.startsWith(iconPath) && path.endsWith('.webp'))
-        .toList();
-
-    if (iconFiles.isEmpty) {
-      log.w('No icons found in $iconPath');
-    }
-
-    final loadedSigns = iconFiles.map((path) {
-      final filename = path.split('/').last.split('.').first;
-      return SignKey(assetPath: path, insertText: filename);
-    }).toList();
-
-    log.i('Loaded ${loadedSigns.length} icons from $iconPath');
-    signs.assignAll(loadedSigns);
-    isLoadingKeyboard.value = false;
-  }
-
-  void toggleSignKeyboard() {
-    isSignKeyboardVisible.value = !isSignKeyboardVisible.value;
-    log.i('Toggled sign keyboard: ${isSignKeyboardVisible.value}');
-  }
-
   void addIconToInput(String assetPath, String insertText) {
     if (assetPath == '__SPACE__') {
       selectedSignKeys.add(SignKey(assetPath: '__SPACE__', insertText: ' '));
@@ -94,6 +44,21 @@ class SignKeyboardController extends GetxController {
         );
       }
     });
+  }
+
+  @override
+  void dispose() {
+    iconScrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    Future.delayed(
+      Duration.zero,
+      () => switchLanguage(currentSignLanguage.value),
+    );
   }
 
   void removeLastIcon() {
@@ -140,9 +105,58 @@ class SignKeyboardController extends GetxController {
     log.i('Cleared selectedSignKeys');
   }
 
-  @override
-  void dispose() {
-    iconScrollController.dispose();
-    super.dispose();
+  Future<void> switchLanguage(SignLanguageType type) async {
+    log.i('Switching language to: $type');
+    isLoadingKeyboard.value = true;
+    currentSignLanguage.value = type;
+
+    // ✅ Flip icons only for Arabic
+    isRtlLanguage.value = type == SignLanguageType.arabic;
+
+    final folder = switch (type) {
+      SignLanguageType.english => 'asl',
+      SignLanguageType.arabic => 'arsl',
+      SignLanguageType.israel => 'isl',
+    };
+
+    final iconPath = 'assets/keyboard/$folder';
+    try {
+      // AssetManifest API is more reliable across platforms than manually parsing JSON.
+      final assetManifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final iconFiles =
+          assetManifest
+              .listAssets()
+              .where(
+                (path) => path.startsWith(iconPath) && path.endsWith('.webp'),
+              )
+              .toList()
+            ..sort();
+
+      if (iconFiles.isEmpty) {
+        log.w('No icons found in $iconPath');
+      }
+
+      final loadedSigns = iconFiles.map((path) {
+        final filename = path.split('/').last.split('.').first;
+        return SignKey(assetPath: path, insertText: filename);
+      }).toList();
+
+      log.i('Loaded ${loadedSigns.length} icons from $iconPath');
+      signs.assignAll(loadedSigns);
+    } catch (e, stack) {
+      log.e(
+        'Failed to load sign keyboard assets for $iconPath',
+        error: e,
+        stackTrace: stack,
+      );
+      signs.clear();
+    } finally {
+      isLoadingKeyboard.value = false;
+    }
+  }
+
+  void toggleSignKeyboard() {
+    isSignKeyboardVisible.value = !isSignKeyboardVisible.value;
+    log.i('Toggled sign keyboard: ${isSignKeyboardVisible.value}');
   }
 }
