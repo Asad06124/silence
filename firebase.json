@@ -1,35 +1,44 @@
 {
-  "flutter": {
-    "platforms": {
-      "android": {
-        "default": {
-          "projectId": "silence-23762",
-          "appId": "1:980732855121:android:01024683c499b0bc76c970",
-          "fileOutput": "android/app/google-services.json"
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "appId": "1:980732855121:android:5e736ff9c8c8bacd76c970",
+                    "fileOutput": "android/app/google-services.json",
+                    "projectId": "silence-23762"
+                }
+            },
+            "dart": {
+                "lib/firebase_options.dart": {
+                    "configurations": {
+                        "android": "1:980732855121:android:5e736ff9c8c8bacd76c970",
+                        "ios": "1:980732855121:ios:fd9a492c08e9b23976c970",
+                        "web": "1:980732855121:web:a741b57fedab718c76c970"
+                    },
+                    "projectId": "silence-23762"
+                }
+            },
+            "ios": {
+                "default": {
+                    "appId": "1:980732855121:ios:fd9a492c08e9b23976c970",
+                    "fileOutput": "ios/Runner/GoogleService-Info.plist",
+                    "projectId": "silence-23762",
+                    "uploadDebugSymbols": false
+                }
+            }
         }
-      },
-      "dart": {
-        "lib/firebase_options.dart": {
-          "projectId": "silence-23762",
-          "configurations": {
-            "android": "1:980732855121:android:01024683c499b0bc76c970",
-            "ios": "1:980732855121:ios:e1876ff6c786c93676c970"
-          }
+    },
+    "functions": [
+        {
+            "codebase": "default",
+            "ignore": [
+                "node_modules",
+                ".git",
+                "firebase-debug.log",
+                "firebase-debug.*.log",
+                "*.local"
+            ],
+            "source": "functions"
         }
-      }
-    }
-  },
-  "functions": [
-    {
-      "source": "functions",
-      "codebase": "default",
-      "ignore": [
-        "node_modules",
-        ".git",
-        "firebase-debug.log",
-        "firebase-debug.*.log",
-        "*.local"
-      ]
-    }
-  ]
+    ]
 }

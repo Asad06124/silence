@@ -70,16 +70,22 @@ Future<void> main() async {
   // Firebase (defer heavy init if possible)
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Use production attestation in release and debug providers locally so
-  // phone auth and App Check do not stall in debug builds.
-  await FirebaseAppCheck.instance.activate(
-    androidProvider: kReleaseMode
-        ? AndroidProvider.playIntegrity
-        : AndroidProvider.debug,
-    appleProvider: kReleaseMode ? AppleProvider.appAttest : AppleProvider.debug,
-  );
+  // App Check is configured for mobile attestation here; Chrome should skip it
+  // unless a web recaptcha key is added and wired separately.
+  if (!kIsWeb) {
+    await FirebaseAppCheck.instance.activate(
+      androidProvider: kReleaseMode
+          ? AndroidProvider.playIntegrity
+          : AndroidProvider.debug,
+      appleProvider: kReleaseMode
+          ? AppleProvider.appAttest
+          : AppleProvider.debug,
+    );
+  }
 
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  }
   debugPrint('End Firebase init: ${DateTime.now()}');
 
   // Minimal services to start

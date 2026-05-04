@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -51,7 +48,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCQfFnVPWJ5YwVkvKmUjTaGr0kxwPZNzRU',
-    appId: '1:980732855121:android:01024683c499b0bc76c970',
+    appId: '1:980732855121:android:5e736ff9c8c8bacd76c970',
     messagingSenderId: '980732855121',
     projectId: 'silence-23762',
     databaseURL: 'https://silence-23762-default-rtdb.firebaseio.com',
@@ -60,12 +57,24 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCbqkcuEEVrEXyV0Wn6pNjaDI0iqPmg9ao',
-    appId: '1:980732855121:ios:e1876ff6c786c93676c970',
+    appId: '1:980732855121:ios:fd9a492c08e9b23976c970',
     messagingSenderId: '980732855121',
     projectId: 'silence-23762',
     databaseURL: 'https://silence-23762-default-rtdb.firebaseio.com',
     storageBucket: 'silence-23762.appspot.com',
     androidClientId: '980732855121-1fjvc2rcjdl5nqi41r54lv3out63qu6a.apps.googleusercontent.com',
-    iosBundleId: 'com.example.silence',
+    iosBundleId: 'com.jeuxdevelopers.silenceapp2026',
   );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyAbCoU_ExXjU8OLf8OXn565gSqfZPqU1Q0',
+    appId: '1:980732855121:web:a741b57fedab718c76c970',
+    messagingSenderId: '980732855121',
+    projectId: 'silence-23762',
+    authDomain: 'silence-23762.firebaseapp.com',
+    databaseURL: 'https://silence-23762-default-rtdb.firebaseio.com',
+    storageBucket: 'silence-23762.appspot.com',
+    measurementId: 'G-FMZ7HE0WFN',
+  );
+
 }
